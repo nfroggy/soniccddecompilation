@@ -42,7 +42,7 @@ void (*CDPlay)(Sint16) = 0;
 void (*WaveRequest)(Sint16) = 0;
 void (*ClrSpriteDebug)(void) = 0;
 void (*EAsprset)(Sint16, Sint16, Uint16, Uint16, Uint16) = 0;
-Sint32 (*SetGrid)(Sint32, Sint32, Sint32, Sint32) = 0;
+Sint32 (*SetGrid)(Sint32, Sint32, Sint32, Sint32, Sint32) = 0;
 void (*sCloseFile)(Sint32) = 0;
 Sint32 (*sGetFileSize)(Sint32) = 0;
 Sint32 (*sReadFile)(Sint32, void *, Sint32) = 0;
@@ -82,14 +82,14 @@ void DLL_meminit(char ***pBufTbl, void **pFuncTbl) {
     sReadFile = *pFuncTbl++;
     sCloseFile = *pFuncTbl++;
 
-    pmapwk = (Uint16 *)**pBufTbl++;
-    lpcolorwk = (PALETTEENTRY *)**pBufTbl++;
-    lpcolorwk2 = (PALETTEENTRY *)**pBufTbl++;
-    lpcolorwk3 = (PALETTEENTRY *)**pBufTbl++;
-    lpcolorwk4 = (PALETTEENTRY *)**pBufTbl++;
-    lphscrollbuff = (int_union *)**pBufTbl++;
-    lpFadeFlag = (Sint32 *)*pBufTbl++;
-    lpKeepWork = (game_info *)*pBufTbl++;
+    pmapwk = *(Uint16 **)pBufTbl[0];
+    lpcolorwk = *(PALETTEENTRY **)pBufTbl[1];
+    lpcolorwk2 = *(PALETTEENTRY **)pBufTbl[2];
+    lpcolorwk3 = *(PALETTEENTRY **)pBufTbl[3];
+    lpcolorwk4 = *(PALETTEENTRY **)pBufTbl[4];
+    lphscrollbuff = *(int_union **)pBufTbl[5];
+    lpFadeFlag = (Sint32 *)pBufTbl[6];
+    lpKeepWork = (game_info *)pBufTbl[7];
 
     lpKeepWork->pSprBmp = SprBmp;
 }
@@ -196,13 +196,12 @@ void sonic1(sprite_status *pActwk) {
     pActwk->yposi.w.h -= 8;
     if (pActwk->yposi.w.h == 248) {
         ++pActwk->r_no0;
-        pActwk->actfree[8] = 240;
+        pActwk->state.countdown = 240;
     }
 }
 
 void sonic2(sprite_status *pActwk) {
-    --pActwk->actfree[8];
-    if (pActwk->actfree[8] == 0) {
+    if (--pActwk->state.countdown == 0) {
         ++pActwk->r_no0;
     }
 }
@@ -247,16 +246,10 @@ static sprite_pattern atm4 = {1, {{-16, -24, 0, 9}}};
 static sprite_pattern *spr_atom[5] = {&atm0, &atm1, &atm2, &atm3, &atm4};
 
 void atom1(sprite_status *pActwk) {
-    Sint32 lD0;
+    pActwk->xposi.l += pActwk->state.warp_atom.velocity_x;
+    pActwk->yposi.l += pActwk->state.warp_atom.velocity_y;
 
-    lD0 = *(Sint32 *)&pActwk->actfree[0];
-    pActwk->xposi.l += lD0;
-
-    lD0 = *(Sint32 *)&pActwk->actfree[4];
-    pActwk->yposi.l += lD0;
-
-    --pActwk->actfree[8];
-    if (pActwk->actfree[8]) {
+    if (--pActwk->state.warp_atom.lifetime) {
         actionsub(pActwk);
     } else {
         frameout(pActwk);
@@ -264,18 +257,16 @@ void atom1(sprite_status *pActwk) {
 }
 
 void atom0(sprite_status *pActwk) {
-    int_union lD0, lD1;
+    Uint32 random_bits;
     pActwk->sproffset = 32768;
     pActwk->patbase = spr_atom;
     ++pActwk->r_no0;
 
-    lD0.l = lD1.l = sRandom();
-    lD0.l &= 262143;
-    *(Sint32 *)&pActwk->actfree[4] = lD0.l;
-    lD1.w.l &= 31;
-    pActwk->xposi.w.h = actwk[0].xposi.w.h - 16 + lD1.w.l;
+    random_bits = (Uint32)sRandom();
+    pActwk->state.warp_atom.velocity_y = random_bits & 0x3ffff;
+    pActwk->xposi.w.h = actwk[0].xposi.w.h - 16 + (Sint16)(random_bits & 31);
     pActwk->yposi.w.h = actwk[0].yposi.w.h - 24;
-    pActwk->actfree[8] = 45;
+    pActwk->state.warp_atom.lifetime = 45;
     atom1(pActwk);
 }
 

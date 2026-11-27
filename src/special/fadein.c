@@ -18,15 +18,11 @@ void clwout(void) {
 }
 
 void clwout_new(void) {
-    if (wColwk >= 3) {
-        *lpFadeFlag = 0;
-        return;
-    }
-    if (--FadeCount >= 0) {
-        woutcolor(code_tbl[wColwk]);
-    } else {
+    woutcolor(code_tbl[wColwk]);
+    if (--FadeCount == 0) {
         FadeCount = 8;
-        ++wColwk;
+        if (++wColwk == 3)
+            *lpFadeFlag = 0;
     }
 }
 
@@ -78,17 +74,14 @@ void clwin(void) {
 }
 
 void clwin_new(void) {
-    if (wColwk >= 3) {
-        *lpFadeFlag = 0;
-        return;
-    }
-    if (--FadeCount >= 0) {
-        wincolor(byMskwk, code_tbl[wColwk]);
-        byMskwk -= 32;
-    } else {
+    wincolor(byMskwk, code_tbl[wColwk]);
+    if (--FadeCount == 0) {
         FadeCount = 8;
         byMskwk = 224;
-        ++wColwk;
+        if (++wColwk == 3)
+            *lpFadeFlag = 0;
+    } else {
+        byMskwk -= 32;
     }
 }
 

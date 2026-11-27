@@ -53,7 +53,7 @@ void cal_kaiten(void) {
     int_union lD0, lD1, lD2, lD3, lD4, lD5;
     Sint16 *ptv_adr;
 
-    ptv_adr = (Sint16 *)&tv_adr[0];
+    ptv_adr = tv_adr;
 
     lD0.w.l = (Uint16)zoomwk.x << 3;
     lD1.w.l = (Uint16)zoomwk.y << 3;
@@ -80,14 +80,14 @@ void cal_kaiten(void) {
     lD3.l = zoomwk.h * zoomwk.cx;
     zoomwk.hcx = lD3.l;
 
-    lD3.l = -zoomwk.cz << 7;
-    lsv1 = lD3.l << 3;
-    lD3.l = -zoomwk.sz << 7;
-    lsv2 = lD3.l << 3;
+    lD3.l = -zoomwk.cz * 128;
+    lsv1 = lD3.l * 8;
+    lD3.l = -zoomwk.sz * 128;
+    lsv2 = lD3.l * 8;
     lD3.l = zoomwk.cz * 127;
-    lsv3 = lD3.l << 3;
+    lsv3 = lD3.l * 8;
     lD3.l = zoomwk.sz * 127;
-    lsv4 = lD3.l << 3;
+    lsv4 = lD3.l * 8;
 
     lD4.l = zoomwk.sx * zoomwk.sz;
     lD4.l >>= 5;

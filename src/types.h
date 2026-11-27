@@ -860,6 +860,10 @@ struct sprite_status {
         } egg8;
         Sint16 escalator_timer, bar_timer;
         Uint8 gate_final_pattern;
+        struct {
+            Sint32 velocity_x, velocity_y;
+            Uint8 lifetime;
+        } warp_atom;
         Uint8 countdown;
         Uint8 trail_offset;
         Sint16 waterfall_bottom;
@@ -989,7 +993,7 @@ typedef struct {
     sprite_pattern *spr[64];
 } sprite_patterns_sp;
 
-typedef struct {
+typedef struct sprite_status_sp {
     Uint8 actno;
     Uint8 cgno;
     Uint8 actflg;
@@ -1020,8 +1024,27 @@ typedef struct {
     int_union sx_speed;
     int_union sy_speed;
     Uint8 colliflg;
-    Uint8 dummy[3];
-    Uint8 actfree[48];
+    Uint16 timer;
+    union {
+        struct {
+            int_union heading;
+            Sint16 pitch;
+            Sint16 boost_timer;
+            Uint8 lean;
+            Uint8 animation_timer;
+        } player;
+        struct {
+            const Sint16 *path_start;
+            const Sint16 *next_segment;
+            struct sprite_status_sp *shadow;
+            Uint16 segment_frames;
+            Uint8 reward;
+            Uint8 drift_direction;
+            Uint8 hidden_frames;
+        } ufo;
+        struct sprite_status_sp *shadow_owner;
+        Uint8 item_pattern;
+    } state;
 } sprite_status_sp;
 
 typedef struct {

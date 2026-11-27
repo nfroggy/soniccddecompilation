@@ -1429,7 +1429,6 @@ void Graphics_DrawPlanet(SDL_Renderer *renderer, const game_info *info) {
 }
 
 void Graphics_DrawSpecial(SDL_Renderer *renderer, const game_info *info) {
-	UpdatePalette();
 	SDL_FillSurfaceRect(framebuffer, NULL, 16);
 	DrawSpecialGrids(framebuffer);
 	if (!specialClearMode) {
@@ -1437,7 +1436,14 @@ void Graphics_DrawSpecial(SDL_Renderer *renderer, const game_info *info) {
 	}
 	DrawSprites(framebuffer, false);
 	DrawSprites(framebuffer, true);
-	PresentFrame(renderer);
-	PresentFrame(renderer);
+	Graphics_PresentSpecial(renderer);
+	if (info->SPEMode == 0) {
+		PresentFrame(renderer);
+		PresentFrame(renderer);
+	}
+}
+
+void Graphics_PresentSpecial(SDL_Renderer *renderer) {
+	UpdatePalette();
 	PresentFrame(renderer);
 }

@@ -32,6 +32,7 @@ void Graphics_Draw(SDL_Renderer *renderer, Sint32 scraHPosiw, Sint32 scrbHPosiw,
 void Graphics_DrawWarp(SDL_Renderer *renderer, Sint32 scraHPosiw, Sint32 scrbHPosiw, Sint32 vscroll);
 void Graphics_DrawPlanet(SDL_Renderer *renderer, const game_info *info);
 void Graphics_DrawSpecial(SDL_Renderer *renderer, const game_info *info);
+void Graphics_PresentSpecial(SDL_Renderer *renderer);
 void Graphics_Shutdown(void);
 
 #ifdef __cplusplus

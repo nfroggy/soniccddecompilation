@@ -34,7 +34,7 @@ extern Uint8 stage_no;
 extern Uint8 round_no;
 extern Uint8 ta_flag;
 extern Uint8 intflg;
-extern Sint32 tv_adr[192];
+extern Sint16 tv_adr[384];
 extern Uint8 ufoleft;
 extern Uint8 clrspflg;
 extern int_union spe_time;

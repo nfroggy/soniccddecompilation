@@ -38,7 +38,7 @@ int_union *lphscrollbuff = 0;
 ushort_union swdata2 = {0};
 static Uint8 hscrflg = 0;
 static Uint16 hscrcnt4 = 0;
-static Sint16 clchgcnt[4] = {0};
+static Uint16 clchgcnt[4] = {0};
 void (*sCloseFile)(Sint32) = 0;
 Sint32 (*sGetFileSize)(Sint32) = 0;
 Sint32 (*sReadFile)(Sint32, void *, Sint32) = 0;
@@ -285,7 +285,7 @@ static Sint32 hdatatbl4[111] = {
     389120, 389120, 389120, 389120, 389120, 389120, 389120, 393216, 393216,
     393216, 393216, 393216, 393216, 393216, 393216, 393216, 393216, 393216,
     393216, 393216, 393216};
-static char hdatatbl5[128] = {
+static const Sint8 hdatatbl5[128] = {
     0,   -5,  -10, -15, -20, -25, -30, -35, -40, -44, -48, -52, -56, -60, -64,
     -67, -70, -73, -76, -78, -80, -82, -84, -86, -88, -90, -92, -93, -94, -93,
     -92, -90, -88, -85, -82, -80, -78, -71, -64, -56, -48, -32, -16, 0,   16,
@@ -295,7 +295,7 @@ static char hdatatbl5[128] = {
     8,   15,  22,  30,  38,  47,  56,  64,  72,  80,  88,  94,  100, 106, 112,
     115, 118, 120, 122, 123, 124, 125, 126, 125, 124, 122, 120, 114, 108, 102,
     96,  86,  76,  66,  56,  42,  28,  14};
-static char map_filename[] = "SPECIAL\\MAP\\SP%1dMAP.MAP";
+static char map_filename[] = "SPECIAL/MAP/SP%1dMAP.MAP";
 static Uint16 mp01[4] = {1, 2, 3, 4};
 static Uint16 mp02[4] = {5, 6, 7, 8};
 static Uint16 mp03[4] = {9, 10, 11, 12};
@@ -361,7 +361,7 @@ void m2mainchk(void) {}
 void m2subset(void) {}
 
 void DLL_meminit(char ***pBufTbl, void **pFuncTbl) {
-    Uint32 hf;
+    Sint32 hf, map_bytes;
     char fn[80];
 
     SetGrid = *pFuncTbl++;
@@ -397,7 +397,7 @@ void DLL_meminit(char ***pBufTbl, void **pFuncTbl) {
     lpcolorwk2 = (PALETTEENTRY *)**pBufTbl++;
     lpcolorwk3 = (PALETTEENTRY *)**pBufTbl++;
     lpcolorwk4 = (PALETTEENTRY *)**pBufTbl++;
-    hdatabuf = (Uint32 *)**pBufTbl++;
+    hdatabuf = (int_union *)**pBufTbl++;
     lpFadeFlag = (Sint32 *)*pBufTbl++;
     lpKeepWork = (game_info *)*pBufTbl++;
 
@@ -416,8 +416,13 @@ void DLL_meminit(char ***pBufTbl, void **pFuncTbl) {
 
     sPrintf(fn, map_filename, lpKeepWork->stagenm);
     hf = sOpenFile(fn);
-    sReadFile(hf, sm_adr0, sizeof(sm_adr0));
+    map_bytes = sReadFile(hf, sm_adr0, sizeof(sm_adr0));
     sCloseFile(hf);
+    /* The map file stores little-endian tile words. */
+    for (Sint32 i = 0; i < map_bytes / 2; ++i) {
+        const Uint8 *tile = (const Uint8 *)&sm_adr0[i];
+        sm_adr0[i] = (Uint16)(tile[0] | (tile[1] << 8));
+    }
 
     lpKeepWork->sm_adr0 = sm_adr0;
     lpKeepWork->pSprBmp = SprBmp;
@@ -433,8 +438,6 @@ Sint32 Get_scra_h_posiw(void) { return scra_h_posiw.l; }
 Sint32 Get_scrb_h_posiw(void) { return scrb_h_posiw.l; }
 
 Sint32 game(void) {
-    Sint32 i;
-
     if (lpKeepWork->SPEMode != 0 || spgmmode & 1) {
         SetUseOk(0, 103, 0);
         SetUseOk(0, 102, 0);
@@ -456,15 +459,11 @@ Sint32 game(void) {
             }
             return 0;
         case 2:
-            for (i = 0; i < 3; ++i) {
-                if (disp_main()) {
-
-                    lpKeepWork->extrascore = extra_score;
-                    lpKeepWork->plscore = game_score;
-                    lpKeepWork->pl_suu = pl_suu;
-                    lpKeepWork->SPEMode = 3;
-                    break;
-                }
+            if (disp_main()) {
+                lpKeepWork->extrascore = extra_score;
+                lpKeepWork->plscore = game_score;
+                lpKeepWork->pl_suu = pl_suu;
+                lpKeepWork->SPEMode = 3;
             }
             game_score_disp();
             time_bonus_disp();
@@ -652,6 +651,9 @@ void disp(void) {
     }
 
     map_init();
+    game_score_disp();
+    ring_bonus_disp();
+    time_bonus_disp();
     clwin_init();
     clwin();
     gmtime0 = 480;
@@ -881,7 +883,7 @@ void sinit4(void) {
     colset(coltbl4);
 
     for (i = 0; i < 128; ++i)
-        hdatabuf[i] = 4286578688;
+        hdatabuf[i].l = -0x800000;
 }
 
 void sinit5(void) {
@@ -977,7 +979,7 @@ void hscal_2(void) {
 
 void hscal0_0(void) {
     Sint32 d0, d1;
-    Sint16 *a0, *a1;
+    int_union *a0, *a1;
     Sint16 d3, d4, d7;
 
     d0 = 524288;
@@ -1001,8 +1003,8 @@ void hscal0_0(void) {
         }
     }
 
-    a0 = (Sint16 *)&hdatabuf[0];
-    a1 = (Sint16 *)hdatabuf_l;
+    a0 = &hdatabuf[0];
+    a1 = hdatabuf_l;
     d0 = 65536;
     d1 = 1024;
     d3 = 0;
@@ -1013,11 +1015,11 @@ void hscal0_0(void) {
 
 void hscal1_0(void) {
     Sint32 d0, d1;
-    Sint16 *a0, *a1;
+    int_union *a0, *a1;
     Sint16 d3, d4, d7;
 
-    a0 = (Sint16 *)&hdatabuf[24];
-    a1 = (Sint16 *)&hdatabuf_l[24];
+    a0 = &hdatabuf[24];
+    a1 = &hdatabuf_l[24];
     d0 = 40960;
     d1 = 1024;
     d3 = hsdata1 >> 16;
@@ -1029,11 +1031,11 @@ void hscal1_0(void) {
 
 void hscal2_0(void) {
     Sint32 d0, d1;
-    Sint16 *a0, *a1;
+    int_union *a0, *a1;
     Sint16 d3, d4, d7;
 
-    a0 = (Sint16 *)&hdatabuf[96];
-    a1 = (Sint16 *)&hdatabuf_l[96];
+    a0 = &hdatabuf[96];
+    a1 = &hdatabuf_l[96];
     d0 = -32768;
     d1 = 1024;
     d3 = hsdata0 >> 16;
@@ -1043,40 +1045,30 @@ void hscal2_0(void) {
     hscal0(a0, a1, d0, d1, d3, d4, d7);
 }
 
-void hscal0(Sint16 *a0, Sint16 *a1, Sint32 d0, Sint32 d1, Sint16 d3, Sint16 d4,
-            Sint16 d7) {
-    int_union d2;
+/* The upper words of these two scanline buffers hold the integer and
+   fractional parts of the scrolling plane's 16.16 position. */
+static void advance_scroll_line(int_union *line, int_union *fraction, Uint32 step) {
+    uint_union position;
+    position.w.h = line->w.h;
+    position.w.l = fraction->w.h;
+    position.l += step;
+    line->w.h = position.w.h;
+    fraction->w.h = position.w.l;
+}
 
-    if (!hscrflg) {
-
-        do {
-            *a0++ = d3;
-            *a1++ = d4;
-            d2.w.h = *a0;
-            d2.w.l = *a1;
-            d2.l += d0;
-            *a1++ = d2.w.l;
-            *a0++ = d2.w.h;
-            d0 -= d1;
-        } while (--d7 >= 0);
-    } else {
-
-        do {
-            *a0++ = d3;
-            *a1++ = d4;
-            d2.w.h = *a0;
-            d2.w.l = *a1;
-            d2.l -= d0;
-            *a1++ = d2.w.l;
-            *a0++ = d2.w.h;
-            d0 -= d1;
-        } while (--d7 >= 0);
+void hscal0(int_union *lines, int_union *fractions, Sint32 step, Sint32 step_change,
+            Sint16 base, Sint16 fraction_base, Sint16 last_line) {
+    for (Sint16 i = 0; i <= last_line; ++i) {
+        lines[i].w.l = base;
+        fractions[i].w.l = fraction_base;
+        advance_scroll_line(&lines[i], &fractions[i], hscrflg ? -step : step);
+        step -= step_change;
     }
 }
 
 void hscal0_4(void) {
     Sint32 d0, d1;
-    Sint16 *a0, *a1;
+    int_union *a0, *a1;
     Sint32 *a2;
     Sint16 d7;
 
@@ -1104,29 +1096,27 @@ void hscal0_4(void) {
             hscrflg = 2;
     }
 
-    a0 = (Sint16 *)&hdatabuf[0];
-    a1 = (Sint16 *)&hdatabuf_l[0];
+    a0 = &hdatabuf[0];
+    a1 = &hdatabuf_l[0];
     a2 = &hdatatbl4[0];
     d0 = 0;
     d7 = 16;
 
     do {
-        *(Sint32 *)a0 = d0;
-        *(Sint32 *)a1 = d0;
-        a0 += 2;
-        a1 += 2;
+        a0++->l = d0;
+        a1++->l = d0;
     } while (--d7 >= 0);
     d7 = 6;
     hscal4(a0, a1, a2, 0, d7);
 }
 
 void hscal1_4(void) {
-    Sint16 *a0, *a1;
+    int_union *a0, *a1;
     Sint32 *a2;
     Sint16 d7;
 
-    a0 = (Sint16 *)&hdatabuf[24];
-    a1 = (Sint16 *)&hdatabuf_l[24];
+    a0 = &hdatabuf[24];
+    a1 = &hdatabuf_l[24];
     a2 = &hdatatbl4[7];
 
     d7 = 55;
@@ -1135,12 +1125,12 @@ void hscal1_4(void) {
 }
 
 void hscal2_4(void) {
-    Sint16 *a0, *a1;
+    int_union *a0, *a1;
     Sint32 *a2;
     Sint16 d7;
 
-    a0 = (Sint16 *)&hdatabuf[80];
-    a1 = (Sint16 *)&hdatabuf_l[80];
+    a0 = &hdatabuf[80];
+    a1 = &hdatabuf_l[80];
     a2 = &hdatatbl4[63];
 
     d7 = 47;
@@ -1148,50 +1138,28 @@ void hscal2_4(void) {
     hscal4(a0, a1, a2, hsdata0 >> 16, d7);
 }
 
-void hscal4(Sint16 *a0, Sint16 *a1, Sint32 *a2, Sint16 d0, Sint16 d7) {
-    int_union d2;
-
-    if (hscrflg == 2) {
-
-        do {
-            *a0++ = d0;
-            *a1++ = d0;
-            *a0++ = -128;
-            *a1++ = 0;
-        } while (--d7 >= 0);
-        return;
-    }
+void hscal4(int_union *lines, int_union *fractions, Sint32 *steps, Sint16 base,
+            Sint16 last_line) {
     if (hscrflg == 0)
         return;
-    if ((char)hscrflg > 0) {
 
-        do {
-            *a0++ = d0;
-            *a1++ = d0;
-            d2.w.h = *a0;
-            d2.w.l = *a1;
-            d2.l += *a2++;
-            *a1++ = d2.w.l;
-            *a0++ = d2.w.h;
-        } while (--d7 >= 0);
-    } else {
-
-        do {
-            *a0++ = d0;
-            *a1++ = d0;
-            d2.w.h = *a0;
-            d2.w.l = *a1;
-            d2.l -= *a2++;
-            *a1++ = d2.w.l;
-            *a0++ = d2.w.h;
-        } while (--d7 >= 0);
+    for (Sint16 i = 0; i <= last_line; ++i) {
+        lines[i].w.l = base;
+        fractions[i].w.l = base;
+        if (hscrflg == 2) {
+            lines[i].w.h = -128;
+            fractions[i].w.h = 0;
+        } else {
+            Sint32 step = steps[i];
+            advance_scroll_line(&lines[i], &fractions[i], (Sint8)hscrflg > 0 ? step : -step);
+        }
     }
 }
 
 void hscal0_5(void) {
     Sint32 d0, d1;
-    Sint16 *a0;
-    char *a2;
+    int_union *a0;
+    const Sint8 *a2;
     Sint16 d2, d7;
 
     d0 = 0x40000;
@@ -1199,7 +1167,7 @@ void hscal0_5(void) {
     rlspd_get(&d0, &d1);
     hsdata0 += d0;
 
-    a0 = (Sint16 *)&hdatabuf[0];
+    a0 = &hdatabuf[0];
     a2 = hdatatbl5;
     d0 = 0;
     d2 = hscrcnt4;
@@ -1212,11 +1180,11 @@ void hscal0_5(void) {
 }
 
 void hscal1_5(void) {
-    Sint16 *a0;
-    char *a2;
+    int_union *a0;
+    const Sint8 *a2;
     Sint16 d2, d7;
 
-    a0 = (Sint16 *)&hdatabuf[24];
+    a0 = &hdatabuf[24];
     a2 = hdatatbl5;
 
     d2 = hscrcnt4;
@@ -1226,11 +1194,11 @@ void hscal1_5(void) {
 }
 
 void hscal2_5(void) {
-    Sint16 *a0;
-    char *a2;
+    int_union *a0;
+    const Sint8 *a2;
     Sint16 d2, d7;
 
-    a0 = (Sint16 *)&hdatabuf[80];
+    a0 = &hdatabuf[80];
     a2 = hdatatbl5;
 
     d2 = hscrcnt4;
@@ -1239,17 +1207,14 @@ void hscal2_5(void) {
     hscal5(a0, a2, hsdata0 >> 16, d2, d7);
 }
 
-void hscal5(Sint16 *a0, char *a2, Sint16 d0, Sint16 d2, Sint16 d7) {
-    Sint16 d1;
-
-    do {
-        *a0++ = d0;
-        d1 = a2[d2];
-        *a0++ = d1;
-        ++d2;
-        d2 &= 127;
-    } while (--d7 >= 0);
-    hscrcnt4 = d2;
+void hscal5(int_union *lines, const Sint8 *offsets, Sint16 base, Sint16 phase,
+            Sint16 last_line) {
+    for (Sint16 i = 0; i <= last_line; ++i) {
+        lines[i].w.l = base;
+        lines[i].w.h = offsets[phase];
+        phase = (phase + 1) & 127;
+    }
+    hscrcnt4 = phase;
 }
 
 void rlspd_get(Sint32 *d0, Sint32 *d1) {
@@ -1287,8 +1252,8 @@ void hscrl1(void) {
 
     for (i = 0; i < 3; ++i) {
         hscrspd_get(&lD0, &lD1);
-        hdatabuf[0] = hsdata1;
-        hdatabuf[1] = hsdata2;
+        hdatabuf[0].l = hsdata1;
+        hdatabuf[1].l = hsdata2;
     }
 }
 
@@ -1314,12 +1279,12 @@ void hscrl2(void) {
         lD0 -= lD1;
         hsdata5 += lD0;
 
-        hdatabuf[0] = hsdata4;
+        hdatabuf[0].l = hsdata4;
 
-        hdatabuf[1] = hsdata1;
-        hdatabuf[2] = hsdata2;
-        hdatabuf[3] = hsdata3;
-        hdatabuf[4] = hsdata5;
+        hdatabuf[1].l = hsdata1;
+        hdatabuf[2].l = hsdata2;
+        hdatabuf[3].l = hsdata3;
+        hdatabuf[4].l = hsdata5;
     }
 }
 
@@ -1330,9 +1295,9 @@ void hscrl3(void) {
 
     for (i = 0; i < 3; ++i) {
         hscrspd_get(&lD0, &lD1);
-        hdatabuf[0] = hsdata1;
-        hdatabuf[1] = hsdata0;
-        hdatabuf[2] = hsdata2;
+        hdatabuf[0].l = hsdata1;
+        hdatabuf[1].l = hsdata0;
+        hdatabuf[2].l = hsdata2;
     }
 }
 
@@ -1366,10 +1331,10 @@ void hscrl6(void) {
         lD0 -= lD1;
         hsdata3 += lD0;
 
-        hdatabuf[0] = hsdata1;
-        hdatabuf[1] = hsdata3;
-        hdatabuf[2] = hsdata0;
-        hdatabuf[3] = hsdata2;
+        hdatabuf[0].l = hsdata1;
+        hdatabuf[1].l = hsdata3;
+        hdatabuf[2].l = hsdata0;
+        hdatabuf[3].l = hsdata2;
     }
 }
 
@@ -1390,7 +1355,7 @@ void colchg0(void) {
     d5 = 8;
     d6 = 0;
     d7 = 1000;
-    d0 = (Sint16)cntplus((Uint16 *)&clchgcnt[0], d5, d6, d7);
+    d0 = (Sint16)cntplus(&clchgcnt[0], d5, d6, d7);
     d0 &= 65520;
     lpPeDest = &lpcolorwk[32];
     for (i = 0; i < 16; ++i) {
@@ -1444,7 +1409,7 @@ void colchg2(void) {
     d5 = 2;
     d6 = 0;
     d7 = 46;
-    d0 = (Sint16)cntplus((Uint16 *)&clchgcnt[0], d5, d6, d7);
+    d0 = (Sint16)cntplus(&clchgcnt[0], d5, d6, d7);
     d0 &= 65528;
     d0 >>= 1;
     lpPeDest = &lpcolorwk[26];
@@ -1456,13 +1421,13 @@ void colchg2(void) {
     d5 = 1;
     d6 = 0;
     d7 = 4;
-    d0 = (Sint16)cntplus((Uint16 *)&clchgcnt[1], d5, d6, d7);
+    d0 = (Sint16)cntplus(&clchgcnt[1], d5, d6, d7);
     if (d0 >> 1 != 0)
         return;
     d5 = 2;
     d6 = 0;
     d7 = 10;
-    d0 = (Sint16)cntplus((Uint16 *)&clchgcnt[2], d5, d6, d7);
+    d0 = (Sint16)cntplus(&clchgcnt[2], d5, d6, d7);
     d0 >>= 1;
     lpPeDest = &lpcolorwk[33];
     *lpPeDest = cltbl1[d0];
@@ -1495,7 +1460,7 @@ void colchg3(void) {
     d5 = 1;
     d6 = 0;
     d7 = 2;
-    d0 = (Sint16)cntplus((Uint16 *)&clchgcnt[1], (Uint16)d5, (Uint16)d6,
+    d0 = (Sint16)cntplus(&clchgcnt[1], (Uint16)d5, (Uint16)d6,
                          (Uint16)d7);
     if (d0)
         return;
@@ -1543,7 +1508,7 @@ void colchg4(void) {
     d5 = 2;
     d6 = 0;
     d7 = 12;
-    d0 = (Sint16)cntplus((Uint16 *)&clchgcnt[0], d5, d6, d7);
+    d0 = (Sint16)cntplus(&clchgcnt[0], d5, d6, d7);
     d0 >>= 1;
     lpPeDest = &lpcolorwk[26];
     *lpPeDest = tbl0[d0];
@@ -1551,7 +1516,7 @@ void colchg4(void) {
     d5 = 2;
     d6 = 0;
     d7 = 50;
-    d0 = (Sint16)cntplus((Uint16 *)&clchgcnt[1], d5, d6, d7);
+    d0 = (Sint16)cntplus(&clchgcnt[1], d5, d6, d7);
     d0 >>= 1;
     lpPeDest = &lpcolorwk[45];
     *lpPeDest = tbl1[d0];
@@ -1559,7 +1524,7 @@ void colchg4(void) {
     d5 = 1;
     d6 = 0;
     d7 = 51;
-    d0 = (Sint16)cntplus((Uint16 *)&clchgcnt[2], d5, d6, d7);
+    d0 = (Sint16)cntplus(&clchgcnt[2], d5, d6, d7);
     d0 >>= 1;
     lpPeDest = &lpcolorwk[46];
     *lpPeDest = tbl2[d0];
@@ -1567,7 +1532,7 @@ void colchg4(void) {
     d5 = 1;
     d6 = 0;
     d7 = 55;
-    d0 = (Sint16)(cntplus((Uint16 *)&clchgcnt[3], d5, d6, d7) & 65534);
+    d0 = (Sint16)(cntplus(&clchgcnt[3], d5, d6, d7) & 65534);
     d0 >>= 1;
     lpPeDest = &lpcolorwk[47];
     *lpPeDest = tbl3[d0];
@@ -1595,7 +1560,7 @@ void colchg5(void) {
     d5 = 2;
     d6 = 0;
     d7 = 24;
-    d0 = (Sint16)(cntplus((Uint16 *)&clchgcnt[0], d5, d6, d7) & 65534);
+    d0 = (Sint16)(cntplus(&clchgcnt[0], d5, d6, d7) & 65534);
 
     d0 >>= 1;
     lpPeDest = &lpcolorwk[33];
@@ -1606,7 +1571,7 @@ void colchg5(void) {
     d5 = 2;
     d6 = 0;
     d7 = 22;
-    d0 = (Sint16)(cntplus((Uint16 *)&clchgcnt[1], d5, d6, d7) & 65532);
+    d0 = (Sint16)(cntplus(&clchgcnt[1], d5, d6, d7) & 65532);
     d0 >>= 1;
     lpPeDest = &lpcolorwk[29];
     *lpPeDest++ = tbl1[d0++];
@@ -1624,7 +1589,7 @@ void colchg6(void) {
     d5 = 1;
     d6 = 0;
     d7 = 23;
-    d0 = (Sint16)(cntplus((Uint16 *)&clchgcnt[0], d5, d6, d7) & 65534);
+    d0 = (Sint16)(cntplus(&clchgcnt[0], d5, d6, d7) & 65534);
     d0 >>= 1;
     lpPeDest = &lpcolorwk[31];
     *lpPeDest = tbl[d0];

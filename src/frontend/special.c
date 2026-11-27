@@ -13,7 +13,23 @@
 #define SPECIAL_SPRITE_COUNT 700
 
 static int specialLoaded;
-static int clearScreenLoaded;
+static Uint64 nextEndingTick;
+static const Uint64 endingTickInterval = SDL_NS_PER_SECOND / 60;
+
+/* The Sega CD steps the fades and results tally once per NTSC vertical blank. */
+static Uint64 Special_EndingTicks(void) {
+    Uint64 now = SDL_GetTicksNS();
+    if (now < nextEndingTick) {
+        SDL_DelayPrecise(nextEndingTick - now);
+        now = SDL_GetTicksNS();
+    }
+    Uint64 ticks = 1;
+    if (now > nextEndingTick) {
+        ticks += (now - nextEndingTick) / endingTickInterval;
+    }
+    nextEndingTick += ticks * endingTickInterval;
+    return ticks;
+}
 
 static void Special_SelectStage(Uint32 stageMenuId) {
     int i;
@@ -75,10 +91,10 @@ int Special_LoadDLL(const char *path) {
     if (game) {
         game();
     }
+    nextEndingTick = SDL_GetTicksNS() + endingTickInterval;
     Special_UpdateGroundTiles();
 
     specialLoaded = 1;
-    clearScreenLoaded = 0;
     return 1;
 }
 
@@ -91,27 +107,15 @@ int Special_LoadStage(Uint32 stageMenuId) {
 frontend_state Special_Run(SDL_Renderer *renderer) {
     Sint32 gameResult = 0;
 
-    if (gameInfo.SPEMode == 1 && !clearScreenLoaded) {
-        CDPause(2);
-        if (!Graphics_LoadSpecialClearScreen()) {
-            return FRONTEND_STATE_EXIT;
-        }
-        clearScreenLoaded = 1;
-    }
-
     if (fade_flag && FadeProc) {
-        if (FadeProc()) {
-            fade_flag = 0;
+        Uint64 ticks = Special_EndingTicks();
+        while (ticks-- && fade_flag) {
+            if (FadeProc()) {
+                fade_flag = 0;
+            }
         }
-    } else if (game) {
-        gameResult = game();
-    }
-
-    Special_UpdateGroundTiles();
-    Graphics_DrawSpecial(renderer, &gameInfo);
-
-    if (gameResult) {
-        SDL_Log("special result %d", gameResult);
+        Graphics_PresentSpecial(renderer);
+        return FRONTEND_STATE_SPECIAL;
     }
 
     if (gameInfo.SPEMode != 0 && gameInfo.stagenm == 7) {
@@ -143,6 +147,28 @@ frontend_state Special_Run(SDL_Renderer *renderer) {
         return FRONTEND_STATE_TIME_ATTACK;
     }
 
+    if (gameInfo.SPEMode == 1) {
+        CDPause(2);
+        if (!Graphics_LoadSpecialClearScreen()) {
+            return FRONTEND_STATE_EXIT;
+        }
+    }
+
+    if (game) {
+        int tallying = gameInfo.SPEMode == 2;
+        Uint64 ticks = tallying ? Special_EndingTicks() : 1;
+        do {
+            gameResult = game();
+        } while (--ticks && gameInfo.SPEMode == 2 && !fade_flag);
+        if (!tallying && fade_flag) {
+            nextEndingTick = SDL_GetTicksNS() + endingTickInterval;
+        }
+    }
+    Special_UpdateGroundTiles();
+    Graphics_DrawSpecial(renderer, &gameInfo);
+    if (gameResult) {
+        SDL_Log("special result %d", gameResult);
+    }
     return FRONTEND_STATE_SPECIAL;
 }
 
@@ -155,5 +181,4 @@ void Special_Unload(void) {
     }
     DLL_Unload();
     specialLoaded = 0;
-    clearScreenLoaded = 0;
 }

@@ -10,4 +10,4 @@ void speedget(Uint8 bAngle, Uint8 bDirflg, Sint16 iBaseSpd, Sint32 *lXspeed,
               Sint32 *lYspeed);
 Sint32 dstnsget(Uint8 bAngle, Uint8 bDirflg, Sint16 iXposi, Sint16 iYposi,
                 Sint16 iXbase, Sint16 iYbase);
-Sint32 random(void);
+Sint32 sp_random(void);

@@ -218,31 +218,12 @@ Sint32 dstnsget(Uint8 bAngle, Uint8 bDirflg, Sint16 iXposi, Sint16 iYposi,
     return lD0;
 }
 
-Sint32 random(void) {
-    int_union lD0, lD1;
+Sint32 sp_random(void) {
+    Uint32 seed = ranum ? ranum : 711800410u;
+    Uint32 next = ((seed << 2) | (seed & 0x80000000u)) + seed;
+    next = ((next << 3) | (next & 0x80000000u)) + seed;
 
-    lD1.l = ranum;
-    if (lD1.l == 0)
-        lD1.l = 711800410;
-
-    lD0.l = lD1.l;
-    if (lD1.l & 32768 << 16)
-        lD1.l *= 4, lD1.l |= 0x80000000;
-    else
-        lD1.l *= 4;
-    lD1.l += lD0.l;
-    if (lD1.l & 32768 << 16)
-        lD1.l *= 8, lD1.l |= 0x80000000;
-    else
-        lD1.l *= 8;
-    lD1.l += lD0.l;
-    lD0.w.l = lD1.w.l;
-    lD1.l = ((Uint32)lD1.l >> 16) & 65535 |
-            ((Uint32)lD1.l << 16) & (Uint32)65535 << 16;
-    lD0.w.l += lD1.w.l;
-    lD1.w.l = lD0.w.l;
-    lD1.l = ((Uint32)lD1.l >> 16) & 65535 |
-            ((Uint32)lD1.l << 16) & (Uint32)65535 << 16;
-    ranum = lD1.l;
-    return lD0.l;
+    Uint16 sum = (Uint16)(next + (next >> 16));
+    ranum = ((Uint32)sum << 16) | (Uint16)next;
+    return (Sint32)((seed & 0xffff0000u) | sum);
 }

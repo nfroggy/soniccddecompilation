@@ -43,16 +43,18 @@ void hscal_2(void);
 void hscal0_0(void);
 void hscal1_0(void);
 void hscal2_0(void);
-void hscal0(Sint16 *a0, Sint16 *a1, Sint32 d0, Sint32 d1, Sint16 d3, Sint16 d4,
-            Sint16 d7);
+void hscal0(int_union *lines, int_union *fractions, Sint32 step, Sint32 step_change,
+            Sint16 base, Sint16 fraction_base, Sint16 last_line);
 void hscal0_4(void);
 void hscal1_4(void);
 void hscal2_4(void);
-void hscal4(Sint16 *a0, Sint16 *a1, Sint32 *a2, Sint16 d0, Sint16 d7);
+void hscal4(int_union *lines, int_union *fractions, Sint32 *steps, Sint16 base,
+            Sint16 last_line);
 void hscal0_5(void);
 void hscal1_5(void);
 void hscal2_5(void);
-void hscal5(Sint16 *a0, char *a2, Sint16 d0, Sint16 d2, Sint16 d7);
+void hscal5(int_union *lines, const Sint8 *offsets, Sint16 base, Sint16 phase,
+            Sint16 last_line);
 void rlspd_get(Sint32 *d0, Sint32 *d1);
 void hscrspd_get(Sint32 *lD0, Sint32 *lD1);
 void hscrl0(void);

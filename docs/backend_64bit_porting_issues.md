@@ -204,12 +204,52 @@ Separate checks exercise boss allocation with zero through four available
 slots, recovery when a fifth becomes free, and the bomb's fire burst with
 zero through seven free slots.
 
-## Remaining actor layout dependencies
+### Warp
 
-Special stages use a separate actor type, `sprite_status_sp`. For example,
-`src/special/ens.c` reads word 44 through a cast of the actor and stores native
-waypoint pointers in slots 20 and 21 through a `Sint16 **` cast. Those slots
-move when pointers widen. The special-stage actors still need typed state.
+Sonic's four trail sprites use the actor countdown for their 240-frame pause.
+Each warp particle stores its two 16.16 velocities and its lifetime in aligned
+actor fields. The particle still takes its first movement step on the spawn
+frame and expires on the 45th step.
+
+The pre-port Win32 reference and the converted Win32, Windows x64, native Linux
+sanitizer, and emulated big-endian s390x builds produced identical traces in
+464 scenarios. The comparisons cover actor positions and lifetimes, every sprite
+command, palette fades and cycling, scroll values, sounds, and the completion
+result. They exercise all 420 possible exit frames, each of the 28 particle
+slots as the only free slot, a full pool, and repeat initialization. The x64
+frontend also played the full standalone warp and loaded R11B afterward.
+
+### Special stages
+
+All 16 handlers use named fields in `sprite_status_sp`. A UFO keeps native
+pointers to its first waypoint, its next path segment, and its shadow. The
+shadow points back to its UFO. Sonic's steering and camera share one 16.16
+heading. Regular UFOs test bit 8 of the destruction timer and time UFOs test
+bit 0, preserving their different explosion rates.
+
+The module decodes the map's little-endian tile words on load. The rotating
+floor uses four signed 16-bit values per scanline. Background scrolling reads
+the integer and fractional words by their significance on either byte order.
+
+Across the seven regular maps and the bonus map, 48 replays covering 60,375
+frames per build matched the pre-port Win32 reference on converted Win32,
+Windows x64, native Linux with address and undefined-behavior sanitizers, and
+emulated big-endian s390x. The comparisons cover actor state, sprite and tile
+commands, audio events, floor projection, scrolling, palette fades, and stage
+results. Scripted encounters collected all six UFOs and the time UFO on each
+map. Other replays exercised timeout, Time Attack completion and cancellation,
+and long-running waypoint movement. A dynamically loaded Linux build matched
+the same traces. The x64 frontend loaded all eight maps with the shipped
+graphics and returned to R11B after the first map's timeout and results screen.
+
+After that comparison, the portable ending adopted the NTSC Sega CD timing.
+Each white fade takes 24 ticks at 60 Hz, eight per color channel. The results
+screen draws the initial bonuses during fade-in. It transfers 20 internal
+points per tick (200 on the display) for up to 480 ticks and credits any
+remaining bonus on the last tick. The frontend keeps time across display
+refreshes and holds the indexed image still while the palette changes.
+[Sega CD results loop](https://github.com/sonicretro/scddisasm/blob/main/src/Special%20Stage/Main.asm#L356-L404)
+and [white fade routines](https://github.com/sonicretro/scddisasm/blob/main/src/Special%20Stage/Main.asm#L2409-L2563).
 
 ## Shared DLL ABI Uses Untyped Positional Tables
 
