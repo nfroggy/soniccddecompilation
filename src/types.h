@@ -5,6 +5,14 @@ extern "C" {
 #endif
 #include <stdint.h>
 
+#ifndef SONICCD_BIG_ENDIAN
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__
+#define SONICCD_BIG_ENDIAN 1
+#else
+#define SONICCD_BIG_ENDIAN 0
+#endif
+#endif
+
 typedef int8_t Sint8;
 typedef uint8_t Uint8;
 typedef int16_t Sint16;
@@ -13,8 +21,12 @@ typedef int32_t Sint32;
 typedef uint32_t Uint32;
 
 typedef struct {
+#if SONICCD_BIG_ENDIAN
+    Sint8 h, l;
+#else
     Sint8 l;
     Sint8 h;
+#endif
 } short_chars;
 
 typedef union {
@@ -23,15 +35,23 @@ typedef union {
 } short_union;
 
 typedef struct {
+#if SONICCD_BIG_ENDIAN
+    Sint16 h, l;
+#else
     Sint16 l;
     Sint16 h;
+#endif
 } int_shorts;
 
 typedef struct {
+#if SONICCD_BIG_ENDIAN
+    Sint8 b1, b2, b3, b4;
+#else
     Sint8 b4;
     Sint8 b3;
     Sint8 b2;
     Sint8 b1;
+#endif
 } int_chars;
 
 typedef union {
@@ -41,8 +61,12 @@ typedef union {
 } int_union;
 
 typedef struct {
+#if SONICCD_BIG_ENDIAN
+    Uint8 h, l;
+#else
     Uint8 l;
     Uint8 h;
+#endif
 } ushort_uchars;
 
 typedef union {
@@ -51,15 +75,23 @@ typedef union {
 } ushort_union;
 
 typedef struct {
+#if SONICCD_BIG_ENDIAN
+    Uint16 h, l;
+#else
     Uint16 l;
     Uint16 h;
+#endif
 } uint_ushorts;
 
 typedef struct {
+#if SONICCD_BIG_ENDIAN
+    Uint8 b1, b2, b3, b4;
+#else
     Uint8 b4;
     Uint8 b3;
     Uint8 b2;
     Uint8 b1;
+#endif
 } uint_uchars;
 
 typedef union {
@@ -145,7 +177,17 @@ typedef struct {
     Uint16 wReserved2;
 } game_info;
 
+typedef struct sprite_status sprite_status;
+
 typedef struct {
+    sprite_status *parent;
+    Sint16 center_x;
+    Sint16 center_y;
+    Uint8 activated;
+    Uint8 angle;
+} marker_state;
+
+struct sprite_status {
     Uint8 actno;
     Uint8 actflg;
     Uint16 sproffset;
@@ -173,8 +215,131 @@ typedef struct {
     short_union direc;
     short_union userflag;
     Uint8 dummy[2];
-    Uint8 actfree[22];
-} sprite_status;
+    /* These fields also have legacy producers in other stage modules. */
+    union {
+        Uint8 actfree[22];
+        struct {
+            Uint8 charge;
+            Uint8 orbit_angle;
+            Uint8 movement_flags;
+            Uint8 reserved[3];
+            Uint16 hurt_timer;
+            Uint16 invincible_timer;
+            Uint16 speed_shoes_timer;
+            Uint8 floor_angle_left;
+            Uint8 floor_angle_right;
+            Uint8 stick_to_floor;
+            Uint8 orbit_radius;
+            Uint16 restart_timer;
+            Uint8 jumping;
+            Uint8 ride_slot;
+            Uint16 control_lock_timer;
+        } player;
+        struct {
+            Uint8 reserved[6];
+            Sint16 impulse;
+            Sint16 ground_y;
+            Uint16 parent_slot;
+            Sint16 origin_x;
+            Sint8 offset_x;
+            Sint8 offset_y;
+        } spring;
+        struct {
+            Uint8 reserved[20];
+            Uint16 combo;
+        } explosion;
+        struct {
+            Uint8 reserved[20];
+            Uint16 parent_slot;
+        } movie_child;
+        struct {
+            Uint8 reserved[21];
+            Uint8 destroyed;
+        } movie_parent;
+        struct {
+            Sint16 target_x;
+            Uint8 reserved[6];
+            Uint16 timer;
+        } results;
+    };
+    union {
+        marker_state marker;
+        struct {
+            Sint16 origin_x, origin_y;
+            Uint8 phase, step, depression, delay;
+            Sint8 amplitude;
+        } platform;
+        struct {
+            Sint16 origin_x;
+            Uint8 phase, heart_phase, flags, cycle;
+        } amy;
+        struct {
+            Uint8 age, stopped;
+        } heart;
+        struct {
+            Sint32 velocity_x;
+            Sint16 origin_x, shot_timer;
+            Uint8 **animation;
+        } patrolling_enemy;
+        struct {
+            Sint32 origin_y, velocity_x;
+            Sint16 origin_x, phase_step, amplitude_shift;
+            Uint16 phase;
+        } butterfly;
+        struct {
+            Sint32 velocity_x, velocity_y, acceleration_x, acceleration_y;
+            Uint8 direction;
+        } projectile;
+        struct {
+            Uint8 **animation;
+            Sint32 jump_speed, velocity_y, acceleration_y;
+            Sint16 origin_x, origin_y;
+        } jumping_enemy;
+        struct {
+            Uint16 hover_phase;
+            Sint16 explosion_index, origin_y, hover_step;
+            Uint8 explosion_timer;
+        } capsule;
+        struct {
+            Sint16 origin_x;
+            Uint8 number;
+        } ring;
+        struct {
+            Sint16 origin_x, base_x;
+            Uint8 cooldown;
+        } tree;
+        struct {
+            Sint16 target_x, exit_x, target_y, exit_y;
+        } title_card;
+        struct {
+            Sint32 velocity_x, velocity_y;
+        } debris;
+        struct {
+            Sint32 velocity_y;
+            Sint16 delay;
+            Uint8 rideable, actor_type;
+        } collapsing_platform;
+        struct {
+            Uint16 *path;
+            Sint16 target_x, target_y;
+            Uint8 travel_frames, path_offset, path_end;
+        } shooter;
+        struct {
+            Sint32 velocity_x, velocity_y;
+            Sint16 origin_x, origin_y;
+            Uint8 angle;
+            Sint8 angle_step;
+        } animal;
+        struct {
+            const Sint8 *explosions;
+            Uint16 timer;
+        } projector;
+        Uint8 countdown;
+        Uint8 trail_offset;
+        Sint16 waterfall_bottom;
+        Uint16 test_origin_x;
+    } state;
+};
 
 typedef struct {
     Sint32 cnt;

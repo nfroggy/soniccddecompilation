@@ -213,7 +213,7 @@ void tobita_ride_r(sprite_status *pActwk) {
         if (pPlayerwk->cddat & 2)
             pActwk->r_no0 = 10;
         if (pActwk->r_no0 == 10)
-            pActwk->actfree[0] = 64;
+            pActwk->state.countdown = 64;
     }
 
     patchg(pActwk, tobita1chg);
@@ -230,7 +230,7 @@ void tobita_ride_l(sprite_status *pActwk) {
         if (pPlayerwk->cddat & 2)
             pActwk->r_no0 = 12;
         if (pActwk->r_no0 == 12)
-            pActwk->actfree[0] = 64;
+            pActwk->state.countdown = 64;
     }
 
     patchg(pActwk, tobita1chg);
@@ -254,13 +254,13 @@ void tobita_yure_r(sprite_status *pActwk) {
             d0 = 2560;
         d0 *= -1;
         pPlayerwk->yspeed.w = d0;
-        pActwk->actfree[0] = 64;
+        pActwk->state.countdown = 64;
         zflag = (pPlayerwk->cddat & 2) ? 0 : 1;
         pPlayerwk->cddat |= 2;
         if (zflag == 0)
-            pPlayerwk->actfree[18] = 0;
+            pPlayerwk->player.jumping = 0;
         pPlayerwk->cddat &= 223;
-        pPlayerwk->actfree[14] = 0;
+        pPlayerwk->player.stick_to_floor = 0;
 
         pPlayerwk->sprvsize = 19;
         pPlayerwk->sprhs = 9;
@@ -275,13 +275,13 @@ void tobita_yure_r(sprite_status *pActwk) {
         }
     }
 
-    cnt = pActwk->actfree[0];
+    cnt = pActwk->state.countdown;
     --cnt;
-    pActwk->actfree[0] = cnt;
+    pActwk->state.countdown = cnt;
     if (cnt == 0) {
         pActwk->r_no0 = 2;
         pActwk->mstno.b.h = 3;
-        pActwk->actfree[0] = 64;
+        pActwk->state.countdown = 64;
     }
 
     patchg(pActwk, tobita1chg);
@@ -305,13 +305,13 @@ void tobita_yure_l(sprite_status *pActwk) {
             d0 = 2560;
         d0 *= -1;
         pPlayerwk->yspeed.w = d0;
-        pActwk->actfree[0] = 64;
+        pActwk->state.countdown = 64;
         zflag = (pPlayerwk->cddat & 2) ? 0 : 1;
         pPlayerwk->cddat |= 2;
         if (zflag == 0)
-            pPlayerwk->actfree[18] = 0;
+            pPlayerwk->player.jumping = 0;
         pPlayerwk->cddat &= 223;
-        pPlayerwk->actfree[14] = 0;
+        pPlayerwk->player.stick_to_floor = 0;
 
         pPlayerwk->sprvsize = 19;
         pPlayerwk->sprhs = 9;
@@ -326,11 +326,11 @@ void tobita_yure_l(sprite_status *pActwk) {
         }
     }
 
-    cnt = pActwk->actfree[0];
+    cnt = pActwk->state.countdown;
     --cnt;
-    pActwk->actfree[0] = cnt;
+    pActwk->state.countdown = cnt;
     if (cnt == 0) {
-        pActwk->actfree[0] = 64;
+        pActwk->state.countdown = 64;
         pActwk->r_no0 = 4;
         pActwk->mstno.b.h = 4;
     }
@@ -386,7 +386,7 @@ void hari_normal(sprite_status *pActwk) {
         goto label1;
 
     if (pPlayerwk->r_no0 < 4) {
-        if (pPlayerwk->actfree[6] == 0) {
+        if ((Uint8)pPlayerwk->player.hurt_timer == 0) {
             pPlayerwk->yposi.w.h -= pPlayerwk->yspeed.w;
             playdamageset(pPlayerwk, pActwk);
         }

@@ -2,7 +2,7 @@
 #include "action.h"
 #include "impfuncs.h"
 
-extern void (*act_tbl[1])(sprite_status *);
+extern void (*act_tbl[])(sprite_status *);
 extern bmp_info SprBmp[700];
 
 void action(void) {
@@ -27,16 +27,16 @@ void speedset(sprite_status *pActwk) {
     spd.w = pActwk->xspeed.w;
     xpos.l += spd.w << 8;
     spd.w = pActwk->yspeed.w;
-    if (pActwk->actfree[2] & 8)
+    if (pActwk->player.movement_flags & 8)
         goto label2;
     if (spd.w >= 0)
         goto label1;
-    if (!(pActwk->actfree[2] & 2))
+    if (!(pActwk->player.movement_flags & 2))
         goto label1;
     if (pActwk->yspeed.w < -2048)
         goto label2;
 label1:
-    if (pActwk->actfree[2] & 4)
+    if (pActwk->player.movement_flags & 4)
         goto label2;
     pActwk->yspeed.w += 56;
 label2:
@@ -63,7 +63,7 @@ void speedset2(sprite_status *pActwk) {
     if (pActwk->cddat & 8) {
 
         d1 = 0;
-        actwkno = pActwk->actfree[19];
+        actwkno = pActwk->player.ride_slot;
         if (actwk[actwkno].actno == 30) {
 
             d1 = -256;

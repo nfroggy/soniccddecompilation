@@ -195,8 +195,7 @@ void marker(sprite_status *markerwk) {
 }
 
 void marker_init(sprite_status *markerwk) {
-    sprite_status *new_actwk, **parent;
-    Uint16 marker_yposi_m_buf;
+    sprite_status *new_actwk;
 
     markerwk->r_no0 += 2;
     markerwk->patbase = markerpat;
@@ -206,9 +205,8 @@ void marker_init(sprite_status *markerwk) {
     markerwk->sprvsize = 24;
     markerwk->sprpri = 4;
 
-    if (markerno >= (Uint8)markerwk->userflag.b.h)
-        markerwk->actfree[4] = 1;
-    else
+    markerwk->state.marker.activated = markerno >= (Uint8)markerwk->userflag.b.h;
+    if (!markerwk->state.marker.activated)
         markerwk->colino = 227;
     if (actwkchk(&new_actwk) != 0) {
         frameout(markerwk);
@@ -216,7 +214,7 @@ void marker_init(sprite_status *markerwk) {
     }
     new_actwk->actno = 19;
     new_actwk->r_no0 += 4;
-    if (markerwk->actfree[4] != 0)
+    if (markerwk->state.marker.activated)
         new_actwk->r_no0 += 2;
     new_actwk->patbase = markerpat;
     new_actwk->sproffset = 1739;
@@ -225,24 +223,24 @@ void marker_init(sprite_status *markerwk) {
     new_actwk->sprvsize = 8;
     new_actwk->sprpri = 3;
     new_actwk->patno = 1;
-    parent = &((sprite_status **)new_actwk)[13];
-    *parent = markerwk;
+    new_actwk->state.marker = (marker_state){
+        .parent = markerwk,
+        .center_x = markerwk->xposi.w.h,
+        .center_y = markerwk->yposi.w.h - 24,
+    };
     new_actwk->xposi.w.h = markerwk->xposi.w.h;
     new_actwk->yposi.w.h = markerwk->yposi.w.h - 32;
-    ((Sint16 *)new_actwk)[23] = markerwk->xposi.w.h;
-    marker_yposi_m_buf = markerwk->yposi.w.h - 24;
-    ((Sint16 *)new_actwk)[24] = marker_yposi_m_buf;
 }
 
 void marker_move0(sprite_status *markerwk) {
 
-    if (markerwk->actfree[4] != 0)
+    if (markerwk->state.marker.activated)
         return;
 
     if (markerwk->colicnt == 0)
         return;
     markerwk->colino = 0;
-    markerwk->actfree[4] = 1;
+    markerwk->state.marker.activated = 1;
     markerno = markerwk->userflag.b.h;
     plflag = 1;
     playsave0(markerwk);
@@ -250,31 +248,20 @@ void marker_move0(sprite_status *markerwk) {
 }
 
 void marker_move1(sprite_status *markerwk) {
-    Sint32 sin_data, cos_data;
+    marker_state *state = &markerwk->state.marker;
     Sint16 sin_tmp, cos_tmp;
-    sprite_status **parent, *new_actwk;
 
-    if (markerwk->actfree[4] == 0) {
-        parent = &((sprite_status **)markerwk)[13];
-        new_actwk = *parent;
-        if (new_actwk->actfree[4] == 0)
+    if (!state->activated) {
+        if (!state->parent->state.marker.activated)
             return;
-        markerwk->actfree[4] = 1;
+        state->activated = 1;
     }
 
-    markerwk->actfree[10] += 8;
-    sinset(markerwk->actfree[10], &sin_tmp, &cos_tmp);
-    sin_data = sin_tmp;
-    cos_data = cos_tmp;
-    sin_data <<= 3;
-    sin_data /= 256;
-    markerwk->xposi.w.h = ((Sint16 *)markerwk)[23];
-    markerwk->xposi.w.h += sin_data;
-    cos_data = -cos_data << 3;
-    cos_data /= 256;
-    markerwk->yposi.w.h = ((Sint16 *)markerwk)[24];
-    markerwk->yposi.w.h += cos_data;
-    if (markerwk->actfree[10] == 0)
+    state->angle += 8;
+    sinset(state->angle, &sin_tmp, &cos_tmp);
+    markerwk->xposi.w.h = state->center_x + sin_tmp / 32;
+    markerwk->yposi.w.h = state->center_y - cos_tmp / 32;
+    if (state->angle == 0)
         markerwk->r_no0 += 2;
 }
 

@@ -109,7 +109,7 @@ void ene_ari(sprite_status *pActwk) {
         return;
     tbl[pActwk->r_no0 / 2](pActwk);
     actionsub(pActwk);
-    frameout_s00(pActwk, ((Sint16 *)pActwk)[25]);
+    frameout_s00(pActwk, pActwk->state.patrolling_enemy.origin_x);
 }
 
 void ari_init(sprite_status *pActwk) {
@@ -122,13 +122,13 @@ void ari_init(sprite_status *pActwk) {
     pActwk->sprhsize = 24;
     pActwk->sprvsize = 19;
     pActwk->colino = 41;
-    ((Sint16 *)pActwk)[25] = pActwk->xposi.w.h;
+    pActwk->state.patrolling_enemy.origin_x = pActwk->xposi.w.h;
 
     if (pActwk->userflag.b.h == 0) {
-        *(Sint32 *)&pActwk->actfree[0] = -65536;
+        pActwk->state.patrolling_enemy.velocity_x = -65536;
         pActwk->mstno.b.h = 0;
     } else {
-        *(Sint32 *)&pActwk->actfree[0] = -32768;
+        pActwk->state.patrolling_enemy.velocity_x = -32768;
         pActwk->mstno.b.h = 1;
     }
 
@@ -156,10 +156,10 @@ void ari_move(sprite_status *pActwk) {
     Sint32 spd_x;
 
     do {
-        spd_x = *(Sint32 *)&pActwk->actfree[0];
+        spd_x = pActwk->state.patrolling_enemy.velocity_x;
         pActwk->xposi.l = pActwk->xposi.l + spd_x;
         xpos = pActwk->xposi.w.h;
-        xpos_m = ((Sint16 *)pActwk)[25];
+        xpos_m = pActwk->state.patrolling_enemy.origin_x;
         xpos = xpos - xpos_m;
         if (xpos < 0)
             xpos = -xpos;
@@ -173,8 +173,8 @@ void ari_move(sprite_status *pActwk) {
                 }
             }
         }
-        spd_x = *(Sint32 *)&pActwk->actfree[0];
-        *(Sint32 *)&pActwk->actfree[0] = -spd_x;
+        spd_x = pActwk->state.patrolling_enemy.velocity_x;
+        pActwk->state.patrolling_enemy.velocity_x = -spd_x;
         pActwk->actflg = pActwk->actflg ^ 1;
         pActwk->cddat = pActwk->cddat ^ 1;
     } while (1);
@@ -197,19 +197,18 @@ void chou_init(sprite_status *pActwk) {
     pActwk->sprhs = 16;
     pActwk->sprhsize = 16;
     pActwk->sprvsize = 16;
-    ((Sint16 *)pActwk)[23] = pActwk->xposi.w.h;
-    ((Sint16 *)pActwk)[25] = pActwk->yposi.w.h;
-    ((Sint16 *)pActwk)[24] = -32768;
+    pActwk->state.butterfly.origin_x = pActwk->xposi.w.h;
+    pActwk->state.butterfly.origin_y = (Sint32)pActwk->yposi.w.h * 65536 + 32768;
     if (pActwk->userflag.b.h == 0) {
-        ((Sint32 *)pActwk)[13] = -32768;
-        ((Sint16 *)pActwk)[29] = -512;
-        ((Sint16 *)pActwk)[30] = 3;
+        pActwk->state.butterfly.velocity_x = -32768;
+        pActwk->state.butterfly.phase_step = -512;
+        pActwk->state.butterfly.amplitude_shift = 3;
         pActwk->mstno.b.h = 0;
         pActwk->patbase = e_chou_pat;
     } else {
-        ((Sint32 *)pActwk)[13] = -16384;
-        ((Sint16 *)pActwk)[29] = -256;
-        ((Sint16 *)pActwk)[30] = 4;
+        pActwk->state.butterfly.velocity_x = -16384;
+        pActwk->state.butterfly.phase_step = -256;
+        pActwk->state.butterfly.amplitude_shift = 4;
         pActwk->mstno.b.h = 1;
         pActwk->patbase = b_chou_pat;
     }
@@ -221,31 +220,31 @@ void chou_move(sprite_status *pActwk) {
     Sint16 sSin, sCos;
     int_union lSin;
 
-    pActwk->xposi.l += ((Sint32 *)pActwk)[13];
+    pActwk->xposi.l += pActwk->state.butterfly.velocity_x;
     xpos = pActwk->xposi.w.h;
-    xpos -= ((Sint16 *)pActwk)[23];
+    xpos -= pActwk->state.butterfly.origin_x;
     if (xpos < 0)
         xpos *= -1;
     if (xpos >= 128) {
-        ((Sint32 *)pActwk)[13] *= -1;
-        pActwk->xposi.l += ((Sint32 *)pActwk)[13];
+        pActwk->state.butterfly.velocity_x *= -1;
+        pActwk->xposi.l += pActwk->state.butterfly.velocity_x;
         pActwk->actflg = pActwk->actflg ^ 1;
         pActwk->cddat = pActwk->cddat ^ 1;
-        ((Sint16 *)pActwk)[28] = 0;
+        pActwk->state.butterfly.phase = 0;
     }
-    ((Sint16 *)pActwk)[28] += ((Sint16 *)pActwk)[29];
-    sinset(pActwk->actfree[11], &sSin, &sCos);
+    pActwk->state.butterfly.phase += pActwk->state.butterfly.phase_step;
+    sinset(pActwk->state.butterfly.phase >> 8, &sSin, &sCos);
     lSin.w.h = sSin;
     lSin.w.l = 0;
-    shift = ((Sint16 *)pActwk)[30];
+    shift = pActwk->state.butterfly.amplitude_shift;
     while (shift--)
         lSin.l /= 2;
-    lSin.l += ((Sint32 *)pActwk)[12];
+    lSin.l += pActwk->state.butterfly.origin_y;
     pActwk->yposi.l = lSin.l;
 
     patchg(pActwk, chou_pchg);
     actionsub(pActwk);
-    frameout_s00(pActwk, ((Sint16 *)pActwk)[23]);
+    frameout_s00(pActwk, pActwk->state.butterfly.origin_x);
 }
 
 void ene_ka(sprite_status *pActwk) {
@@ -256,7 +255,7 @@ void ene_ka(sprite_status *pActwk) {
         return;
     tbl[pActwk->r_no0 / 2](pActwk);
     actionsub(pActwk);
-    frameout_s00(pActwk, ((Sint16 *)pActwk)[23]);
+    frameout_s00(pActwk, pActwk->state.patrolling_enemy.origin_x);
 }
 
 void ka_init(sprite_status *pActwk) {
@@ -267,16 +266,16 @@ void ka_init(sprite_status *pActwk) {
     pActwk->sprhsize = 16;
     pActwk->sprvsize = 16;
     pActwk->colino = 43;
-    ((Sint16 *)pActwk)[23] = pActwk->xposi.w.h;
+    pActwk->state.patrolling_enemy.origin_x = pActwk->xposi.w.h;
 
     if (pActwk->userflag.b.h == 0) {
         pActwk->patbase = e_ka_pat;
-        ((Uint8 ***)pActwk)[13] = pchg_e;
-        ((Sint32 *)pActwk)[12] = -65536;
+        pActwk->state.patrolling_enemy.animation = pchg_e;
+        pActwk->state.patrolling_enemy.velocity_x = -65536;
     } else {
         pActwk->patbase = b_ka_pat;
-        ((Uint8 ***)pActwk)[13] = pchg_b;
-        ((Sint32 *)pActwk)[12] = -32768;
+        pActwk->state.patrolling_enemy.animation = pchg_b;
+        pActwk->state.patrolling_enemy.velocity_x = -32768;
     }
     ka_move(pActwk);
 }
@@ -302,21 +301,21 @@ void ka_move(sprite_status *pActwk) {
         }
     }
     do {
-        pActwk->xposi.l += ((Sint32 *)pActwk)[12];
+        pActwk->xposi.l += pActwk->state.patrolling_enemy.velocity_x;
         d0 = pActwk->xposi.w.h;
-        d0 -= ((Sint16 *)pActwk)[23];
+        d0 -= pActwk->state.patrolling_enemy.origin_x;
         if (d0 < 0)
             d0 *= -1;
         if (d0 < 128)
             break;
-        ((Sint32 *)pActwk)[12] *= -1;
+        pActwk->state.patrolling_enemy.velocity_x *= -1;
         pActwk->actflg = pActwk->actflg ^ 1;
         pActwk->cddat = pActwk->cddat ^ 1;
     } while (1);
-    patchg(pActwk, ((Uint8 ***)pActwk)[13]);
+    patchg(pActwk, pActwk->state.patrolling_enemy.animation);
 }
 
-void ka_turn(sprite_status *pActwk) { patchg(pActwk, ((Uint8 ***)pActwk)[13]); }
+void ka_turn(sprite_status *pActwk) { patchg(pActwk, pActwk->state.patrolling_enemy.animation); }
 
 void ka_down(sprite_status *pActwk) {
     Sint16 c;
@@ -352,7 +351,7 @@ void ene_kamemusi(sprite_status *pActwk) {
         return;
     tbl[pActwk->r_no0 / 2](pActwk);
     actionsub(pActwk);
-    frameout_s00(pActwk, ((Sint16 *)pActwk)[23]);
+    frameout_s00(pActwk, pActwk->state.patrolling_enemy.origin_x);
 }
 
 void kamemusi_init(sprite_status *pActwk) {
@@ -363,16 +362,16 @@ void kamemusi_init(sprite_status *pActwk) {
     pActwk->sprhs = 16;
     pActwk->sprhsize = 16;
     pActwk->sprvsize = 15;
-    ((Sint16 *)pActwk)[23] = pActwk->xposi.w.h;
+    pActwk->state.patrolling_enemy.origin_x = pActwk->xposi.w.h;
 
     if (pActwk->userflag.b.h == 0) {
         pActwk->patbase = e_kamem_pat;
-        ((Uint8 ***)pActwk)[13] = e_kamem_pchg;
-        ((Sint32 *)pActwk)[12] = -40960;
+        pActwk->state.patrolling_enemy.animation = e_kamem_pchg;
+        pActwk->state.patrolling_enemy.velocity_x = -40960;
     } else {
         pActwk->patbase = b_kamem_pat;
-        ((Uint8 ***)pActwk)[13] = b_kamem_pchg;
-        ((Sint32 *)pActwk)[12] = -20480;
+        pActwk->state.patrolling_enemy.animation = b_kamem_pchg;
+        pActwk->state.patrolling_enemy.velocity_x = -20480;
     }
     kamemusi_fall(pActwk);
 }
@@ -392,8 +391,8 @@ void kamemusi_move(sprite_status *pActwk) {
     do {
         if (editmode.w == 0) {
             if (pActwk->userflag.b.h == 0) {
-                if (((Sint16 *)pActwk)[28]) {
-                    --((Sint16 *)pActwk)[28];
+                if (pActwk->state.patrolling_enemy.shot_timer) {
+                    --pActwk->state.patrolling_enemy.shot_timer;
                 } else {
                     if (area(pActwk)) {
                         pActwk->r_no0 += 2;
@@ -402,20 +401,20 @@ void kamemusi_move(sprite_status *pActwk) {
                 }
             }
         }
-        pActwk->xposi.l += ((Sint32 *)pActwk)[12];
+        pActwk->xposi.l += pActwk->state.patrolling_enemy.velocity_x;
         d0 = pActwk->xposi.w.h;
-        d0 -= ((Sint16 *)pActwk)[23];
+        d0 -= pActwk->state.patrolling_enemy.origin_x;
         if (d0 < 0)
             d0 *= -1;
         if (d0 < 128) {
             d1 = emycol_d(pActwk);
             if (d1 >= -7 && d1 < 8) {
                 pActwk->yposi.w.h += d1;
-                patchg(pActwk, ((Uint8 ***)pActwk)[13]);
+                patchg(pActwk, pActwk->state.patrolling_enemy.animation);
                 break;
             }
         }
-        ((Sint32 *)pActwk)[12] *= -1;
+        pActwk->state.patrolling_enemy.velocity_x *= -1;
         pActwk->actflg ^= 1;
         pActwk->cddat ^= 1;
     } while (1);
@@ -454,7 +453,7 @@ void kamemusi_stop(sprite_status *pActwk) {
 }
 
 void kamemusi_stop1(sprite_status *pActwk) {
-    patchg(pActwk, ((Uint8 ***)pActwk)[13]);
+    patchg(pActwk, pActwk->state.patrolling_enemy.animation);
 }
 
 void kamemusi_tama(sprite_status *pActwk) {
@@ -463,7 +462,7 @@ void kamemusi_tama(sprite_status *pActwk) {
 
     pActwk->r_no0 = 4;
     pActwk->mstno.b.h = 0;
-    ((Sint16 *)pActwk)[28] = 120;
+    pActwk->state.patrolling_enemy.shot_timer = 120;
 
     if (pActwk->userflag.b.h == 0) {
         if (actwkchk(&pTama1wk) == 0) {
@@ -471,10 +470,10 @@ void kamemusi_tama(sprite_status *pActwk) {
                 soundset(160);
             }
             kamemusi_tama_init(pActwk, pTama1wk);
-            pTama1wk->actfree[21] = 0;
+            pTama1wk->state.projectile.direction = 0;
             if (actwkchk(&pTama2wk) == 0) {
                 kamemusi_tama_init(pActwk, pTama2wk);
-                pTama2wk->actfree[21] = 255;
+                pTama2wk->state.projectile.direction = 255;
             }
         }
     }
@@ -507,15 +506,15 @@ void tama_init(sprite_status *pActwk) {
     pActwk->sprhsize = 8;
     pActwk->sprvsize = 8;
     pActwk->patbase = tama_pat;
-    *(Sint32 *)&pActwk->actfree[8] = 0;
-    *(Sint32 *)&pActwk->actfree[12] = 8192;
+    pActwk->state.projectile.acceleration_x = 0;
+    pActwk->state.projectile.acceleration_y = 8192;
 
-    if (pActwk->actfree[21] == 0) {
-        *(Sint32 *)&pActwk->actfree[0] = 0x20000;
-        *(Sint32 *)&pActwk->actfree[4] = -0x40000;
+    if (pActwk->state.projectile.direction == 0) {
+        pActwk->state.projectile.velocity_x = 0x20000;
+        pActwk->state.projectile.velocity_y = -0x40000;
     } else {
-        *(Sint32 *)&pActwk->actfree[0] = -0x20000;
-        *(Sint32 *)&pActwk->actfree[4] = -0x40000;
+        pActwk->state.projectile.velocity_x = -0x20000;
+        pActwk->state.projectile.velocity_y = -0x40000;
     }
 }
 
@@ -532,10 +531,10 @@ void tama_move(sprite_status *pActwk) {
         return;
     }
 
-    pActwk->xposi.l += *(Sint32 *)&pActwk->actfree[0];
-    pActwk->yposi.l += *(Sint32 *)&pActwk->actfree[4];
-    *(Sint32 *)&pActwk->actfree[0] += *(Sint32 *)&pActwk->actfree[8];
-    *(Sint32 *)&pActwk->actfree[4] += *(Sint32 *)&pActwk->actfree[12];
+    pActwk->xposi.l += pActwk->state.projectile.velocity_x;
+    pActwk->yposi.l += pActwk->state.projectile.velocity_y;
+    pActwk->state.projectile.velocity_x += pActwk->state.projectile.acceleration_x;
+    pActwk->state.projectile.velocity_y += pActwk->state.projectile.acceleration_y;
 
     patchg(pActwk, tama_pchg);
 }
@@ -548,7 +547,7 @@ void ene_tagame_a(sprite_status *pActwk) {
         return;
     tbl[pActwk->r_no0 / 2](pActwk);
     actionsub(pActwk);
-    frameout_s00(pActwk, ((Sint16 *)pActwk)[23]);
+    frameout_s00(pActwk, pActwk->state.jumping_enemy.origin_x);
 }
 
 void tagame_init(sprite_status *pActwk) {
@@ -559,19 +558,19 @@ void tagame_init(sprite_status *pActwk) {
     pActwk->sprhs = 16;
     pActwk->sprhsize = 16;
     pActwk->sprvsize = 22;
-    ((Sint16 *)pActwk)[23] = pActwk->xposi.w.h;
-    ((Sint16 *)pActwk)[24] = pActwk->yposi.w.h;
+    pActwk->state.jumping_enemy.origin_x = pActwk->xposi.w.h;
+    pActwk->state.jumping_enemy.origin_y = pActwk->yposi.w.h;
 
     if (pActwk->userflag.b.h == 0) {
         pActwk->patbase = e_tagame_pat;
-        ((Uint8 ***)pActwk)[16] = e_tagame_pchg;
-        ((Sint32 *)pActwk)[13] = -245760;
-        ((Sint32 *)pActwk)[15] = 4096;
+        pActwk->state.jumping_enemy.animation = e_tagame_pchg;
+        pActwk->state.jumping_enemy.jump_speed = -245760;
+        pActwk->state.jumping_enemy.acceleration_y = 4096;
     } else {
         pActwk->patbase = b_tagame_pat;
-        ((Uint8 ***)pActwk)[16] = b_tagame_pchg;
-        ((Sint32 *)pActwk)[13] = -196608;
-        ((Sint32 *)pActwk)[15] = 4096;
+        pActwk->state.jumping_enemy.animation = b_tagame_pchg;
+        pActwk->state.jumping_enemy.jump_speed = -196608;
+        pActwk->state.jumping_enemy.acceleration_y = 4096;
     }
     tagame_wait(pActwk);
 }
@@ -580,19 +579,19 @@ void tagame_wait(sprite_status *pActwk) {
     pActwk->r_no0 += 2;
     pActwk->mstno.w = 255;
     pActwk->colino = 0;
-    pActwk->yposi.w.h = ((Sint16 *)pActwk)[24];
+    pActwk->yposi.w.h = pActwk->state.jumping_enemy.origin_y;
 }
 
 void tagame_wait1(sprite_status *pActwk) {
-    patchg(pActwk, ((Uint8 ***)pActwk)[16]);
+    patchg(pActwk, pActwk->state.jumping_enemy.animation);
 }
 
 void tagame_jump(sprite_status *pActwk) {
     pActwk->r_no0 += 2;
     pActwk->mstno.w = 511;
     pActwk->colino = 46;
-    pActwk->yposi.w.h = ((Sint16 *)pActwk)[24];
-    ((Sint32 *)pActwk)[14] = ((Sint32 *)pActwk)[13];
+    pActwk->yposi.w.h = pActwk->state.jumping_enemy.origin_y;
+    pActwk->state.jumping_enemy.velocity_y = pActwk->state.jumping_enemy.jump_speed;
     if ((char)pActwk->actflg < 0) {
         soundset(162);
     }
@@ -600,16 +599,16 @@ void tagame_jump(sprite_status *pActwk) {
 }
 
 void tagame_jump1(sprite_status *pActwk) {
-    pActwk->yposi.l += ((Sint32 *)pActwk)[14];
-    ((Sint32 *)pActwk)[14] += ((Sint32 *)pActwk)[15];
+    pActwk->yposi.l += pActwk->state.jumping_enemy.velocity_y;
+    pActwk->state.jumping_enemy.velocity_y += pActwk->state.jumping_enemy.acceleration_y;
 
-    if (pActwk->yposi.w.h > ((Sint16 *)pActwk)[24]) {
+    if (pActwk->yposi.w.h > pActwk->state.jumping_enemy.origin_y) {
         pActwk->r_no0 = 2;
         if ((char)pActwk->actflg < 0) {
             soundset(162);
         }
     }
-    patchg(pActwk, ((Uint8 ***)pActwk)[16]);
+    patchg(pActwk, pActwk->state.jumping_enemy.animation);
 }
 
 void ene_tama(sprite_status *pActwk) {}

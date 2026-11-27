@@ -14,25 +14,25 @@ Sint16 ride_on_clr(sprite_status *pActwk, sprite_status *pPlayerwk) {
     if (!(pPlayerwk->cddat & 8))
         return -1;
 
-    wActwkNo = pPlayerwk->actfree[19];
+    wActwkNo = pPlayerwk->player.ride_slot;
 
     if ((Uint16)(pActwk - actwk) != wActwkNo)
         return -1;
 
-    if (pPlayerwk->actfree[0] != 0)
+    if (pPlayerwk->player.charge != 0)
         soundset(171);
 
-    pPlayerwk->actfree[14] = 0;
+    pPlayerwk->player.stick_to_floor = 0;
     pPlayerwk->cddat |= 2;
     pPlayerwk->cddat &= 247;
     pActwk->cddat &= 247;
-    byPlwk = pPlayerwk->actfree[2];
+    byPlwk = pPlayerwk->player.movement_flags;
     if (!(byPlwk & 64))
         if (pPlayerwk->mstno.b.h != 23)
             byPlwk &= 254;
 
-    pPlayerwk->actfree[2] = byPlwk;
-    pPlayerwk->actfree[19] = 0;
+    pPlayerwk->player.movement_flags = byPlwk;
+    pPlayerwk->player.ride_slot = 0;
     if (pPlayerwk->mstno.b.h == 43)
         pPlayerwk->cddat &= 253;
     return 0;
@@ -45,11 +45,11 @@ Sint16 ride_on_set(sprite_status *pActwk, sprite_status *pPlayerwk) {
 
     if (pPlayerwk->r_no0 == 4) {
         pPlayerwk->r_no0 -= 2;
-        ((Sint16 *)pPlayerwk)[26] = 120;
+        pPlayerwk->player.hurt_timer = 120;
     }
 
     pActwk->r_no1 = 0;
-    pPlayerwk->actfree[18] = 0;
+    pPlayerwk->player.jumping = 0;
 
     if (!(pActwk->cddat & 8))
         byCCR = 0;
@@ -90,14 +90,14 @@ Sint16 ride_on_set(sprite_status *pActwk, sprite_status *pPlayerwk) {
         byCCR = 1;
     pPlayerwk->cddat |= 8;
     if (byCCR == 1) {
-        wActwkNo = pPlayerwk->actfree[19];
+        wActwkNo = pPlayerwk->player.ride_slot;
         if ((Uint16)(pActwk - actwk) == wActwkNo)
             return -1;
         pRideAct = &actwk[wActwkNo];
         pRideAct->cddat &= 247;
     }
 
-    pPlayerwk->actfree[19] = pActwk - actwk;
+    pPlayerwk->player.ride_slot = pActwk - actwk;
     pPlayerwk->direc.w = 0;
     pPlayerwk->yspeed.w = 0;
 
@@ -128,7 +128,7 @@ Sint16 hitchk(sprite_status *pActwk, sprite_status *pPlayerwk) {
 
     if (pPlayerwk->mstno.b.h == 23)
         return hit_e(pActwk, pPlayerwk);
-    byPlflg = pPlayerwk->actfree[2];
+    byPlflg = pPlayerwk->player.movement_flags;
     if (byPlflg & 64)
         return hit_e(pActwk, pPlayerwk);
     if (pPlayerwk->r_no0 >= 6)

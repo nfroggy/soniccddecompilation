@@ -36,14 +36,14 @@ static void taki_init(sprite_status *pActwk) {
     pActwk->sproffset = 954;
     pActwk->yposi.w.h &= -16;
 
-    ((Sint16 *)pActwk)[23] = pActwk->yposi.w.h + 384;
+    pActwk->state.waterfall_bottom = pActwk->yposi.w.h + 384;
 }
 
 static void taki_move(sprite_status *pActwk) {
     Uint16 blkno;
     Sint16 i, xoffs;
 
-    if (pActwk->yposi.w.h + 4 >= ((Sint16 *)pActwk)[23]) {
+    if (pActwk->yposi.w.h + 4 >= pActwk->state.waterfall_bottom) {
 
         frameout(pActwk);
         return;

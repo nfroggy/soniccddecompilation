@@ -103,7 +103,7 @@ Sint16 fcol_d(sprite_status *pActwk) {
         return 1;
     }
 
-    if (pActwk->actfree[14] == 0) {
+    if (pActwk->player.stick_to_floor == 0) {
 
         pActwk->cddat |= 2;
         pActwk->cddat &= 223;
@@ -141,7 +141,7 @@ Sint16 fcol_r(sprite_status *pActwk) {
 
     if (scd0 > 14) {
 
-        if (pActwk->actfree[14] == 0) {
+        if (pActwk->player.stick_to_floor == 0) {
 
             pActwk->cddat |= 2;
             pActwk->cddat &= 223;
@@ -182,7 +182,7 @@ Sint16 fcol_u(sprite_status *pActwk) {
 
     if (scd0 > 14) {
 
-        if (pActwk->actfree[14] == 0) {
+        if (pActwk->player.stick_to_floor == 0) {
 
             pActwk->cddat |= 2;
             pActwk->cddat &= 223;
@@ -222,7 +222,7 @@ Sint16 fcol_l(sprite_status *pActwk) {
 
     if (scd0 > 14) {
 
-        if (pActwk->actfree[14] == 0) {
+        if (pActwk->player.stick_to_floor == 0) {
 
             pActwk->cddat |= 2;
             pActwk->cddat &= 223;

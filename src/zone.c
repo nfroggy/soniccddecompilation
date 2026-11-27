@@ -121,7 +121,7 @@ static void over_init(sprite_status *pAct) {
     pAct->r_no0 = 2;
     pAct->yposi.w.h = 224;
     pAct->xposi.w.h = 128;
-    ((Sint16 *)pAct)[23] = 288;
+    pAct->state.title_card.target_x = 288;
     pAct->sproffset = 32768;
     pAct->patbase = gamepat;
     plsubchg_flag = 8;
@@ -155,7 +155,7 @@ static void over_init(sprite_status *pAct) {
     pTmpAct->patno = 1;
     pTmpAct->yposi.w.h = 224;
     pTmpAct->xposi.w.h = 448;
-    ((Sint16 *)pTmpAct)[23] = 288;
+    pTmpAct->state.title_card.target_x = 288;
 
     if (pl_suu) {
         over_move(pAct);
@@ -165,9 +165,9 @@ static void over_init(sprite_status *pAct) {
 }
 
 static void over_move(sprite_status *pAct) {
-    if (pAct->xposi.w.h < (Sint16)((Uint16 *)pAct)[23]) {
+    if (pAct->xposi.w.h < (Sint16)pAct->state.title_card.target_x) {
         pAct->xposi.w.h += 8;
-    } else if (pAct->xposi.w.h > (Sint16)((Uint16 *)pAct)[23]) {
+    } else if (pAct->xposi.w.h > (Sint16)pAct->state.title_card.target_x) {
         pAct->xposi.w.h -= 8;
     }
     actionsub(pAct);
@@ -204,8 +204,8 @@ static void title_init(sprite_status *pAct) {
     pAct->r_no0 = 2;
     pAct->xposi.w.h = 280;
     pAct->yposi.w.h = 48;
-    ((Sint16 *)pAct)[26] = 48;
-    ((Sint16 *)pAct)[25] = 240;
+    pAct->state.title_card.exit_y = 48;
+    pAct->state.title_card.target_y = 240;
     pAct->pattim = 90;
     pAct->sproffset = 32768;
     pAct->patbase = title_pat;
@@ -221,8 +221,8 @@ static void title_init(sprite_status *pAct) {
 
         pTmpAct->yposi.w.h = *wp++;
         pTmpAct->xposi.w.h = *wp;
-        ((Sint16 *)pTmpAct)[24] = *wp++;
-        ((Sint16 *)pTmpAct)[23] = *wp++;
+        pTmpAct->state.title_card.exit_x = *wp++;
+        pTmpAct->state.title_card.target_x = *wp++;
         pTmpAct->patno = (*wp & 65280) >> 8;
         if (i == 5) {
             pTmpAct->patno = pTmpAct->patno + (Uint8)stageno.b.l;
@@ -232,9 +232,9 @@ static void title_init(sprite_status *pAct) {
 }
 
 static void title_move0(sprite_status *pAct) {
-    if (pAct->yposi.w.h == (Sint16)((Uint16 *)pAct)[25]) {
+    if (pAct->yposi.w.h == (Sint16)pAct->state.title_card.target_y) {
         pAct->r_no0 += 4;
-    } else if (pAct->yposi.w.h < (Sint16)((Uint16 *)pAct)[25]) {
+    } else if (pAct->yposi.w.h < (Sint16)pAct->state.title_card.target_y) {
         pAct->yposi.w.h += 8;
     } else {
         pAct->yposi.w.h -= 8;
@@ -243,9 +243,9 @@ static void title_move0(sprite_status *pAct) {
 }
 
 static void title_move1(sprite_status *pAct) {
-    if (pAct->xposi.w.h == (Sint16)((Uint16 *)pAct)[23]) {
+    if (pAct->xposi.w.h == (Sint16)pAct->state.title_card.target_x) {
         pAct->r_no0 += 4;
-    } else if (pAct->xposi.w.h < (Sint16)((Uint16 *)pAct)[23]) {
+    } else if (pAct->xposi.w.h < (Sint16)pAct->state.title_card.target_x) {
         pAct->xposi.w.h += 8;
     } else {
         pAct->xposi.w.h -= 8;
@@ -257,12 +257,12 @@ static void title_back0(sprite_status *pAct) {
     if (pAct->pattim) {
         --pAct->pattim;
     } else {
-        if (pAct->yposi.w.h == (Sint16)((Uint16 *)pAct)[26]) {
+        if (pAct->yposi.w.h == (Sint16)pAct->state.title_card.exit_y) {
             pAct->r_no0 += 4;
             scroll_start.b.h = 1;
             return;
         }
-        if (pAct->yposi.w.h < (Sint16)((Uint16 *)pAct)[26]) {
+        if (pAct->yposi.w.h < (Sint16)pAct->state.title_card.exit_y) {
             pAct->yposi.w.h += 16;
         } else {
             pAct->yposi.w.h -= 16;
@@ -275,11 +275,11 @@ static void title_back1(sprite_status *pAct) {
     if (pAct->pattim) {
         --pAct->pattim;
     } else {
-        if (pAct->xposi.w.h == (Sint16)((Uint16 *)pAct)[24]) {
+        if (pAct->xposi.w.h == (Sint16)pAct->state.title_card.exit_x) {
             frameout(pAct);
             return;
         }
-        if (pAct->xposi.w.h < (Sint16)((Uint16 *)pAct)[24]) {
+        if (pAct->xposi.w.h < (Sint16)pAct->state.title_card.exit_x) {
             pAct->xposi.w.h += 16;
         } else {
             pAct->xposi.w.h -= 16;
@@ -327,8 +327,8 @@ void clear(sprite_status *pAct) {
 }
 
 static void clear_init0(sprite_status *pAct) {
-    --pAct->actfree[8];
-    if (!pAct->actfree[8]) {
+    pAct->results.timer = (pAct->results.timer & 0xff00) | (Uint8)(pAct->results.timer - 1);
+    if (!(Uint8)pAct->results.timer) {
         pAct->r_no0 = 2;
         clear_init(pAct);
     }
@@ -350,7 +350,7 @@ static void clear_init(sprite_status *pAct) {
         pTmpAct = pAct;
         wp = cleartbl;
         for (i = 0; i < 3; ++i) {
-            ((Sint16 *)pTmpAct)[27] = 360;
+            pTmpAct->results.timer = 360;
             pTmpAct->actno = 58;
             pTmpAct->r_no0 = 4;
             pTmpAct->sproffset = 32768;
@@ -370,7 +370,7 @@ static void clear_init(sprite_status *pAct) {
 
             pTmpAct->yposi.w.h = *wp++;
             pTmpAct->xposi.w.h = *wp++;
-            ((Sint16 *)pTmpAct)[23] = *wp++;
+            pTmpAct->results.target_x = *wp++;
             pTmpAct->patno = *wp++ & 255;
 
             if (i == 2) {
@@ -382,22 +382,22 @@ static void clear_init(sprite_status *pAct) {
 }
 
 static void clear_move0(sprite_status *pAct) {
-    if (((Uint16 *)pAct)[27]) {
-        --((Uint16 *)pAct)[27];
+    if (pAct->results.timer) {
+        --pAct->results.timer;
     }
 
-    if (pAct->xposi.w.h == (Sint16)((Uint16 *)pAct)[23]) {
+    if (pAct->xposi.w.h == (Sint16)pAct->results.target_x) {
 
         if (!pAct->patno) {
             pAct->r_no0 += 2;
         }
-    } else if (pAct->xposi.w.h > (Sint16)((Uint16 *)pAct)[23]) {
+    } else if (pAct->xposi.w.h > (Sint16)pAct->results.target_x) {
         pAct->xposi.w.h -= 8;
     } else {
         pAct->xposi.w.h += 8;
     }
 
-    if (((Uint16 *)pAct)[27] < 352) {
+    if (pAct->results.timer < 352) {
         actionsub(pAct);
     }
 }
@@ -409,15 +409,15 @@ static void clear_move1(sprite_status *pAct) {
     bonus_f = 1;
     if (!timebonus) {
         if (!ringbonus) {
-            --((Uint16 *)pAct)[27];
-            if (((Sint16 *)pAct)[27] < 0) {
+            --pAct->results.timer;
+            if ((Sint16)pAct->results.timer < 0) {
                 pAct->r_no0 += 2;
                 if (systemtimer.w.l - ClearSountWait >= 540) {
                     ClearSountWait = systemtimer.w.l - 540;
                 }
             }
 
-            if (((Sint16 *)pAct)[27] == 30) {
+            if (pAct->results.timer == 30) {
                 if (special_flag) {
                     soundset(200);
                 }
@@ -441,16 +441,16 @@ static void clear_move1(sprite_status *pAct) {
     if (!timebonus && !ringbonus) {
         WaveAllStop();
         soundset(154);
-        if (((Uint16 *)pAct)[27] >= 45) {
-            ((Uint16 *)pAct)[27] = 45;
+        if (pAct->results.timer >= 45) {
+            pAct->results.timer = 45;
         }
     } else {
 
-        if (((Uint16 *)pAct)[27]) {
-            --((Uint16 *)pAct)[27];
+        if (pAct->results.timer) {
+            --pAct->results.timer;
         }
 
-        if (pAct->actfree[8] % 2 == 0) {
+        if (pAct->results.timer % 2 == 0) {
             soundset(189);
         }
     }

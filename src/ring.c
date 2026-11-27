@@ -117,7 +117,7 @@ label1:
         new_actwk->actno = 16;
         new_actwk->r_no0 = 2;
         new_actwk->xposi.w.h = d2;
-        ((Sint16 *)new_actwk)[27] = pActwk->xposi.w.h;
+        new_actwk->state.ring.origin_x = pActwk->xposi.w.h;
         new_actwk->yposi.w.h = d3;
         new_actwk->patbase = ringpat;
         new_actwk->sproffset = 42926;
@@ -135,7 +135,7 @@ label1:
         new_actwk->sprhsize = 8;
         new_actwk->sprvsize = 8;
         new_actwk->cdsts = pActwk->cdsts;
-        new_actwk->actfree[10] = ring_counter;
+        new_actwk->state.ring.number = ring_counter;
         new_actwk->mstno.b.h = 1;
     label3:
         ++ring_counter;
@@ -167,7 +167,7 @@ void ringmove(sprite_status *pActwk) {
     Uint16 d0;
 
     if (pActwk->actflg >= 0) {
-        d0 = (((Uint16 *)pActwk)[27] & 65408) -
+        d0 = (pActwk->state.ring.origin_x & 65408) -
              (((uint_union *)&scra_h_posit)->w.h - 128 & 65408);
         if (d0 > 640) {
             ringerase(pActwk);
@@ -200,7 +200,7 @@ void ringget(sprite_status *pActwk) {
             d1 = 2;
     }
 
-    flagwork[d0 + d1] |= 1 << (pActwk->actfree[10] - 1);
+    flagwork[d0 + d1] |= 1 << (pActwk->state.ring.number - 1);
     ringdie(pActwk);
 }
 

@@ -168,13 +168,13 @@ static void ten_init(sprite_status *pAct) {
     pAct->actflg = 4;
     pAct->patbase = tenpat;
     pAct->patno = pAct->userflag.b.h & 127;
-    pAct->actfree[0] = 24;
+    pAct->state.countdown = 24;
 }
 
 static void ten_move(sprite_status *pAct) {
-    --pAct->actfree[0];
+    --pAct->state.countdown;
 
-    if (!pAct->actfree[0])
+    if (!pAct->state.countdown)
         frameout(pAct);
     pAct->yposi.w.h -= 2;
 }

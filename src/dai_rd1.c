@@ -87,9 +87,8 @@ static void dodai_init(sprite_status *pActwk) {
     pActwk->sproffset = 17598;
     pActwk->sprpri = 2;
 
-    ((Sint16 *)pActwk)[30] = pActwk->xposi.w.h;
-    ((Sint16 *)pActwk)[31] = pActwk->yposi.w.h;
-    ((Sint16 *)pActwk)[29] = pActwk->yposi.w.h;
+    pActwk->state.platform.origin_x = pActwk->xposi.w.h;
+    pActwk->state.platform.origin_y = pActwk->yposi.w.h;
 
     pActwk->patbase = dai11a_pattbl;
     wk = pActwk->userflag.b.h & 3;
@@ -99,7 +98,7 @@ static void dodai_init(sprite_status *pActwk) {
     pActwk->sprvsize = 8;
 
     wk = (pActwk->userflag.b.h >> 2) & 3;
-    pActwk->actfree[3] = dai_mcnttbl[wk];
+    pActwk->state.platform.amplitude = dai_mcnttbl[wk];
 
     pActwk->r_no0 += 2;
     if ((wk = pActwk->userflag.b.l) != 0) {
@@ -111,13 +110,13 @@ static void dodai_init(sprite_status *pActwk) {
             pNewact->actno = 10;
             pNewact->xposi.w.h = pActwk->xposi.w.h;
             pNewact->yposi.w.h = pActwk->yposi.w.h - 16;
-            ((char *)(pNewact))[61] = -16;
+            pNewact->spring.offset_y = -16;
 
-            ((Uint16 *)pNewact)[28] = pActwk - actwk;
+            pNewact->spring.parent_slot = pActwk - actwk;
 
             pNewact->userflag.b.h = pActwk->userflag.b.l & 2;
             wk = (Uint8)pActwk->userflag.b.l & 248;
-            pNewact->actfree[14] = wk;
+            pNewact->spring.offset_x = wk;
             pNewact->xposi.w.h += (Uint16)wk;
         }
     }
@@ -135,7 +134,7 @@ static void dodai_move(sprite_status *pActwk) {
     mtype = (pActwk->userflag.b.h >> 4) & 15;
     dodai_mtype[mtype](pActwk);
 
-    xlen = ((Uint16 *)pActwk)[30] & 65408;
+    xlen = pActwk->state.platform.origin_x & 65408;
     xlen -= (scra_h_posit.w.h - 128) & -128;
     if (xlen > 640) {
         ride_on_clr(pActwk, &actwk[0]);
@@ -144,8 +143,8 @@ static void dodai_move(sprite_status *pActwk) {
 }
 
 static void dodai_ud(sprite_status *pActwk) {
-    ++pActwk->actfree[0];
-    pActwk->yposi.w.h = ((Sint16 *)pActwk)[31] + dodai_sub(pActwk);
+    ++pActwk->state.platform.phase;
+    pActwk->yposi.w.h = pActwk->state.platform.origin_y + dodai_sub(pActwk);
 
     ridechk(pActwk, &actwk[0]);
 }
@@ -154,12 +153,12 @@ static void dodai_lr(sprite_status *pActwk) {
     Sint32 xsav;
 
     xsav = pActwk->xposi.l;
-    pActwk->xposi.w.h = ((Sint16 *)pActwk)[30] + dodai_sub(pActwk);
+    pActwk->xposi.w.h = pActwk->state.platform.origin_x + dodai_sub(pActwk);
 
-    ++pActwk->actfree[0];
+    ++pActwk->state.platform.phase;
 
     pActwk->yposi.w.h =
-        ((char)(((Uint8 *)pActwk)[48]) >> 1) + ((Sint16 *)pActwk)[31];
+        ((char)(pActwk->state.platform.depression) >> 1) + pActwk->state.platform.origin_y;
 
     dodai_ride1(pActwk, xsav);
 }
@@ -172,14 +171,14 @@ static Uint8 dodai_ride1(sprite_status *pActwk, Sint32 xpos) {
 static Uint8 dodai_ride2(sprite_status *pActwk) {
     if (!ridechk(pActwk, &actwk[0])) {
 
-        if (pActwk->actfree[2]) {
-            --pActwk->actfree[2];
+        if (pActwk->state.platform.depression) {
+            --pActwk->state.platform.depression;
         }
         return 0;
     }
 
-    if (pActwk->actfree[2] < 8) {
-        ++pActwk->actfree[2];
+    if (pActwk->state.platform.depression < 8) {
+        ++pActwk->state.platform.depression;
     }
 
     return 1;
@@ -189,10 +188,10 @@ static void dodai_nA(sprite_status *pActwk) {
     Sint32 xsav;
 
     xsav = pActwk->xposi.l;
-    ++pActwk->actfree[0];
-    pActwk->yposi.w.h = ((Sint16 *)pActwk)[31] + dodai_sub(pActwk);
+    ++pActwk->state.platform.phase;
+    pActwk->yposi.w.h = pActwk->state.platform.origin_y + dodai_sub(pActwk);
 
-    pActwk->xposi.w.h = ((Sint16 *)pActwk)[30] + dodai_sub(pActwk);
+    pActwk->xposi.w.h = pActwk->state.platform.origin_x + dodai_sub(pActwk);
 
     dodai_ride1(pActwk, xsav);
 }
@@ -201,32 +200,32 @@ static void dodai_nB(sprite_status *pActwk) {
     Sint32 xsav;
 
     xsav = pActwk->xposi.l;
-    ++pActwk->actfree[0];
-    pActwk->yposi.w.h = ((Sint16 *)pActwk)[31] + dodai_sub(pActwk);
+    ++pActwk->state.platform.phase;
+    pActwk->yposi.w.h = pActwk->state.platform.origin_y + dodai_sub(pActwk);
 
-    pActwk->xposi.w.h = ((Sint16 *)pActwk)[30] - dodai_sub(pActwk);
+    pActwk->xposi.w.h = pActwk->state.platform.origin_x - dodai_sub(pActwk);
 
     dodai_ride1(pActwk, xsav);
 }
 
 static Uint8 dodai_fix(sprite_status *pActwk) {
     pActwk->yposi.w.h =
-        ((char)pActwk->actfree[2] >> 1) + ((Sint16 *)pActwk)[31];
+        ((char)pActwk->state.platform.depression >> 1) + pActwk->state.platform.origin_y;
 
     return dodai_ride2(pActwk);
 }
 
 static void dodai_fal(sprite_status *pActwk) {
-    if (!pActwk->actfree[1]) {
+    if (!pActwk->state.platform.step) {
         if (!dodai_fix(pActwk))
             return;
 
-        pActwk->actfree[4] = 30;
-        pActwk->actfree[1] += 2;
+        pActwk->state.platform.delay = 30;
+        pActwk->state.platform.step += 2;
     }
 
-    if (pActwk->actfree[4]) {
-        --pActwk->actfree[4];
+    if (pActwk->state.platform.delay) {
+        --pActwk->state.platform.delay;
         dodai_fix(pActwk);
         return;
     }
@@ -246,23 +245,23 @@ static void dodai_fal(sprite_status *pActwk) {
 }
 
 static void dodai_up(sprite_status *pActwk) {
-    switch (pActwk->actfree[1]) {
+    switch (pActwk->state.platform.step) {
     case 0:
         if (!dodai_fix(pActwk))
             break;
 
-        pActwk->actfree[1] += 2;
+        pActwk->state.platform.step += 2;
     case 2:
-        if (pActwk->actfree[0] < 64) {
-            pActwk->yposi.w.h = ((Sint16 *)pActwk)[31] - dodai_sub(pActwk);
+        if (pActwk->state.platform.phase < 64) {
+            pActwk->yposi.w.h = pActwk->state.platform.origin_y - dodai_sub(pActwk);
 
-            pActwk->actfree[0] += 2;
+            pActwk->state.platform.phase += 2;
             ridechk(pActwk, &actwk[0]);
             break;
         }
 
-        ((Sint16 *)pActwk)[31] = pActwk->yposi.w.h;
-        pActwk->actfree[1] += 2;
+        pActwk->state.platform.origin_y = pActwk->yposi.w.h;
+        pActwk->state.platform.step += 2;
     case 4:
         dodai_fix(pActwk);
         break;
@@ -272,16 +271,16 @@ static void dodai_up(sprite_status *pActwk) {
 static void dodai_upx(sprite_status *pActwk) {
     Sint16 coli;
 
-    switch (pActwk->actfree[1]) {
+    switch (pActwk->state.platform.step) {
     case 0:
         if (!dodai_fix(pActwk))
             break;
 
-        pActwk->actfree[1] += 2;
-        pActwk->actfree[4] = 60;
+        pActwk->state.platform.step += 2;
+        pActwk->state.platform.delay = 60;
     case 2:
-        if (pActwk->actfree[4]) {
-            --pActwk->actfree[4];
+        if (pActwk->state.platform.delay) {
+            --pActwk->state.platform.delay;
             dodai_fix(pActwk);
             break;
         }
@@ -295,8 +294,8 @@ static void dodai_upx(sprite_status *pActwk) {
         }
 
         pActwk->yposi.w.h -= coli;
-        ((Sint16 *)pActwk)[31] = pActwk->yposi.w.h;
-        pActwk->actfree[1] += 2;
+        pActwk->state.platform.origin_y = pActwk->yposi.w.h;
+        pActwk->state.platform.step += 2;
     case 4:
         dodai_fix(pActwk);
         break;
@@ -306,34 +305,34 @@ static void dodai_upx(sprite_status *pActwk) {
 static void dodai_rm(sprite_status *pActwk) {
     Sint32 xsav;
 
-    switch (pActwk->actfree[1]) {
+    switch (pActwk->state.platform.step) {
     case 0:
         if (!dodai_fix(pActwk))
             break;
 
-        pActwk->actfree[1] += 2;
-        pActwk->actfree[4] = 60;
+        pActwk->state.platform.step += 2;
+        pActwk->state.platform.delay = 60;
     case 2:
-        if (pActwk->actfree[4]) {
-            --pActwk->actfree[4];
+        if (pActwk->state.platform.delay) {
+            --pActwk->state.platform.delay;
             dodai_fix(pActwk);
             break;
         }
 
-        if (pActwk->actfree[0] < 64) {
+        if (pActwk->state.platform.phase < 64) {
             xsav = pActwk->xposi.l;
-            pActwk->xposi.w.h = ((Sint16 *)pActwk)[30] + dodai_sub(pActwk);
+            pActwk->xposi.w.h = pActwk->state.platform.origin_x + dodai_sub(pActwk);
 
-            ++pActwk->actfree[0];
+            ++pActwk->state.platform.phase;
             pActwk->yposi.w.h =
-                ((char)pActwk->actfree[2] >> 1) + ((Sint16 *)pActwk)[31];
+                ((char)pActwk->state.platform.depression >> 1) + pActwk->state.platform.origin_y;
 
             dodai_ride1(pActwk, xsav);
             break;
         }
 
-        ((Sint16 *)pActwk)[30] = pActwk->xposi.w.h;
-        pActwk->actfree[1] += 2;
+        pActwk->state.platform.origin_x = pActwk->xposi.w.h;
+        pActwk->state.platform.step += 2;
     case 4:
         dodai_fix(pActwk);
         break;
@@ -343,34 +342,34 @@ static void dodai_rm(sprite_status *pActwk) {
 static void dodai_lm(sprite_status *pActwk) {
     Sint32 xsav;
 
-    switch (pActwk->actfree[1]) {
+    switch (pActwk->state.platform.step) {
     case 0:
         if (!dodai_fix(pActwk))
             break;
 
-        pActwk->actfree[1] += 2;
-        pActwk->actfree[4] = 60;
+        pActwk->state.platform.step += 2;
+        pActwk->state.platform.delay = 60;
     case 2:
-        if (pActwk->actfree[4]) {
-            --pActwk->actfree[4];
+        if (pActwk->state.platform.delay) {
+            --pActwk->state.platform.delay;
             dodai_fix(pActwk);
             break;
         }
 
-        if (pActwk->actfree[0] < 64) {
+        if (pActwk->state.platform.phase < 64) {
             xsav = pActwk->xposi.l;
-            pActwk->xposi.w.h = ((Sint16 *)pActwk)[30] - dodai_sub(pActwk);
+            pActwk->xposi.w.h = pActwk->state.platform.origin_x - dodai_sub(pActwk);
 
-            ++pActwk->actfree[0];
+            ++pActwk->state.platform.phase;
             pActwk->yposi.w.h =
-                ((char)pActwk->actfree[2] >> 1) + ((Sint16 *)pActwk)[31];
+                ((char)pActwk->state.platform.depression >> 1) + pActwk->state.platform.origin_y;
 
             dodai_ride1(pActwk, xsav);
             break;
         }
 
-        ((Sint16 *)pActwk)[30] = pActwk->xposi.w.h;
-        pActwk->actfree[1] += 2;
+        pActwk->state.platform.origin_x = pActwk->xposi.w.h;
+        pActwk->state.platform.step += 2;
     case 4:
         dodai_fix(pActwk);
         break;
@@ -380,8 +379,8 @@ static void dodai_lm(sprite_status *pActwk) {
 static Sint16 dodai_sub(sprite_status *pActwk) {
     Sint16 sinwk, coswk;
 
-    sinset((Uint8)(char)pActwk->actfree[0], &sinwk, &coswk);
-    return (sinwk * (Sint16)((char *)pActwk)[49]) >> 4;
+    sinset((Uint8)(char)pActwk->state.platform.phase, &sinwk, &coswk);
+    return (sinwk * (Sint16)pActwk->state.platform.amplitude) >> 4;
 }
 
 static void dai_fout(sprite_status *pActwk) {
@@ -424,7 +423,7 @@ static void vfuta_move1(sprite_status *pActwk) {
         wk = pActwk->xposi.w.h - actwk[0].xposi.w.h;
 
         if (0 <= wk && wk < 49) {
-            pActwk->actfree[16] = pActwk->actfree[17] = 0;
+            pActwk->state.countdown = 0;
             pActwk->r_no0 = 4;
 
             if (pActwk->actflg & 128) {
@@ -440,9 +439,9 @@ static void vfuta_move1(sprite_status *pActwk) {
 static void vfuta_move2(sprite_status *pActwk) {
     Sint16 wk;
 
-    wk = pActwk->actfree[16];
+    wk = pActwk->state.countdown;
     wk += 8;
-    pActwk->actfree[16] += 8;
+    pActwk->state.countdown += 8;
 
     if (wk > 255) {
         pActwk->r_no0 -= 2;

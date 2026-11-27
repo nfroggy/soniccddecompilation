@@ -1,8 +1,8 @@
 # `sprite_status` 32-Bit Layout
 
-This documents the byte layout of `sprite_status` from `src/types.h` when compiled with a 32-bit compiler using the default MSVC packing rules.
+This documents the original 32-bit layout under default MSVC packing. Use it to identify what a legacy byte, word, or pointer slot represented. The current `sprite_status` appends typed actor state after `actfree`. Use `sizeof(sprite_status)` for the current array stride.
 
-Verified with 32-bit MSVC:
+Original measurements from 32-bit MSVC:
 
 ```text
 sizeof(void*)         = 4

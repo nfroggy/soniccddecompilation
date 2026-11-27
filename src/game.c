@@ -538,7 +538,7 @@ void game_init(void) {
 void play_act_set(void) {
     actwk[0].actno = 1;
     if (plflag) {
-        *(Sint16 *)&actwk[0].actfree[6] = 120;
+        actwk[0].player.hurt_timer = 120;
     }
 }
 
@@ -589,7 +589,7 @@ void syspatchg(void) {
 }
 
 static void back_to_cnt(void) {
-    if (!actwk[0].actfree[0]) {
+    if (!actwk[0].player.charge) {
         if (backto_cnt) {
             ++backto_cnt;
         }

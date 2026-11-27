@@ -83,14 +83,14 @@ void acta_check(sprite_status *pActwk) {
 void actb_wait(sprite_status *pActwk) {
     sprite_status *pPlayerwk;
 
-    --((Sint16 *)pActwk)[23];
-    if (((Sint16 *)pActwk)[23] == 0) {
+    --pActwk->state.collapsing_platform.delay;
+    if (pActwk->state.collapsing_platform.delay == 0) {
         pActwk->r_no0 += 2;
     }
-    if (pActwk->actfree[20]) {
+    if (pActwk->state.collapsing_platform.rideable) {
         pPlayerwk = &actwk[0];
         if (ridechk(pActwk, pPlayerwk)) {
-            if (((Sint16 *)pActwk)[23] == 0) {
+            if (pActwk->state.collapsing_platform.delay == 0) {
                 ride_on_clr(pActwk, pPlayerwk);
             }
         }
@@ -101,8 +101,8 @@ void actb_down(sprite_status *pActwk) {
     sprite_status *pPlayerwk;
     Sint16 yposi;
 
-    pActwk->yposi.l += ((Sint32 *)pActwk)[12];
-    ((Sint32 *)pActwk)[12] += 16384;
+    pActwk->yposi.l += pActwk->state.collapsing_platform.velocity_y;
+    pActwk->state.collapsing_platform.velocity_y += 16384;
 
     yposi = pActwk->yposi.w.h;
     pPlayerwk = &actwk[0];
@@ -155,7 +155,7 @@ void actb_init_a(sprite_status *pActwk) {
     posi_y *= 8;
     posi_y += pActwk->yposi.w.h;
     time_y = 9;
-    pActwk->actfree[21] = pActwk->actno;
+    pActwk->state.collapsing_platform.actor_type = pActwk->actno;
     do {
         count_x.w = count0x;
         posi_x = posi_x_start;
@@ -175,22 +175,22 @@ void actb_init_a(sprite_status *pActwk) {
                 pActwk_w->sprpri = 3;
                 pActwk_w->sproffset = 17598;
                 pActwk_w->patbase = patc;
-                ((Sint32 *)pActwk_w)[12] = 0x20000;
-                pActwk_w->actno = pActwk->actfree[21];
+                pActwk_w->state.collapsing_platform.velocity_y = 0x20000;
+                pActwk_w->actno = pActwk->state.collapsing_platform.actor_type;
                 pActwk_w->r_no0 = pActwk->r_no0;
                 if (reverse_flag) {
                     pActwk_w->actflg |= 1;
                     pActwk_w->cddat |= 1;
                 }
                 if (count_y.w == 0) {
-                    pActwk_w->actfree[20] = 255;
+                    pActwk_w->state.collapsing_platform.rideable = 255;
                     pActwk_w->sprhs = 8;
                     pActwk_w->sprhsize = 8;
                     pActwk_w->sprvsize = 9;
                 }
                 pActwk_w->yposi.w.h = posi_y;
                 pActwk_w->xposi.w.h = posi_x;
-                ((Sint16 *)pActwk_w)[23] = time_x;
+                pActwk_w->state.collapsing_platform.delay = time_x;
             }
             posi_x += posi_x_step;
             time_x += 12;
@@ -254,7 +254,7 @@ void actb_init_b(sprite_status *pActwk) {
     d4 += pActwk->xposi.w.h;
 
     time_w = 9;
-    pActwk->actfree[21] = pActwk->actno;
+    pActwk->state.collapsing_platform.actor_type = pActwk->actno;
     do {
         if (actwkchk(&pActwk_w) != 0) {
             pPlayerwk = &actwk[0];
@@ -267,11 +267,11 @@ void actb_init_b(sprite_status *pActwk) {
         pActwk_w->sproffset = 17598;
         pActwk_w->actflg |= 4;
         pActwk_w->patbase = patd;
-        ((Sint32 *)pActwk_w)[12] = 0x20000;
-        pActwk_w->actno = pActwk->actfree[21];
+        pActwk_w->state.collapsing_platform.velocity_y = 0x20000;
+        pActwk_w->actno = pActwk->state.collapsing_platform.actor_type;
         pActwk_w->r_no0 = pActwk->r_no0;
         pActwk_w->yposi.w.h = pActwk->yposi.w.h;
-        pActwk_w->actfree[20] = 255;
+        pActwk_w->state.collapsing_platform.rideable = 255;
         pActwk_w->sprhs = 8;
         pActwk_w->sprhsize = 8;
         pActwk_w->sprvsize = sprvsize;
@@ -280,7 +280,7 @@ void actb_init_b(sprite_status *pActwk) {
         pTblb += d6;
         pActwk_w->xposi.w.h = d4;
         d4 += d3;
-        ((Sint16 *)pActwk_w)[23] = time_w;
+        pActwk_w->state.collapsing_platform.delay = time_w;
         time_w += 12;
     } while (--d5.w >= 0);
 

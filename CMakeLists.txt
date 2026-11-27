@@ -2,6 +2,10 @@ cmake_minimum_required(VERSION 3.20)
 
 project(soniccd LANGUAGES C CXX)
 
+if(CMAKE_C_BYTE_ORDER STREQUAL "BIG_ENDIAN")
+  add_compile_definitions(SONICCD_BIG_ENDIAN=1)
+endif()
+
 set(SONICCD_VARIANTS "all" CACHE STRING "Semicolon-separated variants to build, or all")
 
 set(SONICCD_INCLUDE_DIRS
@@ -4741,7 +4745,7 @@ function(soniccd_add_variant variant)
       -Wall
     )
     if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
-      target_compile_options(${target} PRIVATE -fcommon)
+      target_compile_options(${target} PRIVATE -fcommon -fsigned-char)
     endif()
   endif()
 endfunction()

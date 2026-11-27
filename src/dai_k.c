@@ -61,33 +61,33 @@ static void dai_k_move(sprite_status *pActwk) {
     if (!ride_on_chk(pActwk, actwk))
         return;
 
-    if (!(actwk[0].actfree[2] & 1)) {
-        actwk[0].actfree[2] |= 1;
+    if (!(actwk[0].player.movement_flags & 1)) {
+        actwk[0].player.movement_flags |= 1;
         actwk[0].mstno.b.h = 45;
         lenwk = actwk[0].xposi.w.h - pActwk->xposi.w.h;
 
         if (lenwk >= 0) {
-            actwk[0].actfree[1] = 0;
+            actwk[0].player.orbit_angle = 0;
         } else {
-            actwk[0].actfree[1] = 128;
+            actwk[0].player.orbit_angle = 128;
             lenwk = -lenwk;
         }
 
-        actwk[0].actfree[15] = lenwk;
+        actwk[0].player.orbit_radius = lenwk;
     }
 
     if (actwk[0].r_no0 >= 6)
         return;
 
-    actwk[0].actfree[1] += 8;
-    sinset(actwk[0].actfree[1], &sinwk, &coswk);
+    actwk[0].player.orbit_angle += 8;
+    sinset(actwk[0].player.orbit_angle, &sinwk, &coswk);
     actwk[0].xposi.w.h =
-        pActwk->xposi.w.h + ((Uint32)(actwk[0].actfree[15] * coswk) >> 8);
+        pActwk->xposi.w.h + ((Uint32)(actwk[0].player.orbit_radius * coswk) >> 8);
 
-    actwk[0].patcnt = pattbl[actwk[0].actfree[1] >> 4];
+    actwk[0].patcnt = pattbl[actwk[0].player.orbit_angle >> 4];
 
-    if (!(actwk[0].actfree[1] & 63)) {
-        ++actwk[0].actfree[15];
+    if (!(actwk[0].player.orbit_angle & 63)) {
+        ++actwk[0].player.orbit_radius;
     }
 
     swdata = swdata1;
@@ -99,19 +99,19 @@ static void k_move(sprite_status *pActwk, sprite_status *pSonicwk) {
     if (pSonicwk->xposi.w.h >= pActwk->xposi.w.h) {
 
         if (swdata.b.h & 8) {
-            ++pSonicwk->actfree[15];
+            ++pSonicwk->player.orbit_radius;
         } else if (swdata.b.h & 4) {
-            if (pSonicwk->actfree[15]) {
-                --pSonicwk->actfree[15];
+            if (pSonicwk->player.orbit_radius) {
+                --pSonicwk->player.orbit_radius;
             }
         }
     } else {
 
         if (swdata.b.h & 4) {
-            ++pSonicwk->actfree[15];
+            ++pSonicwk->player.orbit_radius;
         } else if (swdata.b.h & 8) {
-            if (pSonicwk->actfree[15]) {
-                --pSonicwk->actfree[15];
+            if (pSonicwk->player.orbit_radius) {
+                --pSonicwk->player.orbit_radius;
             }
         }
     }
@@ -123,7 +123,7 @@ static void jumpchk_d(sprite_status *pActwk, sprite_status *pSonicwk) {
     if (!(swdata.b.l & 112))
         return;
 
-    pSonicwk->actfree[2] = 0;
+    pSonicwk->player.movement_flags = 0;
     if (pActwk->cddat & 64) {
         jumpwk = 896;
     } else {
@@ -136,8 +136,8 @@ static void jumpchk_d(sprite_status *pActwk, sprite_status *pSonicwk) {
 
     pSonicwk->cddat |= 2;
     pSonicwk->cddat &= 223;
-    pSonicwk->actfree[18] = 1;
-    pSonicwk->actfree[14] = 0;
+    pSonicwk->player.jumping = 1;
+    pSonicwk->player.stick_to_floor = 0;
 
     soundset(160);
 

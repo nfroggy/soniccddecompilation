@@ -167,7 +167,7 @@ void scroll(void) {
     vscroll.w.h = scra_v_posit.w.h;
     vscroll.w.l = scrb_v_posit.w.h;
 
-    if ((actwk[0].actfree[2] & 2) != 0 && scra_hz != 0) {
+    if ((actwk[0].player.movement_flags & 2) != 0 && scra_hz != 0) {
         HspdWk = actwk[0].xspeed.w << 8;
     } else {
         HspdWk = 0;

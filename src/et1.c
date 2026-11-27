@@ -96,10 +96,10 @@ static void m_init(sprite_status *actionwk) {
 
     actionwk->patbase = pat_et;
 
-    ((Sint16 *)actionwk)[24] = 0;
-    ((Sint16 *)actionwk)[26] = actionwk->yposi.w.h;
-    ((Sint16 *)actionwk)[23] = 4;
-    ((Sint16 *)actionwk)[27] = 1;
+    actionwk->state.capsule.explosion_index = 0;
+    actionwk->state.capsule.origin_y = actionwk->yposi.w.h;
+    actionwk->state.capsule.hover_phase = 4;
+    actionwk->state.capsule.hover_step = 1;
 
     d0 = 0;
     if (generate_flag == 0)
@@ -124,7 +124,7 @@ static void m_wait(sprite_status *actionwk) {
 
     if (actionwk->colicnt != 0) {
         actionwk->colino = 0;
-        ((Sint16 *)actionwk)[23] = 0;
+        actionwk->state.capsule.explosion_timer = 0;
         actionwk->patno = 7;
         actionwk->r_no0 += 2;
         generate_flag = 1;
@@ -144,20 +144,20 @@ void m_die(sprite_status *actionwk) {
     char d0;
     Sint16 d5, d6, a6;
 
-    a6 = ((Sint16 *)actionwk)[24];
+    a6 = actionwk->state.capsule.explosion_index;
     d0 = tbl0[a6++];
     if (d0 < 0) {
 
         actionwk->r_no0 += 2;
-        actionwk->actfree[0] = 8;
+        actionwk->state.capsule.explosion_timer = 8;
         return;
     }
-    ++((char *)actionwk)[46];
-    if (((char *)actionwk)[46] != d0)
+    ++actionwk->state.capsule.explosion_timer;
+    if (actionwk->state.capsule.explosion_timer != d0)
         return;
     d5 = tbl0[a6++];
     d6 = tbl0[a6++];
-    ((Sint16 *)actionwk)[24] = a6;
+    actionwk->state.capsule.explosion_index = a6;
     if (actwkchk(&a1) != 0)
         return;
     a1->actno = 24;
@@ -171,26 +171,26 @@ void m_die(sprite_status *actionwk) {
 }
 
 void m1wait(sprite_status *actionwk) {
-    if (--actionwk->actfree[0])
+    if (--actionwk->state.capsule.explosion_timer)
         return;
     actionwk->r_no0 -= 6;
-    actionwk->yposi.w.h = ((Sint16 *)actionwk)[26];
+    actionwk->yposi.w.h = actionwk->state.capsule.origin_y;
     soundset(217);
 }
 
 void a_hover(sprite_status *actionwk) {
     Uint16 d0;
 
-    ++((Uint16 *)actionwk)[23];
-    d0 = ((Uint16 *)actionwk)[23];
+    ++actionwk->state.capsule.hover_phase;
+    d0 = actionwk->state.capsule.hover_phase;
     d0 &= 7;
     if (d0 == 0) {
 
-        d0 = ((Uint16 *)actionwk)[27];
+        d0 = actionwk->state.capsule.hover_step;
         actionwk->yposi.w.h += d0;
     }
-    d0 = ((Uint16 *)actionwk)[23];
+    d0 = actionwk->state.capsule.hover_phase;
     d0 &= 31;
     if (d0 == 0)
-        ((Sint16 *)actionwk)[27] = -((Sint16 *)actionwk)[27];
+        actionwk->state.capsule.hover_step = -actionwk->state.capsule.hover_step;
 }

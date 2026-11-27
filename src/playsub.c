@@ -137,8 +137,7 @@ void marker(sprite_status *markerwk) {
 }
 
 void marker_init(sprite_status *markerwk) {
-    sprite_status *new_actwk, **parent;
-    Uint16 marker_yposi_m_buf;
+    sprite_status *new_actwk;
 
     markerwk->r_no0 += 2;
     markerwk->patbase = markerpat;
@@ -148,9 +147,8 @@ void marker_init(sprite_status *markerwk) {
     markerwk->sprvsize = 24;
     markerwk->sprpri = 4;
 
-    if (markerno >= (Uint8)markerwk->userflag.b.h)
-        markerwk->actfree[4] = 1;
-    else
+    markerwk->state.marker.activated = markerno >= (Uint8)markerwk->userflag.b.h;
+    if (!markerwk->state.marker.activated)
         markerwk->colino = 227;
     if (actwkchk(&new_actwk) != 0) {
         frameout(markerwk);
@@ -158,7 +156,7 @@ void marker_init(sprite_status *markerwk) {
     }
     new_actwk->actno = 19;
     new_actwk->r_no0 += 4;
-    if (markerwk->actfree[4] != 0)
+    if (markerwk->state.marker.activated)
         new_actwk->r_no0 += 2;
     new_actwk->patbase = markerpat;
     new_actwk->sproffset = 1739;
@@ -167,24 +165,24 @@ void marker_init(sprite_status *markerwk) {
     new_actwk->sprvsize = 8;
     new_actwk->sprpri = 3;
     new_actwk->patno = 1;
-    parent = (sprite_status **)&new_actwk->actfree[6];
-    *parent = markerwk;
+    new_actwk->state.marker = (marker_state){
+        .parent = markerwk,
+        .center_x = markerwk->xposi.w.h,
+        .center_y = markerwk->yposi.w.h - 24,
+    };
     new_actwk->xposi.w.h = markerwk->xposi.w.h;
     new_actwk->yposi.w.h = markerwk->yposi.w.h - 32;
-    ((Sint16 *)new_actwk)[23] = markerwk->xposi.w.h;
-    marker_yposi_m_buf = markerwk->yposi.w.h - 24;
-    ((Sint16 *)new_actwk)[24] = marker_yposi_m_buf;
 }
 
 void marker_move0(sprite_status *markerwk) {
 
-    if (markerwk->actfree[4] != 0)
+    if (markerwk->state.marker.activated)
         return;
 
     if (markerwk->colicnt == 0)
         return;
     markerwk->colino = 0;
-    markerwk->actfree[4] = 1;
+    markerwk->state.marker.activated = 1;
     markerno = markerwk->userflag.b.h;
     plflag = 1;
     playsave0(&actwk[0]);
@@ -192,31 +190,20 @@ void marker_move0(sprite_status *markerwk) {
 }
 
 void marker_move1(sprite_status *markerwk) {
-    Sint32 sin_data, cos_data;
+    marker_state *state = &markerwk->state.marker;
     Sint16 sin_tmp, cos_tmp;
-    sprite_status **parent, *new_actwk;
 
-    if (markerwk->actfree[4] == 0) {
-        parent = (sprite_status **)&markerwk->actfree[6];
-        new_actwk = *parent;
-        if (new_actwk->actfree[4] == 0)
+    if (!state->activated) {
+        if (!state->parent->state.marker.activated)
             return;
-        markerwk->actfree[4] = 1;
+        state->activated = 1;
     }
 
-    markerwk->actfree[10] += 8;
-    sinset(markerwk->actfree[10], &sin_tmp, &cos_tmp);
-    sin_data = sin_tmp;
-    cos_data = cos_tmp;
-    sin_data *= 8;
-    sin_data /= 256;
-    markerwk->xposi.w.h = ((Sint16 *)markerwk)[23];
-    markerwk->xposi.w.h += sin_data;
-    cos_data = -cos_data * 8;
-    cos_data /= 256;
-    markerwk->yposi.w.h = ((Sint16 *)markerwk)[24];
-    markerwk->yposi.w.h += cos_data;
-    if (markerwk->actfree[10] == 0)
+    state->angle += 8;
+    sinset(state->angle, &sin_tmp, &cos_tmp);
+    markerwk->xposi.w.h = state->center_x + sin_tmp / 32;
+    markerwk->yposi.w.h = state->center_y - cos_tmp / 32;
+    if (state->angle == 0)
         markerwk->r_no0 += 2;
 }
 
@@ -245,8 +232,8 @@ void test_init(sprite_status *testwk) {
     testwk->sprpri = 1;
     testwk->patbase = bariapat;
     testwk->sproffset = 1345;
-    testwk->actfree[6] = testwk->xposi.b.b1;
-    testwk->actfree[7] = testwk->xposi.b.b2;
+    testwk->state.test_origin_x = (Uint8)testwk->xposi.b.b1 |
+                                  ((Uint16)(Uint8)testwk->xposi.b.b2 << 8);
     testwk->colino = 6;
     test_move(testwk);
 }
@@ -254,7 +241,7 @@ void test_init(sprite_status *testwk) {
 void test_move(sprite_status *testwk) {
     Uint16 cal0, cal1;
 
-    cal0 = ((Uint16 *)testwk)[26] & 65408;
+    cal0 = testwk->state.test_origin_x & 65408;
     cal1 = (Uint16)(scra_h_posit.w.h - 128) & 65408;
     if ((cal0 - cal1) > 640) {
         frameout(testwk);
@@ -270,7 +257,7 @@ void tensuu_set(sprite_status *tensuuwk) {
 
     if (tensuuwk->r_no1 != 0)
         return;
-    score_tmp = ((Uint16 *)tensuuwk)[33];
+    score_tmp = tensuuwk->explosion.combo;
     tensuu0(tensuuwk, score_tmp / 2);
 }
 
@@ -669,7 +656,7 @@ void backtomove(sprite_status *bariawk) {
 }
 
 void muteki_sub(sprite_status *bariawk) {
-    short_union ppw_offset;
+    ushort_union ppw_offset;
     Uint8 cal_no;
 
     if (stageno.b.h == 6) {
@@ -683,17 +670,15 @@ void muteki_sub(sprite_status *bariawk) {
     if (cal_no >= 4)
         cal_no -= 4;
     cal_no = cal_no * 24 + 4;
-    ((ushort_union *)&ppw_offset)->b.l =
-        ((ushort_union *)&ppw_offset)->b.l - cal_no;
-    cal_no = bariawk->actfree[6];
-    ((ushort_union *)&ppw_offset)->b.l =
-        ((ushort_union *)&ppw_offset)->b.l - cal_no;
+    ppw_offset.b.l -= cal_no;
+    cal_no = bariawk->state.trail_offset;
+    ppw_offset.b.l -= cal_no;
     if ((cal_no += 4) >= 24)
         cal_no = 0;
-    bariawk->actfree[6] = cal_no;
+    bariawk->state.trail_offset = cal_no;
 
-    bariawk->xposi.w.h = playposiwk[((ushort_union *)&ppw_offset)->w / 2];
-    bariawk->yposi.w.h = playposiwk[((ushort_union *)&ppw_offset)->w / 2 + 1];
+    bariawk->xposi.w.h = playposiwk[ppw_offset.w / 2];
+    bariawk->yposi.w.h = playposiwk[ppw_offset.w / 2 + 1];
 
     bariawk->cddat = actwk[0].cddat;
     patchg(bariawk, bariachg);

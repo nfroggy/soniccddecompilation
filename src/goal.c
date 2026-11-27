@@ -57,7 +57,7 @@ void gene_move0(sprite_status *pActwk) {
 
     pltime_f = 0;
     pActwk->patno = 2;
-    pActwk->actfree[0] = 120;
+    pActwk->state.countdown = 120;
     pActwk->r_no0 += 2;
 
     iD0 = actwk[0].xposi.w.h;
@@ -91,10 +91,10 @@ void gene_move1(sprite_status *pActwk) {
     char tbl[16] = {0,  0, 32,  -8, -32, 0, -24, -8,
                     24, 8, -16, 8,  16,  8, -8,  -8};
 
-    bywk = pActwk->actfree[0];
+    bywk = pActwk->state.countdown;
     iD0 = bywk;
     --iD0;
-    pActwk->actfree[0] = iD0;
+    pActwk->state.countdown = iD0;
     if (iD0 >= 0) {
         iD1 = iD0;
         iD1 &= 3;
@@ -120,7 +120,7 @@ void gene_move1(sprite_status *pActwk) {
     }
     kira_set(pActwk);
     pActwk->r_no0 += 2;
-    pActwk->actfree[0] = 60;
+    pActwk->state.countdown = 60;
 }
 
 void kira_set(sprite_status *pActwk) {
@@ -464,7 +464,7 @@ void goal_move0(sprite_status *pActwk) {
     scralim_left = scra_h_posit.w.h;
     scralim_n_left = scra_h_posit.w.h;
     pltime_f = 0;
-    pActwk->actfree[0] = 120;
+    pActwk->state.countdown = 120;
     pActwk->patno = 0;
     pActwk->r_no0 += 2;
     plpower_s = 0;
@@ -474,12 +474,12 @@ void goal_move0(sprite_status *pActwk) {
 
 void goal_move1(sprite_status *pActwk) {
     patchg(pActwk, goalchg);
-    --pActwk->actfree[0];
-    if (pActwk->actfree[0] != 0)
+    --pActwk->state.countdown;
+    if (pActwk->state.countdown != 0)
         return;
     pActwk->r_no0 += 2;
     pActwk->patno = 3;
-    pActwk->actfree[0] = 60;
+    pActwk->state.countdown = 60;
 }
 
 void goal_move2(sprite_status *pActwk) {
@@ -490,8 +490,8 @@ void goal_move2(sprite_status *pActwk) {
                                3000,  2000,  2000,  2000, 2000, 1000, 1000,
                                1000,  1000,  500,   500,  500,  500,  0};
 
-    cTime = ((char *)pActwk)[46] - 1;
-    pActwk->actfree[0] = cTime;
+    cTime = pActwk->state.countdown - 1;
+    pActwk->state.countdown = cTime;
     if (cTime != 0)
         return;
     if (time_flag == 0) {
@@ -504,7 +504,7 @@ void goal_move2(sprite_status *pActwk) {
     if (stageno.w == 1282) {
         swdata.w = 0;
     }
-    pActwk->actfree[0] = 180;
+    pActwk->state.countdown = 180;
     pActwk->r_no0 += 2;
 
     if (actwkchk(&pActfree) != 0) {
@@ -514,7 +514,7 @@ void goal_move2(sprite_status *pActwk) {
     }
 
     pActfree->actno = 58;
-    ((Sint16 *)pActfree)[27] = 16;
+    pActfree->results.timer = 16;
 
     bonus_f = 1;
     iD0 = pltime.b.b3 + pltime.b.b2 * 60;

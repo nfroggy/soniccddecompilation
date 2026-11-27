@@ -69,8 +69,6 @@ void m_wait(sprite_status *pActwk) {
     if (pActwk->colicnt) {
         pActwk->colino = pActwk->colicnt = 0;
         pActwk->r_no0 += 2;
-        ((Sint16 *)pActwk)[23] = pPlayerwk->xspeed.w;
-        ((Sint16 *)pActwk)[25] = pPlayerwk->yspeed.w;
     } else {
         hitchk(pActwk, pPlayerwk);
         actionsub(pActwk);
@@ -106,10 +104,10 @@ void m_wait(sprite_status *pActwk) {
         pActwk_w->xposi.w.h += *pTbl0dposi++;
         pActwk_w->yposi.w.h += *pTbl0dposi++;
         speedx = *pTbl0speed++;
-        *(Sint32 *)&pActwk_w->actfree[4] = *pTbl0speed++;
+        pActwk_w->state.debris.velocity_y = *pTbl0speed++;
         if (pPlayerwk->xspeed.w < 0)
             speedx *= -1;
-        *(Sint32 *)&pActwk_w->actfree[0] = speedx;
+        pActwk_w->state.debris.velocity_x = speedx;
     }
     m_down(pActwk);
 }
@@ -118,9 +116,9 @@ void m_down(sprite_status *pActwk) {
     sprite_status *pPlayerwk;
     Sint16 y;
 
-    *(Sint32 *)&pActwk->actfree[4] += 16384;
-    pActwk->xposi.l += *(Sint32 *)&pActwk->actfree[0];
-    pActwk->yposi.l += *(Sint32 *)&pActwk->actfree[4];
+    pActwk->state.debris.velocity_y += 16384;
+    pActwk->xposi.l += pActwk->state.debris.velocity_x;
+    pActwk->yposi.l += pActwk->state.debris.velocity_y;
     pPlayerwk = &actwk[0];
     y = pPlayerwk->yposi.w.h;
     y -= pActwk->yposi.w.h;

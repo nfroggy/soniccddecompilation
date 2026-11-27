@@ -7,10 +7,10 @@ static Uint32 SE_DashReq;
 void GetRoundStr(Uint16 StageNo, Uint8 Time_Flag, char *buf) {
     Uint8 stage, round;
 
-    round = ((short_union *)&StageNo)->b.h + 1;
+    round = (StageNo >> 8) + 1;
     if (round > 1)
         ++round;
-    stage = ((short_union *)&StageNo)->b.l + 1;
+    stage = (Uint8)StageNo + 1;
 
     *buf++ = (Uint8)(round + 48);
     *buf++ = (Uint8)(stage + 48);
@@ -31,6 +31,20 @@ void GetRoundStr(Uint16 StageNo, Uint8 Time_Flag, char *buf) {
     *buf++ = 0;
 }
 
+/* Both map files contain little-endian 16-bit tile indices. */
+static Sint32 read_map_words(Sint32 file, void *dest, Sint32 size) {
+    Sint32 count = sReadFile(file, dest, size);
+#if SONICCD_BIG_ENDIAN
+    Uint8 *bytes = dest;
+    for (Sint32 i = 1; i < count; i += 2) {
+        Uint8 low = bytes[i - 1];
+        bytes[i - 1] = bytes[i];
+        bytes[i] = low;
+    }
+#endif
+    return count;
+}
+
 void ReadBlockMap(void) {
     Sint32 hf;
     char buf[80];
@@ -48,7 +62,7 @@ void ReadBlockMap(void) {
         sOutputDebugString(buf);
 
     } else {
-        sReadFile(hf, blockwk, sizeof(blockwk));
+        read_map_words(hf, blockwk, sizeof(blockwk));
         sCloseFile(hf);
 
         sPrintf(buf, "Block Map Read:%s\n", fn);
@@ -67,11 +81,7 @@ void ReadScrolMap(void) {
 
     sPrintf(fn, "R%c\\%3s\\MAP%3s.BIN", buf[0], buf, buf);
 
-    p = pmapwk;
-    for (i = 0; i < 128; ++i) {
-        sMemSet(pmapwk, 0, 512);
-        p += 256;
-    }
+    sMemSet(pmapwk, 0, 128 * 512);
 
     hf = sOpenFile(fn);
     if (hf == -1) {
@@ -83,7 +93,7 @@ void ReadScrolMap(void) {
         p = pmapwk;
         for (i = 0; i < 128; ++i) {
 
-            if (sReadFile(hf, p, 512) == -1)
+            if (read_map_words(hf, p, 512) != 512)
                 break;
 
             p += 256;

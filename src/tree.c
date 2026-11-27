@@ -13,7 +13,7 @@ void hoshi(sprite_status *pActwk) {
 
     hoshi_tbl[pActwk->r_no0 / 2](pActwk, &actwk[0]);
     actionsub(pActwk);
-    iXposi = ((Uint16 *)pActwk)[23];
+    iXposi = pActwk->state.tree.origin_x;
     frameout_s00(pActwk, iXposi);
 }
 
@@ -46,14 +46,14 @@ void hoshi_init(sprite_status *pActwk, sprite_status *pPlaywk) {
         pActfree->actno = 44;
         pActfree->xposi.w.h = iXwork;
         pActfree->yposi.w.h = pActwk->yposi.w.h;
-        ((Sint16 *)pActfree)[23] = iXwork;
+        pActfree->state.tree.origin_x = iXwork;
         pActfree->patbase = pActwk->patbase;
         pActfree->sproffset = pActwk->sproffset;
         pActfree->sprhsize = pActwk->sprhsize;
         pActfree->sprvsize = pActwk->sprvsize;
         pActfree->actflg |= 4;
         pActfree->xposi.w.h += tbl0[iOffset];
-        ((Sint16 *)pActfree)[24] = pActfree->xposi.w.h;
+        pActfree->state.tree.base_x = pActfree->xposi.w.h;
     }
 
     iLp = 3;
@@ -67,7 +67,7 @@ void hoshi_init(sprite_status *pActwk, sprite_status *pPlaywk) {
         pActfree->patno = 1;
         pActfree->sprpri = 4;
         pActfree->xposi.w.h = iXwork;
-        ((Sint16 *)pActfree)[23] = iXwork;
+        pActfree->state.tree.origin_x = iXwork;
         pActfree->yposi.w.h = pActwk->yposi.w.h;
         pActfree->patbase = pActwk->patbase;
         pActfree->sproffset = pActwk->sproffset;
@@ -107,10 +107,10 @@ void hoshi_move(sprite_status *pActwk, sprite_status *pPlaywk) {
 
     if (pActwk->userflag.b.h != 0)
         return;
-    if (pPlaywk->actfree[2] & 2) {
+    if (pPlaywk->player.movement_flags & 2) {
         iXwork = pPlaywk->xposi.w.h;
         iXwork &= 255;
-        if (pPlaywk->xposi.w.h < ((Sint16 *)pActwk)[23])
+        if (pPlaywk->xposi.w.h < pActwk->state.tree.origin_x)
             iXwork = 255 - iXwork;
 
         if (iXwork >= 192) {
@@ -121,10 +121,10 @@ void hoshi_move(sprite_status *pActwk, sprite_status *pPlaywk) {
         }
 
         iXwork >>= 1;
-        if (pPlaywk->xposi.w.h < ((Sint16 *)pActwk)[23])
+        if (pPlaywk->xposi.w.h < pActwk->state.tree.origin_x)
             iXwork *= -1;
     }
-    iXwork += ((Uint16 *)pActwk)[24];
+    iXwork += pActwk->state.tree.base_x;
     pActwk->xposi.w.h = iXwork;
 }
 
@@ -163,8 +163,8 @@ void k0_move(sprite_status *pActwk, sprite_status *pPlaywk) {
     pPlaywk->xspeed.w = 0;
     pPlaywk->mspeed.w = 0;
     pPlaywk->mstno.b.h = 55;
-    pPlaywk->actfree[18] = 1;
-    pPlaywk->actfree[14] = 0;
+    pPlaywk->player.jumping = 1;
+    pPlaywk->player.stick_to_floor = 0;
     pActwk->sprvsize = 14;
     pActwk->sprhs = 7;
     pActwk->yposi.w.h += 5;
@@ -182,7 +182,7 @@ void kasoku(sprite_status *pActwk) {
     }
     kasoku_tbl[pActwk->r_no0 / 2](pActwk, &actwk[0]);
     actionsub(pActwk);
-    iXwork = ((Uint16 *)pActwk)[23];
+    iXwork = pActwk->state.tree.origin_x;
     frameout_s00(pActwk, iXwork);
 }
 
@@ -194,7 +194,7 @@ void kasoku_init(sprite_status *pActwk, sprite_status *pPlaywk) {
     pActwk->sproffset = 1089;
     pActwk->sprhsize = 32;
     pActwk->sprvsize = 32;
-    ((Sint16 *)pActwk)[23] = pActwk->xposi.w.h;
+    pActwk->state.tree.origin_x = pActwk->xposi.w.h;
     if (pActwk->userflag.b.h != 0) {
         pActwk->actflg |= 1;
         pActwk->cddat |= 1;
@@ -206,16 +206,16 @@ void kasoku_move(sprite_status *pActwk, sprite_status *pPlaywk) {
     Sint16 iD0, iD1, iD2;
     Sint32 lD0wk;
 
-    if (pActwk->actfree[4] != 0) {
+    if (pActwk->state.tree.cooldown != 0) {
         pActwk->mstno.b.h = 1;
-        if (!(pPlaywk->actfree[2] & 2))
+        if (!(pPlaywk->player.movement_flags & 2))
             ++pActwk->mstno.b.h;
 
         patchg(pActwk, kasokuchg);
     } else {
         pActwk->patno = 0;
         iD1 = 0;
-        if (!(pPlaywk->actfree[2] & 2))
+        if (!(pPlaywk->player.movement_flags & 2))
             goto label1;
     }
 
@@ -231,7 +231,7 @@ void kasoku_move(sprite_status *pActwk, sprite_status *pPlaywk) {
 
     lD0wk = iD0;
     iD1 = iD0;
-    if (pActwk->actfree[4] == 0) {
+    if (pActwk->state.tree.cooldown == 0) {
         lD0wk /= 48;
         pActwk->patno = lD0wk & 255;
     }
@@ -242,10 +242,10 @@ void kasoku_move(sprite_status *pActwk, sprite_status *pPlaywk) {
     if (pActwk->userflag.b.h != 0)
         iD1 *= -1;
 label1:
-    pActwk->xposi.w.h = ((Sint16 *)pActwk)[23] + iD1;
+    pActwk->xposi.w.h = pActwk->state.tree.origin_x + iD1;
 
-    if (pActwk->actfree[4] != 0)
-        --pActwk->actfree[4];
+    if (pActwk->state.tree.cooldown != 0)
+        --pActwk->state.tree.cooldown;
 
     iD1 = pActwk->sprhsize;
     iD0 = pPlaywk->xposi.w.h - pActwk->xposi.w.h;
@@ -267,8 +267,8 @@ label1:
     if (pPlaywk->mstno.b.h == 43)
         return;
 
-    if (pActwk->actfree[4] == 0)
-        pActwk->actfree[4] = 60;
+    if (pActwk->state.tree.cooldown == 0)
+        pActwk->state.tree.cooldown = 60;
 
     if (pPlaywk->yspeed.w < 0) {
         pPlaywk->yspeed.w = -3072;

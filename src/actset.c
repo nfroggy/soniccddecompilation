@@ -10,7 +10,7 @@ aset_info *pAsetadr_dummy;
 aset_info *pAsetadr_w;
 asetz_info *pAsetadrz_w;
 extern asetz_info asettblz[1];
-extern aset_info asettbl[1];
+extern aset_info asettbl[];
 extern Uint8 dummyarea[];
 
 void flagwkclr(void) {

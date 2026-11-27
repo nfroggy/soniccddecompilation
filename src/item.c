@@ -172,8 +172,7 @@ void t_item_move0(sprite_status *t_itemwk) {
         }
     }
 
-    t_itemwk->actfree[0] = 0;
-    t_itemwk->actfree[1] = 60;
+    t_itemwk->state.countdown = 60;
     t_itemwk->r_no0 += 2;
     flag_no = flagwkadr(t_itemwk);
     flagwork[flag_no] |= 1;
@@ -187,7 +186,7 @@ void t_item_move0(sprite_status *t_itemwk) {
 }
 
 void t_item_move1(sprite_status *t_itemwk) {
-    if (--t_itemwk->actfree[1] != 0) {
+    if (--t_itemwk->state.countdown != 0) {
         patchg(t_itemwk, itemchg);
         return;
     }
@@ -429,7 +428,7 @@ void item2move(sprite_status *itemwk) {
         break;
     case 3:
         plpower_m = 1;
-        ((Sint16 *)&actwk[0])[27] = 1320;
+        actwk[0].player.invincible_timer = 1320;
         powerup_init(&actwk[8]);
         actwk[8].actno = 3;
         actwk[8].mstno.b.h = 1;
@@ -449,7 +448,7 @@ void item2move(sprite_status *itemwk) {
         break;
     case 4:
         plpower_s = 1;
-        ((Sint16 *)&actwk[0])[28] = 1320;
+        actwk[0].player.speed_shoes_timer = 1320;
         plmaxspdwk = 3072;
         pladdspdwk = 24;
         plretspdwk = 128;
@@ -470,7 +469,7 @@ void item2move(sprite_status *itemwk) {
         powerup_init(&actwk[6]);
         actwk[6].actno = 3;
         plpower_m = 1;
-        ((Sint16 *)&actwk[0])[27] = 1320;
+        actwk[0].player.invincible_timer = 1320;
         powerup_init(&actwk[8]);
         actwk[8].actno = 3;
         actwk[8].mstno.b.h = 1;
@@ -484,7 +483,7 @@ void item2move(sprite_status *itemwk) {
         actwk[11].actno = 3;
         actwk[11].mstno.b.h = 4;
         plpower_s = 1;
-        ((Sint16 *)&actwk[0])[28] = 1320;
+        actwk[0].player.speed_shoes_timer = 1320;
         plmaxspdwk = 3072;
         pladdspdwk = 24;
         plretspdwk = 128;
@@ -497,9 +496,4 @@ void item2die(sprite_status *itemwk) {
         frameout(itemwk);
 }
 
-void error_item(sprite_status *itemwk) {
-
-    (Uint32)((Sint32)itemwk->patbase ^ (Sint32)corepat) < 1;
-
-    itemwk->patbase = itempat;
-}
+void error_item(sprite_status *itemwk) { itemwk->patbase = itempat; }

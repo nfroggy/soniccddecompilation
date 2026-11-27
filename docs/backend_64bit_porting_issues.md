@@ -11,16 +11,28 @@ assumptions.
 
 ## Actor Work Struct Layout
 
-The biggest issue is `sprite_status`. On 32-bit MSVC it is a 68-byte object, and
-much of the code treats it as a byte/word/long register block. See
-`docs/sprite_status_layout.md` for the verified 32-bit layout.
+The original `sprite_status` occupied 68 bytes on 32-bit MSVC. All 52 distinct
+handlers in the R11A dispatch table now access actor state through named fields.
+This includes the common checkpoint marker, which also has a converted R4
+implementation. Fields shared with legacy stage code, such as the player's
+power-up timers and a spring's parent slot, have typed views of the original
+scratch area. Private state, including native pointers, lives in the appended
+`state` union. See `docs/sprite_status_layout.md` for the original offsets.
+
+The R11A validation compared the original Win32 stage with converted Win32,
+Windows x64, and emulated big-endian s390x builds. All 346 scenarios matched
+over 82,368 frames, including the shipped `KEY11A.BIN` recording, all 227
+present-time object placements, and a scripted finish through the results
+screen. The traces included actor fields, child creation and removal, sprite
+and tile commands, sound events, score, and checkpoint coordinates. The same
+scenarios passed a native Linux build with alignment sanitization enabled.
 
 On 64-bit, `sprite_pattern **patbase` becomes 8 bytes and requires 8-byte
 alignment. That changes the offsets of the fields that follow it and grows the
 struct. Code like this then stops referring to the intended bytes:
 
 - `src/branko1.c`: `((Sint16 *)pActwk)[29]`
-- `src/enemy.c`: `((Sint32 *)pActwk)[12]`
+- `src/r4/amenbo.c`: `((Sint32 *)pActwk)[12]`
 - `src/r4/tobiras4.c`: `((Sint16 *)pActwk)[23]`
 
 For example, on the 32-bit layout `((Sint32 *)pActwk)[12]` means byte offset
@@ -39,17 +51,14 @@ actor to a pointer array. This only works when a pointer is 4 bytes.
 
 Examples:
 
-- `src/enemy.c`: `((Uint8 ***)pActwk)[13] = pchg_e;`
-- `src/enemy.c`: `patchg(pActwk, ((Uint8 ***)pActwk)[13]);`
 - `src/r4/tobiras4.c`: `((Uint8 **)pActwk)[13] = p;`
 - `src/r4/wall42.c`: `((Uint8 **)pActwk)[12] = a1;`
 - `src/r5/shoot5.c`: `((Sint16 **)pActwk)[16] = a2;`
 - `src/special/ens.c`: `((Sint16 **)a2)[20] = a1tbl;`
 
 On 32-bit, `((Uint8 ***)pActwk)[13]` writes at byte offset `52`, inside
-`actfree`. On 64-bit, slot `13` is byte offset `104`, which is past the end of a
-normal 64-bit `sprite_status`. That is immediate out-of-bounds memory
-corruption.
+`actfree`. On 64-bit, slot `13` is byte offset `104`. Such writes can damage
+another member or reach the next actor in the pool.
 
 This category should be fixed by replacing pointer-in-scratch-slot storage with
 explicit fields, stable indices, or side tables keyed by actor index.
@@ -126,17 +135,14 @@ unions to access low/high bytes and words.
 
 Examples:
 
-- `src/loader2.c`: `((short_union *)&StageNo)->b.h`
-- `src/playsub.c`: `((ushort_union *)&ppw_offset)->b.l`
 - `src/dircol.c`: manually splits `Sint32` values into 16-bit pieces
 - Many files use `int_union`, `uint_union`, `short_union`, and `ushort_union`
   as register views.
 
-This is not inherently a 64-bit pointer truncation problem, but it becomes more
-fragile when moving compilers or enabling stronger optimization. The code assumes
-little-endian layout and MSVC-style tolerance for aliasing. A portable 64-bit
-backend should replace these views with helper functions/macros for high/low
-byte and word access.
+The register unions in `src/types.h` now place their named halves and bytes in
+host order. The main-stage map loader decodes the little-endian map files when
+running on a big-endian host. Casts between unrelated pointer types elsewhere
+still need an aliasing and alignment audit.
 
 ## Whole-Object Copies And Clears
 
