@@ -91,7 +91,7 @@ char bycol_sub0(Sint16 cal_x, Sint16 cal_y) {
 label1:
     if (actwk[0].r_no0 == 4) {
         actwk[0].r_no0 -= 2;
-        ((Sint16 *)&actwk[0])[26] = 120;
+        actwk[0].player.hurt_timer = 120;
     }
     col_y.b.h = 0;
     jump_no[i](i, cal_x, cal_y, block_back);
@@ -131,7 +131,7 @@ void bob(Sint16 i, Sint16 cal_x, Sint16 cal_y, Sint16 block_back) {
     actwk[0].yspeed.w = cal_sin;
     actwk[0].cddat |= 2;
     actwk[0].cddat &= 207;
-    actwk[0].actfree[18] = 0;
+    actwk[0].player.jumping = 0;
     if (actwkchk(&new_actwk) == 0) {
         new_actwk->actno = 41;
         new_actwk->xposi.w.h = tmp_x;
@@ -166,7 +166,7 @@ void bob_s(Sint16 i, Sint16 cal_x, Sint16 cal_y, Sint16 block_back) {
 void bob_j(void) {
     actwk[0].cddat |= 2;
     actwk[0].cddat &= 207;
-    actwk[0].actfree[18] = 0;
+    actwk[0].player.jumping = 0;
 }
 
 void bob0(Sint16 i, Sint16 cal_x, Sint16 cal_y, Sint16 block_back) {

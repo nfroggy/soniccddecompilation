@@ -21,15 +21,15 @@ void harir3(sprite_status *hariwk) {
     harir3_acttbl[hariwk->r_no0 / 2](hariwk);
     actionsub(hariwk);
 
-    if ((ride_no = ((Uint16 *)hariwk)[28]) != 0) {
+    if ((ride_no = hariwk->spring.parent_slot) != 0) {
         hariwk->xposi.w.h =
-            (Sint16)hariwk->actfree[14] + actwk[ride_no].xposi.w.h;
+            (Sint16)(Uint8)hariwk->spring.offset_x + actwk[ride_no].xposi.w.h;
 
         hariwk->yposi.w.h =
-            (Sint16)hariwk->actfree[15] + actwk[ride_no].yposi.w.h;
+            (Sint16)(Uint8)hariwk->spring.offset_y + actwk[ride_no].yposi.w.h;
     }
 
-    cal_x = (((Uint16 *)hariwk)[29] & 65408) -
+    cal_x = (hariwk->state.trap.origin_x & 65408) -
             ((Uint16)(scra_h_posit.w.h - 128) & 65408);
 
     if (cal_x > 640)
@@ -46,8 +46,8 @@ void harir3_init(sprite_status *hariwk) {
     hariwk->sprpri = 3;
     hariwk->patbase = harir3pat;
 
-    ((Sint16 *)hariwk)[29] = hariwk->xposi.w.h;
-    ((Sint16 *)hariwk)[27] = hariwk->yposi.w.h;
+    hariwk->state.trap.origin_x = hariwk->xposi.w.h;
+    hariwk->state.trap.origin_y = hariwk->yposi.w.h;
 
     cal_index = hariwk->patno = (Uint8)hariwk->userflag.b.h & 3;
     cal_index *= 3;
@@ -78,7 +78,7 @@ void harir3_move(sprite_status *hariwk) {
     if (actwk[0].r_no0 >= 4)
         return;
 
-    if (((Uint16 *)&actwk[0])[26] != 0)
+    if (actwk[0].player.hurt_timer != 0)
         return;
 
     actwk[0].yposi.l -= actwk[0].yspeed.w << 8;
@@ -95,46 +95,46 @@ void harir3_kind(sprite_status *hariwk) {
 
 void harir3_ymv1(sprite_status *hariwk) {
     harir3_sub(hariwk);
-    hariwk->yposi.w.h = ((Sint16 *)hariwk)[27] + (Sint16)hariwk->actfree[17];
+    hariwk->yposi.w.h = hariwk->state.trap.origin_y + (Sint16)hariwk->state.trap.travel;
 }
 
 void harir3_ymv2(sprite_status *hariwk) {
     harir3_sub(hariwk);
-    hariwk->yposi.w.h = ((Sint16 *)hariwk)[27] - (Sint16)hariwk->actfree[17];
+    hariwk->yposi.w.h = hariwk->state.trap.origin_y - (Sint16)hariwk->state.trap.travel;
 }
 
 void harir3_xmv1(sprite_status *hariwk) {
     harir3_sub(hariwk);
-    hariwk->xposi.w.h = ((Sint16 *)hariwk)[29] - (Sint16)hariwk->actfree[17];
+    hariwk->xposi.w.h = hariwk->state.trap.origin_x - (Sint16)hariwk->state.trap.travel;
 }
 
 void harir3_xmv2(sprite_status *hariwk) {
     harir3_sub(hariwk);
-    hariwk->xposi.w.h = ((Sint16 *)hariwk)[29] + (Sint16)hariwk->actfree[17];
+    hariwk->xposi.w.h = hariwk->state.trap.origin_x + (Sint16)hariwk->state.trap.travel;
 }
 
 void harir3_sub(sprite_status *hariwk) {
-    if (hariwk->actfree[16] != 0) {
-        if (--hariwk->actfree[16] != 0)
+    if (hariwk->state.trap.timer != 0) {
+        if (--hariwk->state.trap.timer != 0)
             return;
         if (hariwk->actflg & 128)
             soundset(183);
     }
 
-    if (hariwk->actfree[18] != 0) {
-        if ((char)(hariwk->actfree[17] -= 8) >= 0)
+    if (hariwk->state.trap.retracting != 0) {
+        if ((char)(hariwk->state.trap.travel -= 8) >= 0)
             return;
 
-        hariwk->actfree[17] = hariwk->actfree[18] = 0;
-        hariwk->actfree[16] = 60;
+        hariwk->state.trap.travel = hariwk->state.trap.retracting = 0;
+        hariwk->state.trap.timer = 60;
         return;
     }
 
-    if ((hariwk->actfree[17] += 8) < 32)
+    if ((hariwk->state.trap.travel += 8) < 32)
         return;
-    hariwk->actfree[17] = 32;
-    hariwk->actfree[18] = 1;
-    hariwk->actfree[16] = 60;
+    hariwk->state.trap.travel = 32;
+    hariwk->state.trap.retracting = 1;
+    hariwk->state.trap.timer = 60;
 }
 
 static sprite_pattern frd00 = {1, {{-16, -16, 0, 292}}};
@@ -145,7 +145,7 @@ void frdr3(sprite_status *floorwk) {
     Uint16 cal_x;
     frdr3_acttbl[floorwk->r_no0 / 2](floorwk);
     actionsub(floorwk);
-    cal_x = (((Uint16 *)floorwk)[27] & 65408) -
+    cal_x = (floorwk->state.trap.origin_x & 65408) -
             ((Uint16)(scra_h_posit.w.h - 128) & 65408);
 
     if (cal_x > 640)
@@ -161,8 +161,8 @@ void frdr3_init(sprite_status *floorwk) {
     floorwk->sprpri = 3;
     floorwk->patbase = frdr3pat;
     floorwk->sprhsize = floorwk->sprvsize = 16;
-    ((Sint16 *)floorwk)[27] = floorwk->xposi.w.h;
-    ((Sint16 *)floorwk)[26] = floorwk->yposi.w.h;
+    floorwk->state.trap.origin_x = floorwk->xposi.w.h;
+    floorwk->state.trap.origin_y = floorwk->yposi.w.h;
 
     if (floorwk->userflag.b.h < 2) {
         frdr3_move(floorwk);
@@ -175,8 +175,8 @@ void frdr3_init(sprite_status *floorwk) {
     new_actwk->actno = 10;
     new_actwk->xposi.w.h = floorwk->xposi.w.h;
     new_actwk->yposi.w.h = floorwk->yposi.w.h;
-    new_actwk->actfree[15] = 234;
-    ((Uint16 *)new_actwk)[28] = floorwk - actwk;
+    new_actwk->spring.offset_y = -22;
+    new_actwk->spring.parent_slot = floorwk - actwk;
     new_actwk->userflag.b.h = (floorwk->userflag.b.h & 1) << 1;
     frdr3_move(floorwk);
 }
@@ -194,22 +194,22 @@ void frdr3_move(sprite_status *floorwk) {
     do {
         if (floorwk->userflag.b.h == 1)
             return;
-        if (floorwk->actfree[16] == 0) {
-            floorwk->actfree[16] = frdr3_mvtbl0[floorwk->actfree[17] * 2];
-            ((Sint16 *)floorwk)[30] =
-                frdr3_mvtbl0[floorwk->actfree[17] * 2 + 1];
+        if (floorwk->state.trap.timer == 0) {
+            floorwk->state.trap.timer = frdr3_mvtbl0[floorwk->state.trap.phase * 2];
+            floorwk->state.trap.acceleration =
+                frdr3_mvtbl0[floorwk->state.trap.phase * 2 + 1];
 
-            ((Sint16 *)floorwk)[29] = frdr3_mvtbl1[floorwk->actfree[17]];
+            floorwk->state.trap.velocity = frdr3_mvtbl1[floorwk->state.trap.phase];
             return;
         }
 
-        ((Sint16 *)floorwk)[29] += ((Sint16 *)floorwk)[30];
-        floorwk->xspeed.w = ((Sint16 *)floorwk)[29];
+        floorwk->state.trap.velocity += floorwk->state.trap.acceleration;
+        floorwk->xspeed.w = floorwk->state.trap.velocity;
         floorwk->xposi.l += floorwk->xspeed.w << 8;
 
-        if (--floorwk->actfree[16] != 0)
+        if (--floorwk->state.trap.timer != 0)
             return;
-        floorwk->actfree[17] = floorwk->actfree[17] + 1 & 3;
+        floorwk->state.trap.phase = floorwk->state.trap.phase + 1 & 3;
     } while (1);
 }
 
@@ -223,7 +223,7 @@ void trapdr3(sprite_status *floorwk) {
 
     trapdr3_acttbl[floorwk->r_no0 / 2](floorwk);
     actionsub(floorwk);
-    cal_x = (((Uint16 *)floorwk)[29] & 65408) -
+    cal_x = (floorwk->state.trap.origin_x & 65408) -
             ((Uint16)(scra_h_posit.w.h - 128) & 65408);
 
     if (cal_x > 640)
@@ -241,8 +241,8 @@ void trapdr3_init(sprite_status *floorwk) {
 
     floorwk->sprhsize = 16;
     floorwk->sprvsize = 14;
-    ((Sint16 *)floorwk)[29] = floorwk->xposi.w.h;
-    ((Sint16 *)floorwk)[27] = floorwk->yposi.w.h;
+    floorwk->state.trap.origin_x = floorwk->xposi.w.h;
+    floorwk->state.trap.origin_y = floorwk->yposi.w.h;
     floorwk->r_no0 += 2;
 
     if ((floorwk->userflag.b.h & 3) == 0) {
@@ -261,12 +261,12 @@ void trapdr3_init(sprite_status *floorwk) {
         new_actwk->actno = 10;
     new_actwk->xposi.w.h = floorwk->xposi.w.h;
     new_actwk->yposi.w.h = floorwk->yposi.w.h;
-    ((Uint16 *)new_actwk)[28] = floorwk - actwk;
+    new_actwk->spring.parent_slot = floorwk - actwk;
     if (new_actwk->actno == 32) {
-        new_actwk->actfree[14] = 32;
+        new_actwk->spring.offset_x = 32;
         new_actwk->userflag.b.h = 2;
     } else {
-        new_actwk->actfree[14] = 24;
+        new_actwk->spring.offset_x = 24;
         new_actwk->userflag.b.h = (floorwk->userflag.b.h & 1) << 1 | 4;
     }
     trapdr3_move(floorwk);
@@ -282,12 +282,12 @@ void trapdr3_kind(sprite_status *floorwk) {
 
         trapdr3_updown(floorwk);
         floorwk->yposi.w.h =
-            ((Sint16 *)floorwk)[27] + (Sint16)floorwk->actfree[17];
+            floorwk->state.trap.origin_y + (Sint16)floorwk->state.trap.travel;
 
     } else {
         trapdr3_updown(floorwk);
         floorwk->yposi.w.h =
-            ((Sint16 *)floorwk)[27] - (Sint16)floorwk->actfree[17];
+            floorwk->state.trap.origin_y - (Sint16)floorwk->state.trap.travel;
     }
 }
 
@@ -300,13 +300,13 @@ void trapdr3_updown(sprite_status *floorwk) {
         if (cal_x < 80)
             return;
 
-        if ((char)(floorwk->actfree[17] -= 8) < 0)
-            floorwk->actfree[17] = 0;
+        if ((char)(floorwk->state.trap.travel -= 8) < 0)
+            floorwk->state.trap.travel = 0;
         return;
     }
 
-    if ((floorwk->actfree[17] += 8) >= 32)
-        floorwk->actfree[17] = 32;
+    if ((floorwk->state.trap.travel += 8) >= 32)
+        floorwk->state.trap.travel = 32;
 }
 
 static sprite_pattern fo00 = {1, {{-32, -16, 0, 295}}};
@@ -327,8 +327,8 @@ void for3_init(sprite_status *floorwk) {
     floorwk->sprhsize = 32;
     floorwk->sprvsize = 16;
 
-    ((Sint16 *)floorwk)[27] = floorwk->xposi.w.h;
-    ((Sint16 *)floorwk)[26] = floorwk->yposi.w.h;
+    floorwk->state.trap.origin_x = floorwk->xposi.w.h;
+    floorwk->state.trap.origin_y = floorwk->yposi.w.h;
     floorwk->r_no0 += 2;
     for3_move(floorwk);
 }
@@ -340,7 +340,7 @@ void for3_move(sprite_status *floorwk) {
     Uint16 cal_x;
     for3_kndtbl[floorwk->userflag.b.h](floorwk);
     dai3sub(floorwk);
-    cal_x = (((Uint16 *)floorwk)[27] & 65408) -
+    cal_x = (floorwk->state.trap.origin_x & 65408) -
             ((Uint16)(scra_h_posit.w.h - 128) & 65408);
 
     if (cal_x > 640)
@@ -353,25 +353,25 @@ void dai3sub(sprite_status *floorwk) {
     Sint16 tmp_sin, tmp_cos;
     int_union cal_sin;
 
-    if (floorwk->actfree[21] == 0)
+    if (floorwk->state.trap.sag_enabled == 0)
         return;
 
     if (!(floorwk->cddat & 8)) {
-        if (floorwk->actfree[20] == 0)
+        if (floorwk->state.trap.sag_angle == 0)
             return;
-        floorwk->actfree[20] -= 8;
+        floorwk->state.trap.sag_angle -= 8;
     } else {
-        if (floorwk->actfree[20] == 64)
+        if (floorwk->state.trap.sag_angle == 64)
             return;
-        floorwk->actfree[20] += 8;
+        floorwk->state.trap.sag_angle += 8;
     }
-    sinset(floorwk->actfree[20], &tmp_sin, &tmp_cos);
+    sinset(floorwk->state.trap.sag_angle, &tmp_sin, &tmp_cos);
     cal_sin.l = tmp_sin << 10;
-    floorwk->yposi.w.h = ((Sint16 *)floorwk)[26] + cal_sin.w.h;
+    floorwk->yposi.w.h = floorwk->state.trap.origin_y + cal_sin.w.h;
 }
 
 void for3_fix(sprite_status *floorwk) {
-    floorwk->actfree[21] = 1;
+    floorwk->state.trap.sag_enabled = 1;
     for3_ridechk(floorwk);
 }
 
@@ -388,38 +388,38 @@ void for3_rmv(sprite_status *floorwk) {
     Sint16 for3_lmvtbl1[8] = {-768, -768, 0, 768, 768, 0, -768, -768};
 
     do {
-        if (floorwk->actfree[14] == 0) {
+        if (floorwk->state.trap.timer == 0) {
 
-            floorwk->actfree[21] = 1;
+            floorwk->state.trap.sag_enabled = 1;
             if (floorwk->userflag.b.h == 1) {
-                floorwk->actfree[14] = for3_rmvtbl0[floorwk->actfree[15] * 2];
-                ((Sint16 *)floorwk)[29] =
-                    for3_rmvtbl0[floorwk->actfree[15] * 2 + 1];
+                floorwk->state.trap.timer = for3_rmvtbl0[floorwk->state.trap.phase * 2];
+                floorwk->state.trap.acceleration =
+                    for3_rmvtbl0[floorwk->state.trap.phase * 2 + 1];
 
-                ((Sint16 *)floorwk)[28] = for3_rmvtbl1[floorwk->actfree[15]];
+                floorwk->state.trap.velocity = for3_rmvtbl1[floorwk->state.trap.phase];
 
                 for3_ridechk(floorwk);
             } else {
-                floorwk->actfree[14] = for3_lmvtbl0[floorwk->actfree[15] * 2];
-                ((Sint16 *)floorwk)[29] =
-                    for3_lmvtbl0[floorwk->actfree[15] * 2 + 1];
+                floorwk->state.trap.timer = for3_lmvtbl0[floorwk->state.trap.phase * 2];
+                floorwk->state.trap.acceleration =
+                    for3_lmvtbl0[floorwk->state.trap.phase * 2 + 1];
 
-                ((Sint16 *)floorwk)[28] = for3_lmvtbl1[floorwk->actfree[15]];
+                floorwk->state.trap.velocity = for3_lmvtbl1[floorwk->state.trap.phase];
 
                 for3_ridechk(floorwk);
             }
             return;
         }
-        floorwk->xposi.l += (floorwk->xspeed.w = ((Sint16 *)floorwk)[28]) << 8;
+        floorwk->xposi.l += (floorwk->xspeed.w = floorwk->state.trap.velocity) << 8;
 
-        ((Sint16 *)floorwk)[28] += ((Sint16 *)floorwk)[29];
+        floorwk->state.trap.velocity += floorwk->state.trap.acceleration;
 
-        if (--floorwk->actfree[14] != 0) {
+        if (--floorwk->state.trap.timer != 0) {
             for3_ridechk(floorwk);
             break;
         }
-        if (++floorwk->actfree[15] == 8)
-            floorwk->actfree[15] = 2;
+        if (++floorwk->state.trap.phase == 8)
+            floorwk->state.trap.phase = 2;
     } while (1);
 }
 
@@ -438,32 +438,32 @@ void for3_dmv(sprite_status *floorwk) {
     do {
         for3_ridechk(floorwk);
 
-        if (floorwk->actfree[14] == 0) {
-            floorwk->actfree[21] = 0;
+        if (floorwk->state.trap.timer == 0) {
+            floorwk->state.trap.sag_enabled = 0;
             if (floorwk->userflag.b.h == 3) {
-                floorwk->actfree[14] = for3_umvtbl0[floorwk->actfree[15] * 2];
-                ((Sint16 *)floorwk)[29] =
-                    for3_umvtbl0[floorwk->actfree[15] * 2 + 1];
+                floorwk->state.trap.timer = for3_umvtbl0[floorwk->state.trap.phase * 2];
+                floorwk->state.trap.acceleration =
+                    for3_umvtbl0[floorwk->state.trap.phase * 2 + 1];
 
-                ((Sint16 *)floorwk)[28] = for3_umvtbl1[floorwk->actfree[15]];
+                floorwk->state.trap.velocity = for3_umvtbl1[floorwk->state.trap.phase];
 
             } else {
-                floorwk->actfree[14] = for3_dmvtbl0[floorwk->actfree[15] * 2];
-                ((Sint16 *)floorwk)[29] =
-                    for3_dmvtbl0[floorwk->actfree[15] * 2 + 1];
+                floorwk->state.trap.timer = for3_dmvtbl0[floorwk->state.trap.phase * 2];
+                floorwk->state.trap.acceleration =
+                    for3_dmvtbl0[floorwk->state.trap.phase * 2 + 1];
 
-                ((Sint16 *)floorwk)[28] = for3_dmvtbl1[floorwk->actfree[15]];
+                floorwk->state.trap.velocity = for3_dmvtbl1[floorwk->state.trap.phase];
             }
 
             return;
         }
-        floorwk->yposi.l += ((Sint16 *)floorwk)[28] << 8;
-        ((Sint16 *)floorwk)[28] += ((Sint16 *)floorwk)[29];
-        floorwk->yspeed.w = ((Uint16 *)floorwk)[28] & 65280;
-        if (--floorwk->actfree[14] != 0)
+        floorwk->yposi.l += floorwk->state.trap.velocity << 8;
+        floorwk->state.trap.velocity += floorwk->state.trap.acceleration;
+        floorwk->yspeed.w = floorwk->state.trap.velocity & 65280;
+        if (--floorwk->state.trap.timer != 0)
             break;
-        if (++floorwk->actfree[15] == 8)
-            floorwk->actfree[15] = 2;
+        if (++floorwk->state.trap.phase == 8)
+            floorwk->state.trap.phase = 2;
     } while (1);
 }
 
@@ -472,21 +472,21 @@ void for3_rup(sprite_status *floorwk) {
 
     for3_ridechk(floorwk);
 
-    tbl[floorwk->actfree[16] / 2](floorwk);
+    tbl[floorwk->state.trap.motion / 2](floorwk);
 }
 
 void for3_rup1(sprite_status *floorwk) {
-    if (floorwk->actfree[14] == 0) {
+    if (floorwk->state.trap.timer == 0) {
 
-        floorwk->actfree[21] = 1;
+        floorwk->state.trap.sag_enabled = 1;
         if (ridechk(floorwk, &actwk[0]) != 0)
-            floorwk->actfree[14] = 30;
+            floorwk->state.trap.timer = 30;
         return;
     }
-    if (--floorwk->actfree[14] != 0)
+    if (--floorwk->state.trap.timer != 0)
         return;
-    floorwk->actfree[21] = 0;
-    floorwk->actfree[16] += 2;
+    floorwk->state.trap.sag_enabled = 0;
+    floorwk->state.trap.motion += 2;
 }
 
 void for3_rup2(sprite_status *floorwk) {
@@ -501,44 +501,44 @@ void for3_rup2(sprite_status *floorwk) {
     Sint16 for3_28btbl1[3] = {0, -1024, -1024};
 
     do {
-        if (floorwk->actfree[14] == 0) {
+        if (floorwk->state.trap.timer == 0) {
 
             if (floorwk->userflag.b.h == 5) {
-                floorwk->actfree[14] = for3_8btbl0[floorwk->actfree[15] * 2];
-                ((Sint16 *)floorwk)[29] =
-                    for3_8btbl0[floorwk->actfree[15] * 2 + 1];
+                floorwk->state.trap.timer = for3_8btbl0[floorwk->state.trap.phase * 2];
+                floorwk->state.trap.acceleration =
+                    for3_8btbl0[floorwk->state.trap.phase * 2 + 1];
 
-                ((Sint16 *)floorwk)[28] = for3_8btbl1[floorwk->actfree[15]];
+                floorwk->state.trap.velocity = for3_8btbl1[floorwk->state.trap.phase];
 
             } else if (floorwk->userflag.b.h == 6) {
-                floorwk->actfree[14] = for3_16btbl0[floorwk->actfree[15] * 2];
-                ((Sint16 *)floorwk)[29] =
-                    for3_16btbl0[floorwk->actfree[15] * 2 + 1];
+                floorwk->state.trap.timer = for3_16btbl0[floorwk->state.trap.phase * 2];
+                floorwk->state.trap.acceleration =
+                    for3_16btbl0[floorwk->state.trap.phase * 2 + 1];
 
-                ((Sint16 *)floorwk)[28] = for3_16btbl1[floorwk->actfree[15]];
+                floorwk->state.trap.velocity = for3_16btbl1[floorwk->state.trap.phase];
 
             } else {
-                floorwk->actfree[14] = for3_28btbl0[floorwk->actfree[15] * 2];
-                ((Sint16 *)floorwk)[29] =
-                    for3_28btbl0[floorwk->actfree[15] * 2 + 1];
+                floorwk->state.trap.timer = for3_28btbl0[floorwk->state.trap.phase * 2];
+                floorwk->state.trap.acceleration =
+                    for3_28btbl0[floorwk->state.trap.phase * 2 + 1];
 
-                ((Sint16 *)floorwk)[28] = for3_28btbl1[floorwk->actfree[15]];
+                floorwk->state.trap.velocity = for3_28btbl1[floorwk->state.trap.phase];
             }
 
             return;
         }
-        ((Sint16 *)floorwk)[28] += ((Sint16 *)floorwk)[29];
-        floorwk->yspeed.w = ((Uint16 *)floorwk)[28] & 65280;
+        floorwk->state.trap.velocity += floorwk->state.trap.acceleration;
+        floorwk->yspeed.w = floorwk->state.trap.velocity & 65280;
         floorwk->yposi.l += floorwk->yspeed.w << 8;
 
-        if (--floorwk->actfree[14] != 0)
+        if (--floorwk->state.trap.timer != 0)
             return;
-    } while (++floorwk->actfree[15] != 3);
+    } while (++floorwk->state.trap.phase != 3);
 
     floorwk->yspeed.w = 0;
-    floorwk->actfree[21] = 1;
-    ((Sint16 *)floorwk)[26] = floorwk->yposi.w.h;
-    floorwk->actfree[16] += 2;
+    floorwk->state.trap.sag_enabled = 1;
+    floorwk->state.trap.origin_y = floorwk->yposi.w.h;
+    floorwk->state.trap.motion += 2;
 }
 
 void for3_rup3(sprite_status *floorwk) { floorwk->actno = floorwk->actno; }
@@ -552,7 +552,7 @@ void getdair3(sprite_status *floorwk) {
     tbl[floorwk->r_no0 / 2](floorwk);
     actionsub(floorwk);
 
-    cal_x = (((Uint16 *)floorwk)[29] & 65408) -
+    cal_x = (floorwk->state.trap.origin_x & 65408) -
             ((Uint16)scra_h_posit.w.h - 128 & 65408);
 
     if (cal_x > 640)
@@ -569,10 +569,10 @@ void getdair3_init(sprite_status *floorwk) {
     floorwk->sprhsize = 28;
     floorwk->sprvsize = 8;
 
-    ((Sint16 *)floorwk)[29] = floorwk->xposi.w.h;
-    ((Sint16 *)floorwk)[27] = floorwk->yposi.w.h;
+    floorwk->state.trap.origin_x = floorwk->xposi.w.h;
+    floorwk->state.trap.origin_y = floorwk->yposi.w.h;
 
-    floorwk->actfree[16] = getdair3_cnttbl[floorwk->userflag.b.h & 15];
+    floorwk->state.trap.timer = getdair3_cnttbl[floorwk->userflag.b.h & 15];
 
     floorwk->r_no0 += 2;
     getdair3_move(floorwk);
@@ -583,12 +583,12 @@ void getdair3_move(sprite_status *floorwk) {
 
         getdair3_move_sub(floorwk);
         floorwk->xposi.w.h =
-            ((Sint16 *)floorwk)[29] + (Sint16)floorwk->actfree[17];
+            floorwk->state.trap.origin_x + (Sint16)floorwk->state.trap.travel;
 
     } else {
         getdair3_move_sub(floorwk);
         floorwk->xposi.w.h =
-            ((Sint16 *)floorwk)[29] - (Sint16)floorwk->actfree[17];
+            floorwk->state.trap.origin_x - (Sint16)floorwk->state.trap.travel;
     }
 
     ridechk(floorwk, &actwk[0]);
@@ -597,23 +597,23 @@ void getdair3_move(sprite_status *floorwk) {
 void getdair3_move_sub(sprite_status *floorwk) {
     if (actwk[0].yposi.w.h < floorwk->yposi.w.h) {
 
-        if ((char)(floorwk->actfree[17] -= 16) >= 0)
+        if ((char)(floorwk->state.trap.travel -= 16) >= 0)
             return;
-        floorwk->actfree[17] = 0;
+        floorwk->state.trap.travel = 0;
 
         if (floorwk->userflag.b.h & 15)
             return;
-        if (floorwk->actfree[18] != 0)
+        if (floorwk->state.trap.retracting != 0)
             return;
-        floorwk->actfree[16] = 60;
-        floorwk->actfree[18] = 255;
+        floorwk->state.trap.timer = 60;
+        floorwk->state.trap.retracting = 255;
         return;
     }
 
-    if ((floorwk->actfree[17] += 16) < 64)
+    if ((floorwk->state.trap.travel += 16) < 64)
         return;
-    floorwk->actfree[17] = 64;
-    floorwk->actfree[16] = 8;
+    floorwk->state.trap.travel = 64;
+    floorwk->state.trap.timer = 8;
 }
 
 static Uint8 pchg1[4] = {2, 1, 2, 255};
@@ -646,7 +646,7 @@ void gandair3(sprite_status *floorwk) {
     tbl[floorwk->r_no0 / 2](floorwk);
     actionsub(floorwk);
 
-    cal_x = (((Uint16 *)floorwk)[29] & 65408) -
+    cal_x = (floorwk->state.trap.origin_x & 65408) -
             ((Uint16)(scra_h_posit.w.h - 128) & 65408);
 
     if (cal_x > 640)
@@ -660,8 +660,8 @@ void gandair3_daii(sprite_status *floorwk) {
 
     floorwk->sprpri = 2;
     floorwk->patbase = gandair3pat;
-    ((Sint16 *)floorwk)[29] = floorwk->xposi.w.h;
-    ((Sint16 *)floorwk)[27] = floorwk->yposi.w.h;
+    floorwk->state.trap.origin_x = floorwk->xposi.w.h;
+    floorwk->state.trap.origin_y = floorwk->yposi.w.h;
     floorwk->sprhsize = 16;
 
     if (actwkchk(&new_actwk) != 0)
@@ -686,7 +686,7 @@ void gandair3_core(sprite_status *corewk) {
 
     tbl[corewk->r_no0 / 2](corewk);
     actionsub(corewk);
-    cal_x = (((Uint16 *)corewk)[29] & 65408) -
+    cal_x = (corewk->state.trap.origin_x & 65408) -
             ((Uint16)(scra_h_posit.w.h - 128) & 65408);
 
     if (cal_x > 640)
@@ -704,8 +704,8 @@ void gandair3_init(sprite_status *corewk) {
     corewk->patbase = gandair3pat;
     corewk->sprhsize = 16;
     corewk->sprvsize = 20;
-    ((Sint16 *)corewk)[29] = corewk->xposi.w.h;
-    ((Sint16 *)corewk)[27] = corewk->yposi.w.h;
+    corewk->state.trap.origin_x = corewk->xposi.w.h;
+    corewk->state.trap.origin_y = corewk->yposi.w.h;
     corewk->patno = 1;
     corewk->r_no0 += 2;
 }
@@ -713,7 +713,7 @@ void gandair3_init(sprite_status *corewk) {
 void gandair3_wait(sprite_status *corewk) {
     Sint16 cal_x;
 
-    if (corewk->actfree[16] == 0) {
+    if (corewk->state.trap.timer == 0) {
 
         if ((cal_x = corewk->xposi.w.h - actwk[0].xposi.w.h) < 0)
             cal_x = -cal_x;
@@ -722,10 +722,10 @@ void gandair3_wait(sprite_status *corewk) {
             return;
         }
 
-        corewk->actfree[16] = 60;
+        corewk->state.trap.timer = 60;
     }
 
-    if (--corewk->actfree[16] != 0) {
+    if (--corewk->state.trap.timer != 0) {
 
         if (time_flag != 0)
             if (time_flag == 1 || generate_flag == 0)
@@ -734,24 +734,24 @@ void gandair3_wait(sprite_status *corewk) {
         return;
     }
 
-    corewk->actfree[16] = corewk->actfree[17] = 0;
+    corewk->state.trap.timer = corewk->state.trap.travel = 0;
     corewk->patno = 1;
     corewk->r_no0 += 2;
 }
 
 void gandair3_fire(sprite_status *corewk) {
-    if ((corewk->actfree[17] += 8) >= 32)
-        corewk->actfree[17] = 32;
-    corewk->yposi.w.h = ((Sint16 *)corewk)[27] - (Sint16)corewk->actfree[17];
+    if ((corewk->state.trap.travel += 8) >= 32)
+        corewk->state.trap.travel = 32;
+    corewk->yposi.w.h = corewk->state.trap.origin_y - (Sint16)corewk->state.trap.travel;
 
-    if (corewk->actfree[17] != 32) {
+    if (corewk->state.trap.travel != 32) {
         gandair3_ridechk(corewk);
         return;
     }
 
     gandair3_tamaset(corewk);
     if (ride_on_chk(corewk, &actwk[0]) == 0) {
-        corewk->actfree[16] = 8;
+        corewk->state.trap.timer = 8;
         corewk->r_no0 += 2;
         return;
     }
@@ -764,28 +764,28 @@ void gandair3_fire(sprite_status *corewk) {
 }
 
 void gandair3_end(sprite_status *corewk) {
-    if (corewk->actfree[16] != 0) {
-        --corewk->actfree[16];
+    if (corewk->state.trap.timer != 0) {
+        --corewk->state.trap.timer;
         gandair3_ridechk(corewk);
         return;
     }
-    if ((char)(corewk->actfree[17] -= 4) < 0)
-        corewk->actfree[16] = 0;
-    corewk->yposi.w.h = ((Sint16 *)corewk)[27] - (Sint16)corewk->actfree[17];
+    if ((char)(corewk->state.trap.travel -= 4) < 0)
+        corewk->state.trap.timer = 0;
+    corewk->yposi.w.h = corewk->state.trap.origin_y - (Sint16)corewk->state.trap.travel;
 
-    if (corewk->actfree[17] == 0) {
-        corewk->actfree[16] = 60;
+    if (corewk->state.trap.travel == 0) {
+        corewk->state.trap.timer = 60;
         corewk->r_no0 += 2;
     }
     gandair3_ridechk(corewk);
 }
 
 void gandair3_wait2(sprite_status *corewk) {
-    if (corewk->actfree[16] == 0) {
+    if (corewk->state.trap.timer == 0) {
         corewk->r_no0 = 2;
         return;
     }
-    --corewk->actfree[16];
+    --corewk->state.trap.timer;
     gandair3_ridechk(corewk);
 }
 
@@ -810,7 +810,7 @@ void gandair3_tamaset(sprite_status *corewk) {
         new_actwk->userflag.b.h = 2;
         new_actwk->yposi.w.h = corewk->yposi.w.h + 8;
         new_actwk->xposi.w.h = corewk->xposi.w.h + 24;
-        new_actwk->actfree[16] = 1;
+        new_actwk->state.cannon_shot.direction = 1;
     }
 }
 
@@ -828,14 +828,14 @@ void gandair3_tami(sprite_status *bulletwk) {
     bulletwk->sprpri = 4;
     bulletwk->colino = 152;
     bulletwk->patbase = gandair3pat;
-    ((Sint16 *)bulletwk)[29] = bulletwk->xposi.w.h;
-    if (bulletwk->actfree[16] != 0) {
+    bulletwk->state.cannon_shot.origin_x = bulletwk->xposi.w.h;
+    if (bulletwk->state.cannon_shot.direction != 0) {
         bulletwk->xspeed.w = 256;
-        ((Sint16 *)bulletwk)[33] = 16;
+        bulletwk->state.cannon_shot.acceleration = 16;
         bulletwk->mstno.b.h = 2;
     } else {
         bulletwk->xspeed.w = -256;
-        ((Sint16 *)bulletwk)[33] = -16;
+        bulletwk->state.cannon_shot.acceleration = -16;
         bulletwk->mstno.b.h = 1;
     }
     bulletwk->r_no0 += 2;
@@ -846,23 +846,23 @@ void gandair3_tami(sprite_status *bulletwk) {
 void gandair3_tamm(sprite_status *bulletwk) {
     Sint16 cal_x;
 
-    bulletwk->xspeed.w += ((Sint16 *)bulletwk)[33];
+    bulletwk->xspeed.w += bulletwk->state.cannon_shot.acceleration;
     bulletwk->xposi.l += bulletwk->xspeed.w << 8;
     patchg(bulletwk, gandair3_pchg);
 
-    cal_x = bulletwk->xposi.w.h - ((Sint16 *)bulletwk)[29];
+    cal_x = bulletwk->xposi.w.h - bulletwk->state.cannon_shot.origin_x;
     if (cal_x < 0)
         cal_x = -cal_x;
     if (cal_x < 64)
         return;
 
     bulletwk->colino = 0;
-    if (bulletwk->actfree[17] == 0) {
+    if (bulletwk->state.cannon_shot.timer == 0) {
         bulletwk->mstno.b.h += 2;
-        bulletwk->actfree[17] = 30;
+        bulletwk->state.cannon_shot.timer = 30;
     }
 
-    if (--bulletwk->actfree[17] != 0)
+    if (--bulletwk->state.cannon_shot.timer != 0)
         return;
 
     frameout(bulletwk);
@@ -891,7 +891,7 @@ void drumr3(sprite_status *drumwk) {
     tbl[drumwk->r_no0 / 2](drumwk);
     actionsub(drumwk);
 
-    cal_x = (((Uint16 *)drumwk)[27] & 65408) -
+    cal_x = (drumwk->state.drum.origin_x & 65408) -
             ((Uint16)(scra_h_posit.w.h - 128) & 65408);
 
     if (cal_x > 640)
@@ -917,10 +917,10 @@ void drumr3_init(sprite_status *drumwk) {
     drumwk->sprpri = 3;
     drumwk->patbase = drumr3pat;
     drumwk->sprhsize = 24;
-    ((Sint16 *)drumwk)[27] = drumwk->xposi.w.h;
-    ((Sint16 *)drumwk)[26] = drumwk->yposi.w.h;
+    drumwk->state.drum.origin_x = drumwk->xposi.w.h;
+    drumwk->state.drum.origin_y = drumwk->yposi.w.h;
     drumwk->r_no0 += 2;
-    drumwk->actfree[17] = drumwk->userflag.b.h;
+    drumwk->state.drum.phase = drumwk->userflag.b.h;
     if (drumwk->userflag.b.h >= 2)
         drumwk->r_no0 += 2;
     if (drumwk->userflag.b.h >= 6)
@@ -929,7 +929,7 @@ void drumr3_init(sprite_status *drumwk) {
 
 void drumr3_move1(sprite_status *drumwk) {
     do {
-        if (drumwk->actfree[16] == 0) {
+        if (drumwk->state.drum.timer == 0) {
             ride_on_clr(drumwk, &actwk[0]);
             drumr3_cntset(drumwk);
             return;
@@ -940,17 +940,17 @@ void drumr3_move1(sprite_status *drumwk) {
             return;
 
         drumr3_addspd(drumwk);
-        if (--drumwk->actfree[16] != 0)
+        if (--drumwk->state.drum.timer != 0)
             return;
 
-    } while (++drumwk->actfree[17] < 2);
+    } while (++drumwk->state.drum.phase < 2);
     drumwk->r_no0 += 2;
 }
 
 void drumr3_move2(sprite_status *drumwk) {
     do {
         drumr3_ridechk(drumwk);
-        if (drumwk->actfree[16] == 0) {
+        if (drumwk->state.drum.timer == 0) {
             drumr3_cntset(drumwk);
             return;
         }
@@ -961,16 +961,16 @@ void drumr3_move2(sprite_status *drumwk) {
             return;
 
         drumr3_addspd(drumwk);
-        if (--drumwk->actfree[16] != 0)
+        if (--drumwk->state.drum.timer != 0)
             return;
 
-    } while (++drumwk->actfree[17] < 6);
+    } while (++drumwk->state.drum.phase < 6);
     drumwk->r_no0 += 2;
 }
 
 void drumr3_move3(sprite_status *drumwk) {
     do {
-        if (drumwk->actfree[16] == 0) {
+        if (drumwk->state.drum.timer == 0) {
             ride_on_clr(drumwk, &actwk[0]);
             drumr3_cntset(drumwk);
             return;
@@ -981,15 +981,15 @@ void drumr3_move3(sprite_status *drumwk) {
             return;
 
         drumr3_addspd(drumwk);
-        if (--drumwk->actfree[16] != 0)
+        if (--drumwk->state.drum.timer != 0)
             return;
-    } while (++drumwk->actfree[17] < 18);
-    drumwk->actfree[16] = drumwk->actfree[17] = 0;
+    } while (++drumwk->state.drum.phase < 18);
+    drumwk->state.drum.timer = drumwk->state.drum.phase = 0;
     drumwk->r_no0 = 2;
 }
 
 void drumr3_addspd(sprite_status *drumwk) {
-    drumwk->yspeed.w = ((Sint16 *)drumwk)[29];
+    drumwk->yspeed.w = drumwk->state.drum.speed.w;
     drumwk->yposi.l += drumwk->yspeed.w << 8;
 }
 
@@ -1001,11 +1001,11 @@ void drumr3_cntset(sprite_status *drumwk) {
         4,   9, 251, 4,   10, 250, 8,   10, 248, 8,   10, 248, 8, 10,
         248, 8, 10,  250, 8,  10,  251, 8,  10,  255, 4,  11};
 
-    drumwk->actfree[13] = drumr3_mvtbl[drumwk->actfree[17] * 3];
+    drumwk->state.drum.speed.b.h = drumr3_mvtbl[drumwk->state.drum.phase * 3];
 
-    drumwk->sprvsize = drumr3_mvtbl[drumwk->actfree[17] * 3 + 1];
-    drumwk->patno = drumr3_mvtbl[drumwk->actfree[17] * 3 + 2];
-    drumwk->actfree[16] = 4;
+    drumwk->sprvsize = drumr3_mvtbl[drumwk->state.drum.phase * 3 + 1];
+    drumwk->patno = drumr3_mvtbl[drumwk->state.drum.phase * 3 + 2];
+    drumwk->state.drum.timer = 4;
     drumr3_priset(drumwk);
 }
 

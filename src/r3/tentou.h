@@ -2,7 +2,6 @@
 void tentou(sprite_status *pActwk);
 void ten_a_init(sprite_status *pActwk);
 void ten_a_fall(sprite_status *pActwk);
-Sint32 abs(Sint32 i);
 void ten_a_wait(sprite_status *pActwk);
 void ten_a_lr(sprite_status *pActwk);
 void ten_a_up(sprite_status *pActwk);

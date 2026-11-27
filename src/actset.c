@@ -92,7 +92,7 @@ void actset(void) {
             goto label1;
 
         while (1) {
-            if ((Sint16)((pAsetadr_w - 1)->x) <= scra_h)
+            if (pAsetadr_w == asettbl || (Sint16)pAsetadr_w[-1].x <= scra_h)
                 goto label1;
             --pAsetadr_w;
             if (pAsetadr_w->a & 128) {
@@ -116,7 +116,7 @@ void actset(void) {
         scra_h += 768;
 
         while (1) {
-            if ((Sint16)((pAsetadr_w - 1)->x) < scra_h)
+            if (pAsetadr_w == asettbl || (Sint16)pAsetadr_w[-1].x < scra_h)
                 break;
             if ((pAsetadr_w - 1)->a & 128) {
                 --flagworkcnt;

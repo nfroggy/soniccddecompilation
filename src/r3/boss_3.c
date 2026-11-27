@@ -105,25 +105,25 @@ void egg3dai_s_ini(sprite_status *actionwk) {
     actionwk->sprvsize = 16;
     actionwk->sproffset = 798;
     actionwk->patbase = egg3dai_s_pat;
-    ((Sint32 *)actionwk)[13] = -163840;
-    ((Sint16 *)actionwk)[25] = actionwk->yposi.w.h - 48;
+    actionwk->state.boss3.velocity_y = -163840;
+    actionwk->state.boss3.target_position = actionwk->yposi.w.h - 48;
     actionwk->colino = 62;
     actionwk->colicnt = 2;
 
     if (actwkchk(&a1) != 0)
         return;
-    ((Uint16 *)a1)[28] = actionwk - actwk;
+    a1->state.boss3.linked_slot = actionwk - actwk;
     a1->actno = 50;
     a1->xposi.w.h = actionwk->xposi.w.h - 48;
     a1->yposi.w.h = actionwk->yposi.w.h;
-    ((Uint16 *)actionwk)[28] = a1 - actwk;
+    actionwk->state.boss3.linked_slot = a1 - actwk;
 }
 
 void egg3dai_s_chk(sprite_status *actionwk) {
     if (!actionwk->colino) {
         soundset(172);
         actionwk->r_no0 = 4;
-        actionwk->actfree[2] |= 4;
+        actionwk->state.boss3.flags |= 4;
         actionwk->mstno.b.h = 1;
         actionwk->colicnt = 0;
     }
@@ -132,16 +132,16 @@ void egg3dai_s_chk(sprite_status *actionwk) {
 
 void egg3dai_s_up(sprite_status *actionwk) {
     jaba_s_chk(actionwk);
-    ++actionwk->actfree[0];
-    if (actionwk->actfree[0] >= 16) {
+    ++actionwk->state.boss3.animation_timer;
+    if (actionwk->state.boss3.animation_timer >= 16) {
         actionwk->mstno.b.h = 0;
         patchg(actionwk, (Uint8 **)egg3dai_s_pchg);
     }
 
-    actionwk->yposi.l += ((Sint32 *)actionwk)[13];
-    if (actionwk->yposi.w.h <= ((Sint16 *)actionwk)[25]) {
-        actionwk->actfree[2] &= 251;
-        actionwk->yposi.w.h = ((Sint16 *)actionwk)[25];
+    actionwk->yposi.l += actionwk->state.boss3.velocity_y;
+    if (actionwk->yposi.w.h <= actionwk->state.boss3.target_position) {
+        actionwk->state.boss3.flags &= 251;
+        actionwk->yposi.w.h = actionwk->state.boss3.target_position;
         actionwk->r_no0 = 6;
     }
     actionsub(actionwk);
@@ -149,13 +149,13 @@ void egg3dai_s_up(sprite_status *actionwk) {
 
 void egg3dai_s_bom(sprite_status *actionwk) {
     jaba_s_chk(actionwk);
-    if (((Sint16 *)actionwk)[33] < 121) {
+    if (actionwk->state.boss3.timer < 121) {
         bom_set_dai(actionwk);
         actionsub(actionwk);
     }
 
-    if (actionwk->actfree[2] & 2) {
-        frameout(&actwk[((Uint16 *)actionwk)[28]]);
+    if (actionwk->state.boss3.flags & 2) {
+        frameout(&actwk[actionwk->state.boss3.linked_slot]);
         frameout(actionwk);
     }
 }
@@ -163,13 +163,13 @@ void egg3dai_s_bom(sprite_status *actionwk) {
 void jaba_s_chk(sprite_status *actionwk) {
     sprite_status *a1;
 
-    if (actionwk->actfree[2] & 2)
+    if (actionwk->state.boss3.flags & 2)
         return;
 
     a1 = &actwk[0];
     if (a1->xposi.w.h < 1152 || a1->yposi.w.h >= 1308)
         return;
-    actionwk->actfree[2] |= 2;
+    actionwk->state.boss3.flags |= 2;
     sub_sync(103);
 
     if (actwkchk(&a1) != 0)
@@ -183,10 +183,10 @@ void jaba_s_chk(sprite_status *actionwk) {
 void egg3flash(sprite_status *actionwk) {
     Sint32 d0;
 
-    if (actionwk->actfree[1] == 0)
+    if (actionwk->state.boss3.flash_timer == 0)
         return;
 
-    if (actionwk->actfree[1] >> 1 & 1) {
+    if (actionwk->state.boss3.flash_timer >> 1 & 1) {
         d0 = 5;
         actionwk->patno |= 1;
     } else {
@@ -194,12 +194,12 @@ void egg3flash(sprite_status *actionwk) {
         actionwk->patno &= 254;
     }
 
-    --actionwk->actfree[1];
+    --actionwk->state.boss3.flash_timer;
     colorset2(d0);
 }
 
 void egg3dai_l(sprite_status *actionwk) {
-    if (actionwk->actfree[17]) {
+    if (actionwk->state.boss3.phase) {
 
         if ((Uint8)scra_vline < 176) {
             scra_vline += 6;
@@ -230,7 +230,7 @@ label1:
         egg3dai_l_end(actionwk);
         break;
     }
-    if (actionwk->actfree[2] & 1)
+    if (actionwk->state.boss3.flags & 1)
         return;
     egg3flash(actionwk);
     actionsub(actionwk);
@@ -250,23 +250,23 @@ void egg3dai_l_ini(sprite_status *actionwk) {
 
     if (actwkchk2(actionwk, &a1) != 0)
         return;
-    ((Uint16 *)actionwk)[29] = a1 - actwk;
-    ((Uint16 *)a1)[28] = actionwk - actwk;
+    actionwk->state.boss3.platform_slot = a1 - actwk;
+    a1->state.boss3.linked_slot = actionwk - actwk;
     a1->actno = 51;
     a1->xposi.w.h = actionwk->xposi.w.h;
     a1->yposi.w.h = actionwk->yposi.w.h - 48;
 
     if (actwkchk2(actionwk, &a1) != 0)
         return;
-    ((Uint16 *)actionwk)[28] = a1 - actwk;
-    ((Uint16 *)a1)[28] = actionwk - actwk;
+    actionwk->state.boss3.linked_slot = a1 - actwk;
+    a1->state.boss3.linked_slot = actionwk - actwk;
     a1->actno = 50;
     a1->xposi.w.h = actionwk->xposi.w.h - 64;
     a1->yposi.w.h = actionwk->yposi.w.h;
 
     if (actwkchk2(actionwk, &a1) != 0)
         return;
-    ((Uint16 *)a1)[28] = actionwk - actwk;
+    a1->state.boss3.linked_slot = actionwk - actwk;
     a1->actno = 61;
     a1->xposi.w.h = actionwk->xposi.w.h;
 }
@@ -275,7 +275,7 @@ void egg3dai_l_demo(sprite_status *actionwk) {
     sprite_status *a1;
     Sint16 d0, d1, d2;
 
-    a1 = &actwk[((Uint16 *)actionwk)[28]];
+    a1 = &actwk[actionwk->state.boss3.linked_slot];
     a1->mstno.b.h = 1;
 
     a1 = &actwk[0];
@@ -286,11 +286,11 @@ void egg3dai_l_demo(sprite_status *actionwk) {
         goto label2;
     if (d0 >= d2) {
     label1:
-        if (((Sint16 *)actionwk)[25] == d0)
-            actionwk->actfree[2] &= 251;
+        if (actionwk->state.boss3.target_position == d0)
+            actionwk->state.boss3.flags &= 251;
         else
-            actionwk->actfree[2] |= 4;
-        ((Sint16 *)actionwk)[25] = d0;
+            actionwk->state.boss3.flags |= 4;
+        actionwk->state.boss3.target_position = d0;
         actionwk->yposi.w.h = d0;
         return;
     }
@@ -299,14 +299,14 @@ void egg3dai_l_demo(sprite_status *actionwk) {
     goto label1;
 label2:
     actionwk->yposi.w.h = d1;
-    actionwk->actfree[2] &= 251;
+    actionwk->state.boss3.flags &= 251;
     actionwk->r_no0 = 4;
-    ((Sint32 *)actionwk)[13] = -163840;
-    ((Sint16 *)actionwk)[25] = actionwk->yposi.w.h - 72;
+    actionwk->state.boss3.velocity_y = -163840;
+    actionwk->state.boss3.target_position = actionwk->yposi.w.h - 72;
     actionwk->colino = 63;
     actionwk->colicnt = 4;
 
-    a1 = &actwk[((Uint16 *)actionwk)[28]];
+    a1 = &actwk[actionwk->state.boss3.linked_slot];
     a1->mstno.b.h = 0;
 }
 
@@ -314,9 +314,9 @@ Sint16 jabaopen_chk(sprite_status *actionwk) {
     Sint16 jabaopen_tbl[4] = {496, 424, 352, 272};
     Sint16 d0, d1;
 
-    if (actionwk->actfree[16] >= 4)
+    if (actionwk->state.boss3.pillar_index >= 4)
         return 1;
-    d0 = actionwk->actfree[16];
+    d0 = actionwk->state.boss3.pillar_index;
 
     d0 = jabaopen_tbl[d0];
 
@@ -351,11 +351,11 @@ void jaba_open(sprite_status *actionwk) {
         return;
     a1->actno = 63;
     a1->xposi.w.h = 896;
-    a1->yposi.w.h = jabapos_tbl[actionwk->actfree[16]++];
+    a1->yposi.w.h = jabapos_tbl[actionwk->state.boss3.pillar_index++];
 }
 
 void egg3dai_l_hit(sprite_status *actionwk) {
-    switch (actionwk->actfree[17]) {
+    switch (actionwk->state.boss3.phase) {
     case 0:
 
     case 1:
@@ -365,16 +365,16 @@ void egg3dai_l_hit(sprite_status *actionwk) {
         hitact3(actionwk);
     }
 
-    ++actionwk->actfree[17];
+    ++actionwk->state.boss3.phase;
 }
 
 void hitact2(sprite_status *actionwk) {
     sprite_status *a1;
 
-    a1 = &actwk[((Uint16 *)actionwk)[29]];
+    a1 = &actwk[actionwk->state.boss3.platform_slot];
     a1->r_no0 = 4;
     a1->mstno.b.h = 1;
-    ((Sint32 *)a1)[13] = -360448;
+    a1->state.boss3.velocity_y = -360448;
     egg3dai_l_hit2(actionwk);
 }
 
@@ -383,10 +383,10 @@ void hitact3(sprite_status *actionwk) {
 
     actionwk->patno = 4;
 
-    a1 = &actwk[((Uint16 *)actionwk)[29]];
+    a1 = &actwk[actionwk->state.boss3.platform_slot];
     a1->r_no0 = 6;
-    a1->actfree[0] = 0;
-    ((Sint16 *)a1)[25] = actionwk->yposi.w.h - 64;
+    a1->state.boss3.animation_timer = 0;
+    a1->state.boss3.target_position = actionwk->yposi.w.h - 64;
 
     actionwk->patno = 2;
     a1->sproffset = 1020;
@@ -396,16 +396,16 @@ void hitact3(sprite_status *actionwk) {
 
 void egg3dai_l_hit2(sprite_status *actionwk) {
     soundset(172);
-    ((Sint16 *)actionwk)[33] = 0;
+    actionwk->state.boss3.timer = 0;
     actionwk->r_no0 = 6;
-    actionwk->actfree[1] = 16;
+    actionwk->state.boss3.flash_timer = 16;
     if (actionwk->colicnt != 1) {
         egg3dai_l_up(actionwk);
         return;
     }
     scoreup(100);
     actionwk->colino = 0;
-    ((Sint16 *)actionwk)[25] = actionwk->yposi.w.h - 112;
+    actionwk->state.boss3.target_position = actionwk->yposi.w.h - 112;
     if (!generate_flag)
         sub_sync(20);
     else
@@ -415,7 +415,7 @@ void egg3dai_l_hit2(sprite_status *actionwk) {
 }
 
 void jaba_last(sprite_status *actionwk) {
-    if (actionwk->actfree[16] != 3)
+    if (actionwk->state.boss3.pillar_index != 3)
         return;
     if (jabaopen_chk(actionwk))
         return;
@@ -424,7 +424,7 @@ void jaba_last(sprite_status *actionwk) {
 }
 
 void egg3dai_l_up(sprite_status *actionwk) {
-    switch (actionwk->actfree[17] - 1) {
+    switch (actionwk->state.boss3.phase - 1) {
     case 0:
         bom_set_cannon(actionwk);
         break;
@@ -436,37 +436,37 @@ void egg3dai_l_up(sprite_status *actionwk) {
         break;
     }
 
-    actionwk->actfree[2] |= 4;
+    actionwk->state.boss3.flags |= 4;
     jaba_last(actionwk);
-    actionwk->yposi.l += ((Sint32 *)actionwk)[13];
-    if (actionwk->yposi.w.h > ((Sint16 *)actionwk)[25])
+    actionwk->yposi.l += actionwk->state.boss3.velocity_y;
+    if (actionwk->yposi.w.h > actionwk->state.boss3.target_position)
         return;
 
-    actionwk->actfree[2] &= 251;
-    actionwk->yposi.w.h = ((Sint16 *)actionwk)[25];
+    actionwk->state.boss3.flags &= 251;
+    actionwk->yposi.w.h = actionwk->state.boss3.target_position;
     if (actionwk->colicnt != 1) {
-        actionwk->actfree[0] = 0;
+        actionwk->state.boss3.animation_timer = 0;
         actionwk->colino = 63;
         actionwk->r_no0 = 4;
-        ((Sint16 *)actionwk)[25] = actionwk->yposi.w.h - 72;
+        actionwk->state.boss3.target_position = actionwk->yposi.w.h - 72;
     } else {
         genecolor();
-        actionwk->actfree[0] = 0;
+        actionwk->state.boss3.animation_timer = 0;
         actionwk->r_no0 = 8;
-        ((Sint16 *)actionwk)[25] = actionwk->yposi.w.h - 16;
+        actionwk->state.boss3.target_position = actionwk->yposi.w.h - 16;
     }
 }
 
 void egg3dai_l_bom(sprite_status *actionwk) {
     bom_set_dai(actionwk);
     jaba_last(actionwk);
-    ++actionwk->actfree[0];
-    if (actionwk->actfree[0] == 4) {
+    ++actionwk->state.boss3.animation_timer;
+    if (actionwk->state.boss3.animation_timer == 4) {
         actionwk->patno = 6;
     }
 
-    actionwk->yposi.l += ((Sint32 *)actionwk)[13];
-    if (actionwk->yposi.w.h > ((Sint16 *)actionwk)[25])
+    actionwk->yposi.l += actionwk->state.boss3.velocity_y;
+    if (actionwk->yposi.w.h > actionwk->state.boss3.target_position)
         return;
     actionwk->r_no0 = 10;
 }
@@ -476,10 +476,10 @@ void egg3dai_l_end(sprite_status *actionwk) {
 
     bom_set_dai(actionwk);
     jaba_last(actionwk);
-    if (!(actionwk->actfree[2] & 1))
+    if (!(actionwk->state.boss3.flags & 1))
         return;
-    if (actionwk->actfree[16] == 4) {
-        a1 = &actwk[((Uint16 *)actionwk)[28]];
+    if (actionwk->state.boss3.pillar_index == 4) {
+        a1 = &actwk[actionwk->state.boss3.linked_slot];
         frameout(a1);
         frameout(actionwk);
     }
@@ -488,32 +488,32 @@ void egg3dai_l_end(sprite_status *actionwk) {
 void bom_set_dai(sprite_status *actionwk) {
     sprite_status *a1;
 
-    ++((Sint16 *)actionwk)[33];
-    if (((Sint16 *)actionwk)[33] != 120) {
-        if (((Sint16 *)actionwk)[33] < 120)
+    ++actionwk->state.boss3.timer;
+    if (actionwk->state.boss3.timer != 120) {
+        if (actionwk->state.boss3.timer < 120)
             bom_set(actionwk, bomtbl_dai);
     } else {
-        actionwk->actfree[2] |= 1;
-        a1 = &actwk[((Uint16 *)actionwk)[28]];
-        a1->actfree[2] |= 1;
+        actionwk->state.boss3.flags |= 1;
+        a1 = &actwk[actionwk->state.boss3.linked_slot];
+        a1->state.boss3.flags |= 1;
     }
 }
 
 void bom_set_cannon(sprite_status *actionwk) {
-    ++((Sint16 *)actionwk)[33];
-    if (((Sint16 *)actionwk)[33] < 4)
+    ++actionwk->state.boss3.timer;
+    if (actionwk->state.boss3.timer < 4)
         bom_set(actionwk, bomtbl_cannon);
 }
 
 void bom_set_ctrl(sprite_status *actionwk) {
-    ++((Sint16 *)actionwk)[33];
-    if (((Sint16 *)actionwk)[33] < 4)
+    ++actionwk->state.boss3.timer;
+    if (actionwk->state.boss3.timer < 4)
         bom_set(actionwk, bomtbl_ctrl);
 }
 
 void bom_set_ctrl2(sprite_status *actionwk) {
-    ++((Sint16 *)actionwk)[33];
-    if (((Sint16 *)actionwk)[33] > 2)
+    ++actionwk->state.boss3.timer;
+    if (actionwk->state.boss3.timer > 2)
         return;
     bom_set(actionwk, bomtbl_ctrl2);
 }
@@ -524,7 +524,7 @@ void bom_set(sprite_status *actionwk, char *tbl) {
     sprite_status *a1;
 
     a2 = tbl;
-    d2 = ((Sint16 *)actionwk)[33];
+    d2 = actionwk->state.boss3.timer;
     d0 = a2[0];
     if (d2 % d0 != 0)
         return;
@@ -571,28 +571,28 @@ void egg3_ini(sprite_status *actionwk) {
     actionwk->sprvsize = 16;
     actionwk->sproffset = 798;
     actionwk->patbase = egg3_pat;
-    ((Sint16 *)actionwk)[25] = actionwk->yposi.w.h - 16;
+    actionwk->state.boss3.target_position = actionwk->yposi.w.h - 16;
 }
 
 void egg3_norm(sprite_status *actionwk) {
     sprite_status *a1;
 
-    a1 = &actwk[((Uint16 *)actionwk)[28]];
+    a1 = &actwk[actionwk->state.boss3.linked_slot];
     actionwk->yposi.w = a1->yposi.w;
 }
 
 void egg3_tobi(sprite_status *actionwk) {
     sprite_status *a1;
 
-    actionwk->yposi.l += ((Sint32 *)actionwk)[13];
-    ((Sint32 *)actionwk)[13] += 12288;
-    a1 = &actwk[((Uint16 *)actionwk)[28]];
+    actionwk->yposi.l += actionwk->state.boss3.velocity_y;
+    actionwk->state.boss3.velocity_y += 12288;
+    a1 = &actwk[actionwk->state.boss3.linked_slot];
     if (actionwk->yposi.w.h < a1->yposi.w.h)
         return;
 
     actionwk->yposi.w.h = a1->yposi.w.h;
     actionwk->r_no0 = 2;
-    if (a1->actfree[17] != 2) {
+    if (a1->state.boss3.phase != 2) {
         actionwk->mstno.w = 1;
     } else {
         a1->patno = 2;
@@ -603,18 +603,18 @@ void egg3_tobi(sprite_status *actionwk) {
 
 void egg3_esc1(sprite_status *actionwk) {
     actionwk->yposi.l += -0x40000;
-    if (actionwk->yposi.w.h <= ((Sint16 *)actionwk)[25]) {
+    if (actionwk->yposi.w.h <= actionwk->state.boss3.target_position) {
         actionwk->mstno.w = 1024;
         actionwk->sprpri = 3;
-        actionwk->yposi.w.h = ((Sint16 *)actionwk)[25];
+        actionwk->yposi.w.h = actionwk->state.boss3.target_position;
         actionwk->r_no0 = 8;
-        ((Sint16 *)actionwk)[25] = actionwk->xposi.w.h + 560;
+        actionwk->state.boss3.target_position = actionwk->xposi.w.h + 560;
     }
 }
 
 void egg3_esc2(sprite_status *actionwk) {
     actionwk->xposi.l += 0x40000;
-    if (actionwk->xposi.w.h < ((Sint16 *)actionwk)[25])
+    if (actionwk->xposi.w.h < actionwk->state.boss3.target_position)
         return;
 
     frameout(actionwk);
@@ -634,11 +634,11 @@ void egg3haguruma(sprite_status *actionwk) {
         actionwk->patbase = egg3haguruma_pat;
     }
 
-    if (actionwk->actfree[2] & 1)
+    if (actionwk->state.boss3.flags & 1)
         return;
-    a1 = &actwk[((Uint16 *)actionwk)[28]];
+    a1 = &actwk[actionwk->state.boss3.linked_slot];
     actionwk->yposi.w.h = a1->yposi.w.h;
-    if (a1->actfree[2] & 4) {
+    if (a1->state.boss3.flags & 4) {
         patchg(actionwk, (Uint8 **)egg3haguruma_pchg);
     }
     actionsub(actionwk);
@@ -647,9 +647,9 @@ void egg3haguruma(sprite_status *actionwk) {
 void egg3cannon(sprite_status *actionwk) {
     sprite_status *a2;
 
-    a2 = &actwk[((Uint16 *)actionwk)[28]];
+    a2 = &actwk[actionwk->state.boss3.linked_slot];
     actionwk->yposi.w.h = a2->yposi.w.h + 32;
-    if (a2->actfree[17]) {
+    if (a2->state.boss3.phase) {
         frameout(actionwk);
         return;
     }
@@ -683,15 +683,15 @@ void egg3cannon_01(sprite_status *actionwk) {
     Sint32 d0;
     Sint16 d1;
 
-    a2 = &actwk[((Uint16 *)actionwk)[28]];
+    a2 = &actwk[actionwk->state.boss3.linked_slot];
     if (actwk[0].yposi.w.h >= 1024)
         return;
-    if (a2->actfree[16])
+    if (a2->state.boss3.pillar_index)
         return;
-    ++actionwk->actfree[0];
-    if (actionwk->actfree[0] >= 120) {
+    ++actionwk->state.boss3.animation_timer;
+    if (actionwk->state.boss3.animation_timer >= 120) {
 
-        actionwk->actfree[0] = 0;
+        actionwk->state.boss3.animation_timer = 0;
         actionwk->r_no0 = 4;
 
         if (actwkchk(&a1) != 0)
@@ -710,7 +710,7 @@ void egg3cannon_01(sprite_status *actionwk) {
         a1->xspeed.w = d0;
         a1->yspeed.w = 768;
 
-        a1->actfree[0] = 0;
+        a1->state.boss3.animation_timer = 0;
         a1->pattim = 0;
     }
 }
@@ -768,9 +768,9 @@ void punchbom_ini(sprite_status *actionwk) {
     actionwk->patbase = egg3punchbom_pat;
     actionwk->colino = 215;
 
-    ((Sint16 *)actionwk)[30] = 0;
-    ((Sint16 *)actionwk)[31] = 32;
-    ((Sint16 *)actionwk)[32] = 1536;
+    actionwk->state.boss3.acceleration_x = 0;
+    actionwk->state.boss3.acceleration_y = 32;
+    actionwk->state.boss3.speed_limit = 1536;
 }
 
 void punchbom_mov(sprite_status *actionwk) {
@@ -780,8 +780,8 @@ void punchbom_mov(sprite_status *actionwk) {
         punchbom_hit(actionwk);
         return;
     }
-    ++actionwk->actfree[0];
-    if (actionwk->actfree[0] >= 240) {
+    ++actionwk->state.boss3.animation_timer;
+    if (actionwk->state.boss3.animation_timer >= 240) {
         punchbom_kemini(actionwk);
         return;
     }
@@ -794,7 +794,7 @@ void punchbom_mov(sprite_status *actionwk) {
 
     add_spd3(actionwk);
 
-    if (actionwk->actfree[1] >> 1 & 1) {
+    if (actionwk->state.boss3.flash_timer >> 1 & 1) {
 
         if (actionwk->yspeed.w >= 0) {
             d1 = emycol_d(actionwk);
@@ -845,7 +845,7 @@ void punchbom_hit(sprite_status *actionwk) {
     a1->cddat |= 2;
     a1->cddat &= 239;
     a1->cddat &= 223;
-    a1->actfree[18] = 0;
+    a1->player.jumping = 0;
     actionwk->mstno.b.h = 1;
     if (actionwk->cdsts)
         if (flagwork[actionwk->cdsts] < 138)
@@ -889,14 +889,14 @@ void punchbom_del(sprite_status *actionwk) { frameout(actionwk); }
 void add_spd3(sprite_status *actionwk) {
     Sint16 d0;
 
-    actionwk->yspeed.w += ((Sint16 *)actionwk)[31];
-    actionwk->xspeed.w += ((Sint16 *)actionwk)[30];
-    if (((Sint16 *)actionwk)[31] == 0) {
+    actionwk->yspeed.w += actionwk->state.boss3.acceleration_y;
+    actionwk->xspeed.w += actionwk->state.boss3.acceleration_x;
+    if (actionwk->state.boss3.acceleration_y == 0) {
         add_spd(actionwk);
         return;
     }
-    if (((Sint16 *)actionwk)[31] > 0) {
-        d0 = ((Sint16 *)actionwk)[32];
+    if (actionwk->state.boss3.acceleration_y > 0) {
+        d0 = actionwk->state.boss3.speed_limit;
         if (actionwk->yspeed.w < d0) {
             add_spd(actionwk);
         } else {
@@ -904,7 +904,7 @@ void add_spd3(sprite_status *actionwk) {
             add_spd(actionwk);
         }
     } else {
-        d0 = ((Sint16 *)actionwk)[32];
+        d0 = actionwk->state.boss3.speed_limit;
         if (actionwk->yspeed.w > d0) {
             add_spd(actionwk);
         } else {
@@ -915,8 +915,8 @@ void add_spd3(sprite_status *actionwk) {
 }
 
 void add_spd2(sprite_status *actionwk) {
-    actionwk->yspeed.w += ((Sint16 *)actionwk)[31];
-    actionwk->xspeed.w += ((Sint16 *)actionwk)[30];
+    actionwk->yspeed.w += actionwk->state.boss3.acceleration_y;
+    actionwk->xspeed.w += actionwk->state.boss3.acceleration_x;
     add_spd(actionwk);
 }
 

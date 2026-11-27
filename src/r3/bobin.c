@@ -77,24 +77,24 @@ void bobininit(sprite_status *actionwk) {
     actionwk->sprpri = 1;
     actionwk->colino = 215;
 
-    ((Sint16 *)actionwk)[27] = actionwk->xposi.w.h;
-    ((Sint16 *)actionwk)[28] = 5;
+    actionwk->state.bumper.origin_x = actionwk->xposi.w.h;
+    actionwk->state.bumper.hits_left = 5;
     d0 = 0;
     d6 = actionwk->userflag.b.h;
     if (d6 & 2)
         d0 += 64;
     if (d6 & 1)
         d0 += 32;
-    ((Sint16 *)actionwk)[26] = d0;
+    actionwk->state.bumper.travel_period = d0;
     d0 >>= 1;
-    ((Sint16 *)actionwk)[25] = d0;
+    actionwk->state.bumper.travel_timer = d0;
     if (d0 > 0) {
 
-        *(Sint32 *)&actionwk->actfree[0] = 65536;
+        actionwk->state.bumper.velocity = 65536;
         if (!(d6 & 64)) {
 
-            *(Sint32 *)&actionwk->actfree[0] =
-                -*(Sint32 *)&actionwk->actfree[0];
+            actionwk->state.bumper.velocity =
+                -actionwk->state.bumper.velocity;
         }
     }
 }
@@ -105,24 +105,24 @@ void bobinmove(sprite_status *actionwk) {
     Uint8 d;
     Sint16 d0, d1, d2;
 
-    if (*(Sint32 *)&actionwk->actfree[0] != 0) {
+    if (actionwk->state.bumper.velocity != 0) {
         a = &actionwk->xposi.l;
         if (actionwk->userflag.w >= 0) {
             a = &actionwk->yposi.l;
         }
-        *a += *(Sint32 *)&actionwk->actfree[0];
-        if (!--((Sint16 *)actionwk)[25]) {
-            ((Sint16 *)actionwk)[25] = ((Sint16 *)actionwk)[26];
+        *a += actionwk->state.bumper.velocity;
+        if (!--actionwk->state.bumper.travel_timer) {
+            actionwk->state.bumper.travel_timer = actionwk->state.bumper.travel_period;
 
-            *(Sint32 *)&actionwk->actfree[0] =
-                -*(Sint32 *)&actionwk->actfree[0];
+            actionwk->state.bumper.velocity =
+                -actionwk->state.bumper.velocity;
         }
     }
 
     if (actionwk->colicnt != 0) {
-        if (((Sint16 *)actionwk)[28]) {
+        if (actionwk->state.bumper.hits_left) {
 
-            --((Sint16 *)actionwk)[28];
+            --actionwk->state.bumper.hits_left;
             scoreup(10);
             tensuu0(actionwk, 0);
         }
@@ -145,7 +145,7 @@ void bobinmove(sprite_status *actionwk) {
         a1->cddat |= 2;
         a1->cddat &= 239;
         a1->cddat &= 223;
-        a1->actfree[18] = 0;
+        a1->player.jumping = 0;
         actionwk->mstno.b.h = 1;
 
         if (actionwk->cdsts)
@@ -154,7 +154,7 @@ void bobinmove(sprite_status *actionwk) {
     }
     patchg(actionwk, (Uint8 **)bobinchg);
     actionsub(actionwk);
-    frameout_s00(actionwk, ((Sint16 *)actionwk)[27]);
+    frameout_s00(actionwk, actionwk->state.bumper.origin_x);
 }
 
 void frip(sprite_status *actionwk) {

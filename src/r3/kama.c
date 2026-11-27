@@ -129,8 +129,7 @@ void ene_kama(sprite_status *pActwk) {
 }
 
 void kama_init(sprite_status *pActwk) {
-    ((char *)pActwk)[50] = pActwk->userflag.b.h;
-    if (((char *)pActwk)[50] >= 0) {
+    if (pActwk->userflag.b.h >= 0) {
         pActwk->patno = 1;
         pActwk->patbase = kamapat;
     } else {
@@ -197,7 +196,7 @@ void kama_wait(sprite_status *pActwk) {
 
                 pActwk->mstno.b.h = 2;
                 set_wpkama(pActwk);
-                ((Sint16 *)pActwk)[24] = 120;
+                pActwk->state.mantis.timer = 120;
                 pActwk->r_no0 += 2;
                 kama_atck(pActwk);
                 return;
@@ -210,21 +209,21 @@ void kama_wait(sprite_status *pActwk) {
 }
 
 void kama_atck(sprite_status *pActwk) {
-    --((Uint16 *)pActwk)[24];
-    if (((Uint16 *)pActwk)[24] != 0)
+    --pActwk->state.mantis.timer;
+    if (pActwk->state.mantis.timer != 0)
         kama_disp(pActwk);
     else {
 
         pActwk->mstno.b.h = 3;
-        ((Uint16 *)pActwk)[24] = 60;
+        pActwk->state.mantis.timer = 60;
         pActwk->r_no0 += 2;
         kama_pati(pActwk);
     }
 }
 
 void kama_pati(sprite_status *pActwk) {
-    --((Uint16 *)pActwk)[24];
-    if (((Uint16 *)pActwk)[24] != 0)
+    --pActwk->state.mantis.timer;
+    if (pActwk->state.mantis.timer != 0)
         kama_disp(pActwk);
     else {
 
@@ -266,15 +265,15 @@ void kama_move(sprite_status *pActwk) {
         }
     }
 
-    ((Sint16 *)pActwk)[24] = 72;
+    pActwk->state.mantis.timer = 72;
     pActwk->mstno.b.h = 3;
     pActwk->r_no0 += 2;
     kama_reve(pActwk);
 }
 
 void kama_reve(sprite_status *pActwk) {
-    --((Uint16 *)pActwk)[24];
-    if (((Uint16 *)pActwk)[24] == 0) {
+    --pActwk->state.mantis.timer;
+    if (pActwk->state.mantis.timer == 0) {
         pActwk->actflg = bchg(0, pActwk->actflg);
         pActwk->cddat = bchg(0, pActwk->cddat);
         pActwk->r_no0 -= 2;
@@ -308,12 +307,12 @@ void set_wpkama(sprite_status *pActwk) {
         if (actwkchk(&pActfree) == 0) {
             pActfree->actno = 37;
 
-            ((Uint16 *)pActfree)[26] = pActwk - actwk;
+            pActfree->state.mantis.parent_slot = pActwk - actwk;
 
-            ((Sint16 *)pActfree)[24] = 64;
+            pActfree->state.mantis.timer = 64;
             pActfree->userflag.b.h = pActwk->userflag.b.h;
 
-            pActfree->actfree[4] = pActwk->actflg;
+            pActfree->state.mantis.facing = pActwk->actflg;
 
             pActfree->yposi.w.h = pActwk->yposi.w.h - 4;
             if (!(pActwk->actflg & 1))
@@ -325,12 +324,12 @@ void set_wpkama(sprite_status *pActwk) {
         if (actwkchk(&pActfree) == 0) {
             pActfree->actno = 37;
 
-            ((Uint16 *)pActfree)[26] = pActwk - actwk;
+            pActfree->state.mantis.parent_slot = pActwk - actwk;
 
-            ((Sint16 *)pActfree)[24] = 20;
+            pActfree->state.mantis.timer = 20;
             pActfree->userflag.b.h = pActwk->userflag.b.h;
 
-            pActfree->actfree[4] = pActwk->actflg;
+            pActfree->state.mantis.facing = pActwk->actflg;
 
             pActfree->yposi.w.h = pActwk->yposi.w.h - 6;
             if (!(pActwk->actflg & 1))
@@ -345,7 +344,7 @@ void tama_kama(sprite_status *pActwk) {
     jmp_flg = 0;
     wpkama_tbl[pActwk->r_no0 / 2](pActwk);
     actionsub(pActwk);
-    frameout_s00(pActwk, ((Sint16 *)pActwk)[27]);
+    frameout_s00(pActwk, pActwk->state.mantis.origin_x);
     jmp_flg = 0;
 }
 
@@ -358,11 +357,11 @@ void wpkama_init(sprite_status *pActwk) {
     pActwk->sprvsize = 4;
     pActwk->sproffset = 9202;
     pActwk->patbase = wpkamapat;
-    ((Sint16 *)pActwk)[27] = pActwk->xposi.w.h;
+    pActwk->state.mantis.origin_x = pActwk->xposi.w.h;
 
     iD1 = 768;
 
-    if (!(pActwk->actfree[4] & 1)) {
+    if (!(pActwk->state.mantis.facing & 1)) {
         pActwk->actflg |= 1;
         pActwk->cddat |= 1;
         iD1 = -iD1;
@@ -376,14 +375,14 @@ void wpkama_wait(sprite_status *pActwk) {
     Uint16 wD0;
     sprite_status *pActfree;
 
-    --((Uint16 *)pActwk)[24];
-    if (((Uint16 *)pActwk)[24] == 0) {
+    --pActwk->state.mantis.timer;
+    if (pActwk->state.mantis.timer == 0) {
         pActwk->r_no0 += 2;
         pActwk->colino = 135;
-        ((Sint16 *)pActwk)[28] = 60;
+        pActwk->state.mantis.return_timer = 60;
     }
 
-    wD0 = ((Uint16 *)pActwk)[26];
+    wD0 = pActwk->state.mantis.parent_slot;
     pActfree = &actwk[wD0];
     if (pActfree->actno != 36)
         frameout(pActwk);
@@ -397,7 +396,7 @@ void wpkama_move(sprite_status *pActwk) {
     sprite_status *pPlaywk;
 
     movement(pActwk);
-    pActwk->yspeed.w += ((Sint16 *)pActwk)[23];
+    pActwk->yspeed.w += pActwk->state.mantis.acceleration_y;
 
     if (pActwk->patno == 0) {
         if (pActwk->actflg & 128)
@@ -411,9 +410,9 @@ void wpkama_move(sprite_status *pActwk) {
 }
 
 void wpkama_disp(sprite_status *pActwk) {
-    --((Uint16 *)pActwk)[28];
-    if (((Uint16 *)pActwk)[28] == 0) {
-        ++((Uint16 *)pActwk)[28];
+    --pActwk->state.mantis.return_timer;
+    if (pActwk->state.mantis.return_timer == 0) {
+        ++pActwk->state.mantis.return_timer;
         pActwk->colino = 0;
     }
 
@@ -459,5 +458,5 @@ void wpkama_reve(sprite_status *pActwk, sprite_status *pPlaywk) {
 
     pActwk->xspeed.w += pPlaywk->xspeed.w;
     pActwk->yspeed.w = -2048;
-    ((Sint16 *)pActwk)[23] = 64;
+    pActwk->state.mantis.acceleration_y = 64;
 }

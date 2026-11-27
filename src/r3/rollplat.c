@@ -35,14 +35,14 @@ static void act_init(sprite_status *banwk) {
     banwk->sprvsize = 16;
 
     banwk->patbase = kaitenban_pat;
-    ((Sint16 *)banwk)[25] = -2;
+    banwk->state.pinball_board.light_phase = -2;
     if (banwk->userflag.b.h == -1) {
-        ((Sint16 *)banwk)[23] = 128;
-        banwk->actfree[20] = banwk->actfree[21] = 255;
+        banwk->state.pinball_board.cooldown = 128;
+        banwk->state.pinball_board.pressed = 255;
     }
     if (actwkchk(&new_actwk) == 0) {
-        ((Uint16 *)banwk)[24] = new_actwk - actwk;
-        ((Uint16 *)new_actwk)[29] = banwk - actwk;
+        banwk->state.pinball_board.stopper_slot = new_actwk - actwk;
+        new_actwk->state.pinball_board.parent_slot = banwk - actwk;
         new_actwk->actno = banwk->actno;
         new_actwk->userflag.b.h = 1;
         new_actwk->xposi.w.h = 896;
@@ -54,8 +54,8 @@ static void act_init(sprite_status *banwk) {
 static void act_move(sprite_status *banwk) {
     act_check(banwk);
 
-    if (((Sint16 *)banwk)[23] != 0) {
-        --((Sint16 *)banwk)[23];
+    if (banwk->state.pinball_board.cooldown != 0) {
+        --banwk->state.pinball_board.cooldown;
         patchg(banwk, pchg);
     }
 }
@@ -66,48 +66,48 @@ static void act_check(sprite_status *banwk) {
     sprite_status *new_actwk;
 
     if ((Uint16)(banwk->yposi.w.h - actwk[0].yposi.w.h + 16) >= 32) {
-        banwk->actfree[20] = 0;
+        banwk->state.pinball_board.pressed = 0;
         return;
     }
     if ((Uint16)(banwk->xposi.w.h - actwk[0].xposi.w.h + 16) >= 32) {
-        banwk->actfree[20] = 0;
+        banwk->state.pinball_board.pressed = 0;
         return;
     }
-    if (banwk->actfree[20] != 0)
+    if (banwk->state.pinball_board.pressed != 0)
         return;
-    banwk->actfree[20] = 255;
+    banwk->state.pinball_board.pressed = 255;
     if (actwk[0].yspeed.w >= 0)
         banwk->mstno.w = 255;
     else
         banwk->mstno.w = 511;
 
-    cal_d0 = ((Sint16 *)banwk)[23];
-    ((Sint16 *)banwk)[23] = 128;
+    cal_d0 = banwk->state.pinball_board.cooldown;
+    banwk->state.pinball_board.cooldown = 128;
     if (cal_d0 != 0)
         return;
 
-    if (((Sint16 *)banwk)[25] != 4) {
-        ((Sint16 *)banwk)[25] += 2;
-        ((Sint16 *)banwk)[28] = ((Sint16 *)banwk)[27];
+    if (banwk->state.pinball_board.light_phase != 4) {
+        banwk->state.pinball_board.light_phase += 2;
+        banwk->state.pinball_board.light_slot[2] = banwk->state.pinball_board.light_slot[1];
 
-        ((Sint16 *)banwk)[27] = ((Sint16 *)banwk)[26];
+        banwk->state.pinball_board.light_slot[1] = banwk->state.pinball_board.light_slot[0];
 
         if (actwkchk(&new_actwk) == 0) {
-            ((Uint16 *)banwk)[26] = new_actwk - actwk;
-            ((Uint16 *)new_actwk)[29] = banwk - actwk;
+            banwk->state.pinball_board.light_slot[0] = new_actwk - actwk;
+            new_actwk->state.pinball_board.parent_slot = banwk - actwk;
             new_actwk->actno = banwk->actno;
             new_actwk->xposi.w.h = 896;
-            new_actwk->yposi.w.h = tbl[((Sint16 *)banwk)[25] / 2];
+            new_actwk->yposi.w.h = tbl[banwk->state.pinball_board.light_phase / 2];
         }
 
-        if (((Sint16 *)banwk)[25] == 4)
-            actwk[((Uint16 *)banwk)[24]].r_no0 = 4;
+        if (banwk->state.pinball_board.light_phase == 4)
+            actwk[banwk->state.pinball_board.stopper_slot].r_no0 = 4;
         return;
     }
 
-    ((Sint16 *)banwk)[25] = -2;
-    actwk[((Uint16 *)banwk)[26]].r_no0 = 4;
-    actwk[((Uint16 *)banwk)[27]].r_no0 = 4;
-    actwk[((Uint16 *)banwk)[28]].r_no0 = 4;
-    actwk[((Uint16 *)banwk)[24]].r_no0 = 6;
+    banwk->state.pinball_board.light_phase = -2;
+    actwk[banwk->state.pinball_board.light_slot[0]].r_no0 = 4;
+    actwk[banwk->state.pinball_board.light_slot[1]].r_no0 = 4;
+    actwk[banwk->state.pinball_board.light_slot[2]].r_no0 = 4;
+    actwk[banwk->state.pinball_board.stopper_slot].r_no0 = 6;
 }

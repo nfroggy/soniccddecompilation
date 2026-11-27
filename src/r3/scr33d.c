@@ -1,3 +1,4 @@
+#include "scroll_phase.h"
 #include "../equ.h"
 #include "scr31a.h"
 #include "../impfuncs.h"
@@ -143,7 +144,7 @@ void scrbinit(Sint16 xWk, Sint16 yWk) {
     scrb_h_posit.w.h = (Uint16)(xWk / 64 * 3);
 
     for (i = 0; i < 12; ++i) {
-        ((Sint32 *)hscrollwork)[i] = 0;
+        hscrollwork[2 * i] = hscrollwork[2 * i + 1] = 0;
     }
 }
 
@@ -155,7 +156,7 @@ void scroll(void) {
     Uint16 z33d_kawatbl[3] = {24, 32767, 32767};
     Sint16 *pHScrollWork;
     int_union *pHScrollBuff;
-    int_union *pHscrWk;
+    Sint16 *phase_words;
     Sint32 i, j;
     Uint16 wD1, wD3, wD4, wD5;
     int_union lD0, lD2, lD3;
@@ -199,16 +200,16 @@ void scroll(void) {
     scrflagz.b.h = 0;
     scrflagc.b.h = 0;
 
-    pHscrWk = (int_union *)hscrollwork;
+    phase_words = hscrollwork;
     for (i = 0; i < 12; ++i) {
-        pHscrWk->l += LineSpdTbl[i];
-        ++pHscrWk;
+        add_scroll_phase(phase_words, LineSpdTbl[i]);
+        phase_words += 2;
     }
     wD1 = 0;
     for (; i < 76; ++i) {
         lD2.l = ((Sint32)wD1 << 8) + 32768;
-        pHscrWk->l += lD2.l;
-        ++pHscrWk;
+        add_scroll_phase(phase_words, lD2.l);
+        phase_words += 2;
         ++wD1;
     }
 
@@ -230,10 +231,10 @@ void scroll(void) {
         *pHScrollWork++ = lD0.w.l;
     }
 
-    pHscrWk = (int_union *)hscrollwork;
+    phase_words = hscrollwork;
     for (i = 11; i >= 0; --i) {
-        wD1 = -(pHscrWk->w.h + scrb_h_posit.w.h);
-        ++pHscrWk;
+        wD1 = -(phase_words[1] + scrb_h_posit.w.h);
+        phase_words += 2;
         for (j = z33d_cnttbl[i]; j >= 0; --j) {
             *pHScrollWork++ = wD1;
         }
@@ -261,7 +262,7 @@ void scroll(void) {
     lD2.l <<= 6;
     lD2.l /= 24;
     lD2.l <<= 10;
-    lD3.w.l = scrb_h_posit.w.h;
+    lD3.l = (Uint16)scrb_h_posit.w.h;
 
     for (i = 2; i >= 0; --i) {
         lD0.w.l = -lD3.w.l;
@@ -299,7 +300,7 @@ void scroll(void) {
         pHScrollWork += (Uint32)lD0.w.l / 2;
         waterdirec.w += 64;
 
-        zonescrsetsub0(&pHScrollBuff, (Uint16 **)&pHScrollWork, z33d_kawatbl,
+        zonescrsetsub0(&pHScrollBuff, &pHScrollWork, z33d_kawatbl,
                        awasintbl, wD1, (Uint16 *)&lD2.w.l, &wD4);
 
     } else {
@@ -333,10 +334,10 @@ void scroll(void) {
     } while ((Sint16)--wD1 >= 0);
 }
 
-void zonescrsetsub0(int_union **ppA1, Uint16 **ppA2, Uint16 *pA3, Uint8 *pA4,
+void zonescrsetsub0(int_union **ppA1, Sint16 **ppA2, Uint16 *pA3, Uint8 *pA4,
                     Uint16 wD1, Uint16 *pwD2, Uint16 *pwD4) {
     int_union *pA1;
-    Uint16 *pA2;
+    Sint16 *pA2;
     Uint16 wD3, wD6;
     int_union lD0;
     Sint32 i;

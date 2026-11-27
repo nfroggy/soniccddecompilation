@@ -362,6 +362,69 @@ struct sprite_status {
             const Sint8 *explosions;
             Uint16 timer;
         } projector;
+        struct {
+            Sint32 velocity;
+            Sint16 origin_x, travel_timer, travel_period, hits_left;
+        } bumper;
+        struct {
+            Sint16 acceleration_y, origin_x;
+            Uint16 timer, parent_slot, return_timer;
+            Uint8 facing;
+        } mantis;
+        struct {
+            Sint32 velocity_x, velocity_y, ground_y;
+            Uint16 cycle;
+            Sint16 timer;
+            Uint8 can_shoot;
+        } ladybug;
+        struct {
+            Sint32 velocity_x, velocity_y;
+            Sint16 timer;
+            Uint8 can_shoot;
+        } moth;
+        struct {
+            Uint16 angle, child_slot[4];
+            Sint16 angle_step;
+        } spike_chain;
+        struct {
+            int_union target_x, target_y;
+            Uint16 parent_slot;
+        } spike_ball;
+        struct {
+            Sint16 timer;
+            Uint16 child_slot, parent_slot, rings_left;
+            Uint8 captured;
+        } pocket;
+        struct {
+            Sint16 origin_y, acceleration;
+            Uint16 partner_slot;
+            Uint8 timer, phase, duration, variant, captured, started;
+        } metal_scene;
+        struct {
+            Sint32 velocity_y;
+            Sint16 target_position, acceleration_x, acceleration_y, speed_limit, timer;
+            Uint16 linked_slot, platform_slot;
+            Uint8 animation_timer, flash_timer, flags, pillar_index, phase;
+        } boss3;
+        struct {
+            Sint16 cooldown, light_phase;
+            Uint16 stopper_slot, light_slot[3], parent_slot;
+            Uint8 pressed;
+        } pinball_board;
+        struct {
+            Sint16 origin_x, origin_y, velocity, acceleration;
+            Uint8 timer, phase, travel, retracting, motion, sag_angle, sag_enabled;
+        } trap;
+        struct {
+            Sint16 origin_x, acceleration;
+            Uint8 direction, timer;
+        } cannon_shot;
+        struct {
+            Sint16 origin_x, origin_y;
+            short_union speed;
+            Uint8 timer, phase;
+        } drum;
+        Uint8 gate_final_pattern;
         Uint8 countdown;
         Uint8 trail_offset;
         Sint16 waterfall_bottom;

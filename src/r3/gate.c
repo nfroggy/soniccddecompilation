@@ -18,8 +18,8 @@ static sprite_pattern pat06 = {1, {{-48, -16, 0, 625}}};
 static sprite_pattern pat07 = {1, {{-64, -16, 0, 626}}};
 sprite_pattern *gate_pat[8] = {&pat00, &pat01, &pat02, &pat03,
                                &pat04, &pat05, &pat06, &pat07};
-static char pchg0[10] = {0, 0, 1, 2, 3, 4, 5, 6, 7, 7};
-static char *pchg[1] = {pchg0};
+static Uint8 pchg0[] = {0, 0, 1, 2, 3, 4, 5, 6, 7, 7, 255};
+static Uint8 *pchg[1] = {pchg0};
 
 void gate(sprite_status *actionwk) {
     if (actionwk->r_no0 == 4) {
@@ -43,13 +43,13 @@ void gate(sprite_status *actionwk) {
 }
 
 void act_init6(sprite_status *actionwk) {
-    actionwk->actfree[0] = 5;
+    actionwk->state.gate_final_pattern = 5;
     actionwk->r_no0 = 0;
     act_init10(actionwk);
 }
 
 static void act_init(sprite_status *actionwk) {
-    actionwk->actfree[0] = 7;
+    actionwk->state.gate_final_pattern = 7;
     act_init10(actionwk);
 }
 
@@ -65,8 +65,8 @@ void act_init10(sprite_status *actionwk) {
 }
 
 static void act_open(sprite_status *actionwk) {
-    patchg(actionwk, (Uint8 **)pchg);
-    if (actionwk->patno == actionwk->actfree[0]) {
+    patchg(actionwk, pchg);
+    if (actionwk->patno == actionwk->state.gate_final_pattern) {
         actionwk->r_no0 += 2;
     }
 }

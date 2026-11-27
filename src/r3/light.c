@@ -20,7 +20,7 @@ void light(sprite_status *actionwk) {
         act_die(actionwk);
     }
 
-    a1 = &actwk[((Uint16 *)actionwk)[29]];
+    a1 = &actwk[actionwk->state.pinball_board.parent_slot];
     if (a1->actno != 54) {
         frameout(actionwk);
         return;

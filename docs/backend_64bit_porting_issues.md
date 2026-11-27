@@ -56,6 +56,33 @@ fights covering shield contact, three hits, breakup, escape, the end-of-stage
 generator, and the results screen. Separate runs exercised every shortage from
 zero to thirteen free slots and verified recovery once fourteen became available.
 
+### Collision Chaos (R31A–D, R32A–D, R33C/D)
+
+Round 3 actors use typed state for their timers, velocities, and links. The
+projector keeps a native pointer to its explosion sequence. The rotating spike
+balls keep both halves of their target coordinates, and the drum updates the
+high byte of its fixed-point speed. The scrolling code updates its phase
+accumulators as pairs of 16-bit words in the original scanline work buffer.
+
+The comparison uses the pre-port Win32 stage, with the Act 3 boss compiled
+directly from `master`. In the animal and capsule sprite tables, rows start
+four entries apart and the first three slots select the time period. The
+original index included the round number and read beyond both tables. The
+reference selects the entry using the act byte and the time period.
+It also returns the vertical collision result to the horizontal check's caller,
+uses the foreground camera position above the waterline, and starts the bad
+future's parallax interpolation with a zero fractional part.
+
+The 4,150 replays cover 936,392 frames per build on Win32, Windows x64,
+emulated big-endian s390x, and native Linux with alignment sanitization. The
+comparisons include all 2,974 period-specific placements, all active dispatch
+handlers, and all 224 visible scanlines. They include partially allocated spike
+chains, the pocket and pinball board, and both boss fights through three hits,
+escape, generator destruction, and the results screen. The gate and moth
+animation sequences have explicit end markers because the animation reader
+scans ahead for the first command. When the camera moves left, the placement
+loader stops at the first entry before reading the preceding object's position.
+
 On 64-bit, `sprite_pattern **patbase` becomes 8 bytes and requires 8-byte
 alignment. That changes the offsets of the fields that follow it and grows the
 struct. Code like this then stops referring to the intended bytes:

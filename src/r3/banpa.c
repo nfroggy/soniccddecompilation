@@ -15,11 +15,11 @@ void banpa(sprite_status *bumperwk) {
 
     act_tbl[bumperwk->r_no0 / 2](bumperwk);
     actionsub(bumperwk);
-    frameout_s00(bumperwk, ((Sint16 *)bumperwk)[33]);
+    frameout_s00(bumperwk, bumperwk->state.bumper.origin_x);
 }
 
 static void act_init(sprite_status *bumperwk) {
-    ((Sint16 *)bumperwk)[33] = bumperwk->xposi.w.h;
+    bumperwk->state.bumper.origin_x = bumperwk->xposi.w.h;
 
     bumperwk->r_no0 += 2;
     bumperwk->patbase = banpa_pat;
@@ -30,16 +30,16 @@ static void act_init(sprite_status *bumperwk) {
     bumperwk->sprpri = 1;
     bumperwk->colino = 231;
 
-    ((Sint16 *)bumperwk)[26] = 192;
-    ((Sint16 *)bumperwk)[25] = 96;
+    bumperwk->state.bumper.travel_period = 192;
+    bumperwk->state.bumper.travel_timer = 96;
     if (!((Uint8)bumperwk->userflag.b.h & 128)) {
-        ((Sint16 *)bumperwk)[26] = 160;
-        ((Sint16 *)bumperwk)[25] = 80;
+        bumperwk->state.bumper.travel_period = 160;
+        bumperwk->state.bumper.travel_timer = 80;
     }
     if (bumperwk->userflag.b.h & 64)
-        *(Sint32 *)&bumperwk->actfree[0] = 65536;
+        bumperwk->state.bumper.velocity = 65536;
     else
-        *(Sint32 *)&bumperwk->actfree[0] = -65536;
+        bumperwk->state.bumper.velocity = -65536;
 }
 
 static void act_move(sprite_status *bumperwk) {
@@ -75,13 +75,13 @@ static void act_move(sprite_status *bumperwk) {
         }
     }
     if (bumperwk->userflag.b.h < 0)
-        bumperwk->xposi.l += *(Sint32 *)&bumperwk->actfree[0];
+        bumperwk->xposi.l += bumperwk->state.bumper.velocity;
     else
-        bumperwk->yposi.l += *(Sint32 *)&bumperwk->actfree[0];
+        bumperwk->yposi.l += bumperwk->state.bumper.velocity;
 
-    if (--((Uint16 *)bumperwk)[25] == 0) {
-        ((Uint16 *)bumperwk)[25] = ((Uint16 *)bumperwk)[26];
+    if (--bumperwk->state.bumper.travel_timer == 0) {
+        bumperwk->state.bumper.travel_timer = bumperwk->state.bumper.travel_period;
 
-        *(Sint32 *)&bumperwk->actfree[0] *= -1;
+        bumperwk->state.bumper.velocity *= -1;
     }
 }

@@ -56,7 +56,7 @@ void a_init(sprite_status *actionwk) {
     actionwk->sproffset = 943;
     actionwk->patbase = pat;
 
-    ((Sint16 *)actionwk)[26] = 7;
+    actionwk->state.pocket.rings_left = 7;
     a_move0(actionwk);
 }
 
@@ -67,7 +67,7 @@ void a_move0(sprite_status *actionwk) {
         return;
     a6 = &actwk[0];
     a_check(actionwk, a6);
-    if (actionwk->actfree[20] != 0)
+    if (actionwk->state.pocket.captured != 0)
         to_a_move1(actionwk);
 }
 
@@ -87,8 +87,8 @@ void a_check(sprite_status *actionwk, sprite_status *a6) {
     if (d0 < 0 || d0 >= 48)
         return;
 
-    actionwk->actfree[20] = 255;
-    a6->actfree[2] |= 1;
+    actionwk->state.pocket.captured = 255;
+    a6->player.movement_flags |= 1;
     a6->cddat |= 4;
     a6->sprvsize = 14;
     a6->sprhs = 7;
@@ -101,7 +101,7 @@ void a_check(sprite_status *actionwk, sprite_status *a6) {
 
 void to_a_move1(sprite_status *actionwk) {
     actionwk->r_no0 += 2;
-    ((Sint16 *)actionwk)[23] = 8;
+    actionwk->state.pocket.timer = 8;
     actionwk->patno = 1;
     soundset(215);
     a_move00(actionwk);
@@ -110,104 +110,104 @@ void to_a_move1(sprite_status *actionwk) {
 void a_move00(sprite_status *actionwk) {
     sprite_status *a1;
 
-    if (--((Sint16 *)actionwk)[23] >= 0)
+    if (--actionwk->state.pocket.timer >= 0)
         return;
     actionwk->r_no0 += 2;
     actionwk->patno = 2;
-    ((Sint16 *)actionwk)[23] = 6;
+    actionwk->state.pocket.timer = 6;
     if (actwkchk(&a1) != 0) {
         frameout(actionwk);
         return;
     }
-    ((Uint16 *)actionwk)[24] = a1 - actwk;
-    ((Uint16 *)a1)[25] = actionwk - actwk;
+    actionwk->state.pocket.child_slot = a1 - actwk;
+    a1->state.pocket.parent_slot = actionwk - actwk;
     a1->actno = actionwk->actno;
 
     a1->xposi.w.h = actionwk->xposi.w.h;
     a1->yposi.w.h = actionwk->yposi.w.h;
-    actwk[0].actfree[2] |= 64;
+    actwk[0].player.movement_flags |= 64;
 }
 
 void a_move1(sprite_status *actionwk) {
-    if (--((Sint16 *)actionwk)[23] >= 0)
+    if (--actionwk->state.pocket.timer >= 0)
         return;
     actionwk->r_no0 += 2;
-    ((Sint16 *)actionwk)[23] = 2;
+    actionwk->state.pocket.timer = 2;
     actionwk->patno = 3;
 }
 
 void a_move2(sprite_status *actionwk) {
-    if (--((Sint16 *)actionwk)[23] >= 0)
+    if (--actionwk->state.pocket.timer >= 0)
         return;
     actionwk->r_no0 += 2;
-    ((Sint16 *)actionwk)[23] = 30;
+    actionwk->state.pocket.timer = 30;
     actionwk->patno = 0;
 }
 
 void a_move3(sprite_status *actionwk) {
-    if (--((Sint16 *)actionwk)[23] >= 0)
+    if (--actionwk->state.pocket.timer >= 0)
         return;
     actionwk->r_no0 += 2;
-    ((Sint16 *)actionwk)[23] = 30;
-    if (((Uint16 *)actionwk)[26] == 0)
+    actionwk->state.pocket.timer = 30;
+    if (actionwk->state.pocket.rings_left == 0)
         return;
-    --((Uint16 *)actionwk)[26];
+    --actionwk->state.pocket.rings_left;
     scoreup(10);
     tensuu0(actionwk, 0);
 }
 
 void a_move4(sprite_status *actionwk) {
-    if (--((Sint16 *)actionwk)[23] >= 0)
+    if (--actionwk->state.pocket.timer >= 0)
         return;
     actionwk->r_no0 += 2;
-    ((Sint16 *)actionwk)[23] = 30;
-    if (((Uint16 *)actionwk)[26] == 0)
+    actionwk->state.pocket.timer = 30;
+    if (actionwk->state.pocket.rings_left == 0)
         return;
-    --((Uint16 *)actionwk)[26];
+    --actionwk->state.pocket.rings_left;
     scoreup(10);
     tensuu0(actionwk, 0);
 }
 
 void a_move5(sprite_status *actionwk) {
-    if (--((Sint16 *)actionwk)[23] >= 0)
+    if (--actionwk->state.pocket.timer >= 0)
         return;
     actionwk->r_no0 += 2;
-    ((Sint16 *)actionwk)[23] = 4;
+    actionwk->state.pocket.timer = 4;
     actionwk->patno = 3;
 }
 
 void a_move6(sprite_status *actionwk) {
-    if (--((Sint16 *)actionwk)[23] >= 0)
+    if (--actionwk->state.pocket.timer >= 0)
         return;
     actionwk->r_no0 += 2;
-    ((Sint16 *)actionwk)[23] = 6;
+    actionwk->state.pocket.timer = 6;
     actionwk->patno = 2;
 }
 
 void a_move7(sprite_status *actionwk) {
     sprite_status *a1;
 
-    if (--((Sint16 *)actionwk)[23] >= 0)
+    if (--actionwk->state.pocket.timer >= 0)
         return;
     soundset(159);
     actionwk->r_no0 += 2;
     actionwk->patno = 0;
 
-    ((Sint16 *)actionwk)[23] = 120;
-    a1 = &actwk[((Uint16 *)actionwk)[24]];
+    actionwk->state.pocket.timer = 120;
+    a1 = &actwk[actionwk->state.pocket.child_slot];
     a1->r_no0 = 4;
-    if (actionwk->actfree[20] == 0)
+    if (actionwk->state.pocket.captured == 0)
         return;
-    actionwk->actfree[20] = 0;
-    actwk[0].actfree[2] &= 254;
-    actwk[0].actfree[2] &= 191;
+    actionwk->state.pocket.captured = 0;
+    actwk[0].player.movement_flags &= 254;
+    actwk[0].player.movement_flags &= 191;
 }
 
 void a_move8(sprite_status *actionwk) {
-    if (--((Sint16 *)actionwk)[23] >= 0)
+    if (--actionwk->state.pocket.timer >= 0)
         return;
     actionwk->r_no0 = 2;
-    actionwk->actfree[20] = 0;
+    actionwk->state.pocket.captured = 0;
 }
 
 void pocket1(sprite_status *actionwk) {
@@ -238,7 +238,7 @@ void b_init(sprite_status *actionwk) {
 void b_move(sprite_status *actionwk) {
     sprite_status *a1;
 
-    a1 = &actwk[((Uint16 *)actionwk)[25]];
+    a1 = &actwk[actionwk->state.pocket.parent_slot];
     if (a1->actno != 47) {
         frameout(actionwk);
         return;

@@ -30,8 +30,8 @@ sprite_pattern *pat_b_ga[6] = {&spat_0,  &spat_1,  &spat_2,
                                &spat_b3, &spat_b4, &spat_b5};
 sprite_pattern *pat_e_ga[6] = {&spat_0,  &spat_1,  &spat_2,
                                &spat_e3, &spat_e4, &spat_e5};
-static char pchg0[4] = {29, 0, 1, 1};
-static char pchg1[3] = {49, 2, 2};
+static char pchg0[] = {29, 0, 1, 1, -1};
+static char pchg1[] = {49, 2, 2, -1};
 static char pchg2[6] = {4, 3, 4, 5, 4, -1};
 static char *pchg[3] = {pchg0, pchg1, pchg2};
 static char ringchg0[6] = {5, 4, 5, 6, 7, -1};
@@ -79,31 +79,31 @@ static void m_init(sprite_status *actionwk) {
     actionwk->sprhsize = 16;
     actionwk->sprvsize = 8;
     actionwk->sproffset = 42017;
-    ((Sint16 *)actionwk)[23] = 61;
+    actionwk->state.moth.timer = 61;
     if (actionwk->userflag.b.h & 128)
         actionwk->patbase = pat_b_ga;
     else {
 
         actionwk->patbase = pat_e_ga;
-        actionwk->actfree[21] = 255;
+        actionwk->state.moth.can_shoot = 255;
     }
 }
 
 static void m_wait(sprite_status *actionwk) {
-    if (--((Sint16 *)actionwk)[23] == 0) {
+    if (--actionwk->state.moth.timer == 0) {
 
         actionwk->r_no0 += 2;
-        ((Sint16 *)actionwk)[23] = 61;
+        actionwk->state.moth.timer = 61;
     }
 }
 
 void m_appear0(sprite_status *actionwk) {
-    if (--((Sint16 *)actionwk)[23] == 0) {
+    if (--actionwk->state.moth.timer == 0) {
 
         actionwk->colino = 37;
         actionwk->r_no0 += 2;
         ++actionwk->mstno.b.h;
-        ((Sint16 *)actionwk)[23] = 51;
+        actionwk->state.moth.timer = 51;
     }
     m_disp(actionwk);
 }
@@ -114,21 +114,21 @@ void m_disp(sprite_status *actionwk) {
 }
 
 void m_appear1(sprite_status *actionwk) {
-    if (--((Sint16 *)actionwk)[23] == 0) {
+    if (--actionwk->state.moth.timer == 0) {
 
         actionwk->colino = 38;
         actionwk->r_no0 += 2;
         ++actionwk->mstno.b.h;
-        ((Sint32 *)actionwk)[13] = 32768;
-        ((Sint16 *)actionwk)[23] = 32;
-        ((Sint32 *)actionwk)[12] = -32768;
+        actionwk->state.moth.velocity_y = 32768;
+        actionwk->state.moth.timer = 32;
+        actionwk->state.moth.velocity_x = -32768;
         if (actionwk->userflag.b.h < 0) {
-            ((Sint16 *)actionwk)[23] = 48;
-            ((Sint32 *)actionwk)[12] = -16384;
+            actionwk->state.moth.timer = 48;
+            actionwk->state.moth.velocity_x = -16384;
         }
         if (actionwk->xposi.w.h - actwk[0].xposi.w.h < 0) {
 
-            ((Sint32 *)actionwk)[12] = -((Sint32 *)actionwk)[12];
+            actionwk->state.moth.velocity_x = -actionwk->state.moth.velocity_x;
 
             actionwk->actflg |= 1;
             actionwk->cddat |= 1;
@@ -140,18 +140,18 @@ void m_appear1(sprite_status *actionwk) {
 void m_move(sprite_status *actionwk) {
     sprite_status *a1;
 
-    actionwk->xposi.l += ((Sint32 *)actionwk)[12];
-    actionwk->yposi.l += ((Sint32 *)actionwk)[13];
-    if (--((Sint16 *)actionwk)[23] == 0) {
+    actionwk->xposi.l += actionwk->state.moth.velocity_x;
+    actionwk->yposi.l += actionwk->state.moth.velocity_y;
+    if (--actionwk->state.moth.timer == 0) {
 
-        ((Sint16 *)actionwk)[23] = 65;
+        actionwk->state.moth.timer = 65;
         if (actionwk->userflag.b.h < 0) {
 
-            ((Sint16 *)actionwk)[23] = 97;
+            actionwk->state.moth.timer = 97;
         }
-        ((Sint32 *)actionwk)[13] = -((Sint32 *)actionwk)[13];
+        actionwk->state.moth.velocity_y = -actionwk->state.moth.velocity_y;
 
-        if (actionwk->actfree[21] != 0) {
+        if (actionwk->state.moth.can_shoot != 0) {
 
             if (actwkchk(&a1) == 0) {
                 a1->actno = actionwk->actno;
@@ -190,11 +190,11 @@ static void s_init(sprite_status *actionwk) {
     actionwk->sproffset = 42926;
     actionwk->patbase = ringpat;
     actionwk->sprhsize = 6;
-    ((Sint16 *)actionwk)[23] = 180;
+    actionwk->state.moth.timer = 180;
 }
 
 void s_fall(sprite_status *actionwk) {
-    if (--((Sint16 *)actionwk)[23] == 0) {
+    if (--actionwk->state.moth.timer == 0) {
 
         s_die(actionwk);
         return;

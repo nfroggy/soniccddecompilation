@@ -71,20 +71,20 @@ void mecasnc3_init(sprite_status *pActwk) {
     pActwk->patbase = mecasnc3pat;
     pActwk->patno = 14;
     pActwk->sprvsize = 32;
-    pActwk->actfree[16] = 60;
+    pActwk->state.metal_scene.phase = 60;
     pActwk->colino = 0;
     mecasnc3_matu1(pActwk);
 }
 
 void mecasnc3_matu1(sprite_status *pActwk) {
-    if (pActwk->actfree[16] != 0) {
+    if (pActwk->state.metal_scene.phase != 0) {
 
-        --pActwk->actfree[16];
+        --pActwk->state.metal_scene.phase;
         return;
     }
 
     dir_left(pActwk);
-    ((Sint16 *)pActwk)[33] = -16;
+    pActwk->state.metal_scene.acceleration = -16;
     pActwk->r_no0 += 2;
 
     if (pActwk->actflg & 128)
@@ -95,7 +95,7 @@ void mecasnc3_come(sprite_status *pActwk) {
     Sint16 iD0, iD1;
 
     emie_speedsetx(pActwk);
-    iD0 = ((Sint16 *)pActwk)[33];
+    iD0 = pActwk->state.metal_scene.acceleration;
     iD0 += pActwk->xspeed.w;
     if (iD0 <= -768)
         iD0 = -768;
@@ -103,19 +103,19 @@ void mecasnc3_come(sprite_status *pActwk) {
     pActwk->xspeed.w = iD0;
 
     iD0 = 992;
-    iD1 = ((Uint16 *)pActwk)[28];
+    iD1 = pActwk->state.metal_scene.partner_slot;
     if (iD1 != 0)
         iD0 = actwk[iD1].xposi.w.h + 32;
 
     if (iD0 >= pActwk->xposi.w.h) {
 
         pActwk->xspeed.w = 0;
-        ((Sint16 *)pActwk)[33] = 0;
-        pActwk->actfree[19] = 255;
+        pActwk->state.metal_scene.acceleration = 0;
+        pActwk->state.metal_scene.captured = 255;
         pActwk->mstno.b.h = 2;
         setfire(pActwk);
         pActwk->colino = 0;
-        ((Sint16 *)pActwk)[27] = pActwk->yposi.w.h;
+        pActwk->state.metal_scene.origin_y = pActwk->yposi.w.h;
         pActwk->r_no0 += 2;
     }
 
@@ -130,22 +130,22 @@ void mecasnc3_hovr(sprite_status *pActwk) {
     setdirect(pActwk, pPlaywk);
     yposisetsub(pActwk);
 
-    pActwk->actfree[16] += 4;
-    wWk = ((char *)pActwk)[62];
+    pActwk->state.metal_scene.phase += 4;
+    wWk = (Sint8)pActwk->state.metal_scene.phase;
     if (wWk < 0) {
 
         pActwk->r_no0 += 2;
         pActwk->yspeed.w = -704;
-        ((Sint16 *)pActwk)[33] = 11;
-        pActwk->actfree[17] = 64;
-        pActwk->actfree[6] = 80;
+        pActwk->state.metal_scene.acceleration = 11;
+        pActwk->state.metal_scene.duration = 64;
+        pActwk->state.metal_scene.timer = 80;
     }
 
     empatchg(pActwk, msc_pchg);
 }
 
 void yposisetsub(sprite_status *pActwk) {
-    Uint8 byR = pActwk->actfree[16];
+    Uint8 byR = pActwk->state.metal_scene.phase;
     Sint16 iSin, iCos;
     int_union lD0;
 
@@ -156,7 +156,7 @@ void yposisetsub(sprite_status *pActwk) {
     else
         lD0.l <<= 8;
 
-    lD0.w.h += ((Sint16 *)pActwk)[27];
+    lD0.w.h += pActwk->state.metal_scene.origin_y;
     pActwk->yposi.l = lD0.l;
 }
 
@@ -166,16 +166,16 @@ void mecasnc3_upmv(sprite_status *pActwk) {
 
     pPlaywk = &actwk[0];
     setdirect(pActwk, pPlaywk);
-    if (pActwk->actfree[17] != 0) {
+    if (pActwk->state.metal_scene.duration != 0) {
 
         emie_speedset(pActwk);
-        pActwk->yspeed.w += ((Sint16 *)pActwk)[33];
+        pActwk->yspeed.w += pActwk->state.metal_scene.acceleration;
 
-        if (--pActwk->actfree[17] == 0) {
+        if (--pActwk->state.metal_scene.duration == 0) {
 
-            ((Sint16 *)pActwk)[33] = 0;
+            pActwk->state.metal_scene.acceleration = 0;
             pActwk->yspeed.w = 0;
-            ((Sint16 *)pActwk)[27] = pActwk->yposi.w.h;
+            pActwk->state.metal_scene.origin_y = pActwk->yposi.w.h;
         } else {
 
             empatchg(pActwk, msc_pchg);
@@ -184,7 +184,7 @@ void mecasnc3_upmv(sprite_status *pActwk) {
     }
 
     yposisetsub(pActwk);
-    pActwk->actfree[16] += 4;
+    pActwk->state.metal_scene.phase += 4;
 
     iD0.w = pActwk->xposi.w.h;
     bCarry = CCset(iD0.w, pPlaywk->xposi.w.h);
@@ -198,11 +198,11 @@ void mecasnc3_upmv(sprite_status *pActwk) {
         }
     }
 
-    if (--pActwk->actfree[6] == 0) {
+    if (--pActwk->state.metal_scene.timer == 0) {
 
         dir_right(pActwk);
         pActwk->xspeed.w = 0;
-        ((Sint16 *)pActwk)[33] = 96;
+        pActwk->state.metal_scene.acceleration = 96;
         pActwk->r_no0 += 2;
     }
 
@@ -215,7 +215,7 @@ void setfire(sprite_status *pActwk) {
     if (actwkchk(&pActfree) == 0) {
 
         pActfree->actno = 52;
-        ((Uint16 *)pActfree)[28] = pActwk - actwk;
+        pActfree->state.metal_scene.partner_slot = pActwk - actwk;
     }
 }
 
@@ -223,7 +223,7 @@ void mecasnc3_rght(sprite_status *pActwk) {
     Sint16 iD0;
 
     emie_speedsetx(pActwk);
-    iD0 = ((Sint16 *)pActwk)[33];
+    iD0 = pActwk->state.metal_scene.acceleration;
     iD0 += pActwk->xspeed.w;
     if (iD0 >= 1024)
         iD0 = 1024;
@@ -293,9 +293,9 @@ void emie3(sprite_status *pActwk) {
 void emie3_init(sprite_status *pActwk) {
     sprite_status *pPlaywk;
 
-    if (pActwk->actfree[20] == 0) {
+    if (pActwk->state.metal_scene.started == 0) {
 
-        pActwk->actfree[20] = 255;
+        pActwk->state.metal_scene.started = 255;
     }
 
     pActwk->actflg |= 4;
@@ -321,11 +321,11 @@ void emie3_walk(sprite_status *pActwk) {
     sprite_status *pPlaywk, *pRideAct;
 
     pPlaywk = &actwk[0];
-    iD0 = ((Sint16 *)pActwk)[28];
+    iD0 = pActwk->state.metal_scene.partner_slot;
     if (iD0 != 0) {
 
         pRideAct = &actwk[iD0];
-        if (pRideAct->actfree[19] != 0) {
+        if (pRideAct->state.metal_scene.captured != 0) {
 
             pActwk->r_no0 = 4;
             sub_sync(125);
@@ -376,7 +376,7 @@ void emie3_walk(sprite_status *pActwk) {
 
     pActwk->mstno.b.h = 0;
 
-    if (((Sint16 *)pActwk)[28] == 0) {
+    if (pActwk->state.metal_scene.partner_slot == 0) {
 
         if (actwkchk(&pPlaywk) == 0) {
 
@@ -384,9 +384,9 @@ void emie3_walk(sprite_status *pActwk) {
             pPlaywk->xposi.w.h = 1280;
             pPlaywk->yposi.w.h = 1000;
 
-            ((Uint16 *)pPlaywk)[28] = pActwk - actwk;
+            pPlaywk->state.metal_scene.partner_slot = pActwk - actwk;
 
-            ((Uint16 *)pActwk)[28] = pPlaywk - actwk;
+            pActwk->state.metal_scene.partner_slot = pPlaywk - actwk;
         }
     }
     emiewalkret(pActwk);
@@ -396,7 +396,7 @@ void emie3_help(sprite_status *pActwk) {
     Sint16 iD0;
     sprite_status *pRideAct;
 
-    iD0 = ((Sint16 *)pActwk)[28];
+    iD0 = pActwk->state.metal_scene.partner_slot;
     pRideAct = &actwk[iD0];
     if (pRideAct->actno == 49) {
 
@@ -503,9 +503,9 @@ void heartset(sprite_status *pActwk) {
     Sint16 iD1, wk;
     sprite_status *pActfree;
 
-    bywk = pActwk->actfree[17];
+    bywk = pActwk->state.metal_scene.duration;
     wk = (Sint16)bywk + 8;
-    pActwk->actfree[17] += 8;
+    pActwk->state.metal_scene.duration += 8;
     if (wk <= 255)
         return;
 
@@ -561,7 +561,7 @@ void hari3x_ridechk(sprite_status *pActwk) {
     pPlaywk = &actwk[0];
     if (pPlaywk->r_no0 < 4) {
 
-        if (((Uint16 *)pPlaywk)[26] == 0) {
+        if (pPlaywk->player.hurt_timer == 0) {
 
             lD3 = pPlaywk->yposi.l;
             lD0 = pPlaywk->yspeed.w;
@@ -604,7 +604,7 @@ void hari3x_init(sprite_status *pActwk) {
         }
     }
 
-    if (pActwk->actfree[18] == 0) {
+    if (pActwk->state.metal_scene.variant == 0) {
 
         hari3x_move(pActwk);
         return;
@@ -700,7 +700,7 @@ void brknset(sprite_status *pActwk) {
             pActfree->xposi.w.h = pActwk->xposi.w.h;
             pActfree->yposi.w.h = pActwk->yposi.w.h;
             pActfree->patno = iD1 + iD2;
-            pActfree->actfree[18] = iD1;
+            pActfree->state.metal_scene.variant = iD1;
         }
 
         --iD1;
@@ -715,22 +715,22 @@ void brknset(sprite_status *pActwk) {
 void hari3x_spdset(sprite_status *pActwk) {
     Uint8 byD0;
 
-    byD0 = pActwk->actfree[18];
+    byD0 = pActwk->state.metal_scene.variant;
     byD0 *= 2;
     pActwk->xspeed.w = spd_tbl[byD0];
     pActwk->yspeed.w = spd_tbl[byD0 + 1];
-    ((Sint16 *)pActwk)[33] = 96;
-    pActwk->actfree[16] = 120;
+    pActwk->state.metal_scene.acceleration = 96;
+    pActwk->state.metal_scene.phase = 120;
 }
 
 void hari3x_brkn(sprite_status *pActwk) {
     Sint16 iD0;
 
     emie_speedset(pActwk);
-    iD0 = ((Sint16 *)pActwk)[33];
+    iD0 = pActwk->state.metal_scene.acceleration;
     pActwk->yspeed.w += iD0;
-    --pActwk->actfree[16];
-    if (pActwk->actfree[16] == 0) {
+    --pActwk->state.metal_scene.phase;
+    if (pActwk->state.metal_scene.phase == 0) {
 
         frameout(pActwk);
         jmp_flg = 1;
@@ -763,9 +763,9 @@ void heart3_move(sprite_status *pActwk) {
     Uint8 byR;
     Sint16 iD0, iD1;
 
-    if (pActwk->actfree[18] == 0) {
+    if (pActwk->state.metal_scene.variant == 0) {
 
-        byR = pActwk->actfree[16];
+        byR = pActwk->state.metal_scene.phase;
         byR *= 3;
         sinset(byR, &iD0, &iD1);
         iD0 /= 4;
@@ -773,19 +773,19 @@ void heart3_move(sprite_status *pActwk) {
     }
 
     emie_speedset(pActwk);
-    ++pActwk->actfree[16];
-    if (pActwk->actfree[16] == 20)
+    ++pActwk->state.metal_scene.phase;
+    if (pActwk->state.metal_scene.phase == 20)
         ++pActwk->patno;
 
-    if (pActwk->actfree[16] == 110) {
+    if (pActwk->state.metal_scene.phase == 110) {
 
         ++pActwk->patno;
         pActwk->yspeed.w = 0;
         pActwk->xspeed.w = 0;
-        pActwk->actfree[18] = 255;
+        pActwk->state.metal_scene.variant = 255;
     }
 
-    if (pActwk->actfree[16] == 120) {
+    if (pActwk->state.metal_scene.phase == 120) {
 
         frameout(pActwk);
         jmp_flg = 1;
@@ -810,7 +810,7 @@ void msnc3fire_move(sprite_status *pActwk) {
     Sint16 iD0;
     sprite_status *pActmsnc;
 
-    iD0 = ((Sint16 *)pActwk)[28];
+    iD0 = pActwk->state.metal_scene.partner_slot;
     pActmsnc = &actwk[iD0];
     if (pActmsnc->actno != 49) {
 

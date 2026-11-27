@@ -1,3 +1,4 @@
+#include <stdlib.h>
 #include "../equ.h"
 #include "tentou.h"
 #include "../action.h"
@@ -62,7 +63,7 @@ void ten_a_init(sprite_status *pActwk) {
     pActwk->sproffset = 42090;
     if (pActwk->userflag.w >= 0) {
         pActwk->patbase = pat_e_tentou;
-        pActwk->actfree[21] = 255;
+        pActwk->state.ladybug.can_shoot = 255;
     } else
         pActwk->patbase = pat_ten_b_tentou;
     ten_a_fall(pActwk);
@@ -76,20 +77,13 @@ void ten_a_fall(sprite_status *pActwk) {
     iD1 -= 8;
     if (iD1 <= 0) {
         pActwk->yposi.w.h -= iD1;
-        *(Sint32 *)&pActwk->actfree[8] = pActwk->yposi.l;
-        *(Sint32 *)&pActwk->actfree[4] = 12288;
-        ((Sint16 *)pActwk)[29] = 8;
+        pActwk->state.ladybug.ground_y = pActwk->yposi.l;
+        pActwk->state.ladybug.velocity_y = 12288;
+        pActwk->state.ladybug.cycle = 8;
         pActwk->r_no0 += 2;
-        if (*(Sint32 *)&pActwk->actfree[0] != 0)
+        if (pActwk->state.ladybug.velocity_x != 0)
             pActwk->r_no0 += 2;
     }
-}
-
-Sint32 abs(Sint32 i) {
-    if (i >= 0)
-        return i;
-
-    return -i;
 }
 
 void ten_a_wait(sprite_status *pActwk) {
@@ -108,12 +102,12 @@ void ten_a_wait(sprite_status *pActwk) {
         if (iD0 <= 80) {
 
             pActwk->r_no0 += 2;
-            *(Sint32 *)&pActwk->actfree[0] = 4294918144;
+            pActwk->state.ladybug.velocity_x = 4294918144;
             if (iD1 >= 0) {
                 pActwk->actflg ^= 1;
                 pActwk->cddat ^= 1;
-                *(Sint32 *)&pActwk->actfree[0] =
-                    -(*(Sint32 *)&pActwk->actfree[0]);
+                pActwk->state.ladybug.velocity_x =
+                    -(pActwk->state.ladybug.velocity_x);
             }
         }
     }
@@ -123,10 +117,10 @@ void ten_a_lr(sprite_status *pActwk) {
     Sint16 iD1;
     sprite_status *pActfree;
 
-    pActwk->xposi.l += *(Sint32 *)&pActwk->actfree[0];
-    pActwk->yposi.l = *(Sint32 *)&pActwk->actfree[8];
+    pActwk->xposi.l += pActwk->state.ladybug.velocity_x;
+    pActwk->yposi.l = pActwk->state.ladybug.ground_y;
 
-    if (*(Sint32 *)&pActwk->actfree[0] >= 0)
+    if (pActwk->state.ladybug.velocity_x >= 0)
         iD1 = emycol_r(pActwk, pActwk->sprhs);
     else
         iD1 = emycol_l(pActwk, pActwk->sprhs);
@@ -136,11 +130,11 @@ void ten_a_lr(sprite_status *pActwk) {
         if (iD1 < 16) {
             iD1 -= 8;
             pActwk->yposi.w.h += iD1;
-            *(Sint32 *)&pActwk->actfree[8] = pActwk->yposi.l;
+            pActwk->state.ladybug.ground_y = pActwk->yposi.l;
             ten_a_hover(pActwk);
-            if (pActwk->actfree[21] != 0) {
-                ((Uint16 *)pActwk)[29] &= 127;
-                if (((Uint16 *)pActwk)[29] == 0) {
+            if (pActwk->state.ladybug.can_shoot != 0) {
+                pActwk->state.ladybug.cycle &= 127;
+                if (pActwk->state.ladybug.cycle == 0) {
                     if (actwkchk(&pActfree) == 0) {
                         pActfree->actno = pActwk->actno;
                         pActfree->xposi.l = pActwk->xposi.l;
@@ -154,7 +148,7 @@ void ten_a_lr(sprite_status *pActwk) {
 
             pActwk->r_no0 += 4;
             ten_a_hover(pActwk);
-            *(Sint32 *)&pActwk->actfree[8] = pActwk->yposi.l;
+            pActwk->state.ladybug.ground_y = pActwk->yposi.l;
         }
     } else {
 
@@ -168,11 +162,11 @@ void ten_a_gake(sprite_status *pActwk) {
     char cwk, cRwk;
     Sint16 iD1, iD3, iD4;
 
-    pActwk->xposi.l += *(Sint32 *)&pActwk->actfree[0];
+    pActwk->xposi.l += pActwk->state.ladybug.velocity_x;
     iD3 = pActwk->xposi.w.h;
     iD4 = pActwk->sprhsize;
     iD3 -= iD4;
-    if (*(Sint32 *)&pActwk->actfree[0] > 0)
+    if (pActwk->state.ladybug.velocity_x > 0)
         iD3 += iD4 + iD4;
     iD1 = emycol_d2(pActwk, iD3);
     if (iD1 >= 16) {
@@ -188,13 +182,13 @@ void ten_a_gake(sprite_status *pActwk) {
 void ten_a_hover(sprite_status *pActwk) {
     Uint16 wD0;
 
-    ++((Sint16 *)pActwk)[29];
-    pActwk->yposi.l += *(Sint32 *)&pActwk->actfree[4];
-    wD0 = ((Uint16 *)pActwk)[29];
+    ++pActwk->state.ladybug.cycle;
+    pActwk->yposi.l += pActwk->state.ladybug.velocity_y;
+    wD0 = pActwk->state.ladybug.cycle;
     wD0 &= 15;
     if (wD0 != 0)
         return;
-    *(Sint32 *)&pActwk->actfree[4] = -(*(Sint32 *)&pActwk->actfree[4]);
+    pActwk->state.ladybug.velocity_y = -(pActwk->state.ladybug.velocity_y);
 }
 
 void ten_a_range(sprite_status *pActwk) {
@@ -245,7 +239,7 @@ void ten_b_fall(sprite_status *pActwk) {
     iD1 = emycol_d(pActwk);
     if (iD1 < 0) {
         pActwk->yposi.w.h += iD1;
-        ((Sint16 *)pActwk)[23] = 120;
+        pActwk->state.ladybug.timer = 120;
         pActwk->r_no0 += 2;
     }
 }
@@ -255,9 +249,9 @@ void ten_b_wait(sprite_status *pActwk) {
         ten_b_die(pActwk);
         return;
     }
-    --((Sint16 *)pActwk)[23];
-    if (((Sint16 *)pActwk)[23] == 0) {
-        ((Sint16 *)pActwk)[23] = 120;
+    --pActwk->state.ladybug.timer;
+    if (pActwk->state.ladybug.timer == 0) {
+        pActwk->state.ladybug.timer = 120;
         pActwk->r_no0 += 2;
     }
 }
@@ -267,8 +261,8 @@ void ten_b_blink(sprite_status *pActwk) {
         ten_b_die(pActwk);
         return;
     }
-    --((Sint16 *)pActwk)[23];
-    if (((Sint16 *)pActwk)[23] == 0) {
+    --pActwk->state.ladybug.timer;
+    if (pActwk->state.ladybug.timer == 0) {
         pActwk->r_no0 += 2;
     }
     patchg(pActwk, pchg1);
