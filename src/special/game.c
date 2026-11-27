@@ -697,7 +697,7 @@ Sint32 disp_main(void) {
 
 void gsc_up20(void) {
 
-    if (++scoreup_setm % 6 == 0)
+    if (++scoreup_setm % 2 == 0)
         key_set(189);
     gsc_up(20);
 }
