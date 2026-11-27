@@ -27,11 +27,39 @@ screen. The traces included actor fields, child creation and removal, sprite
 and tile commands, sound events, score, and checkpoint coordinates. The same
 scenarios passed a native Linux build with alignment sanitization enabled.
 
+The remaining time periods in Palmtree Panic Act 1 (R11B–D) and all four in
+Act 2 (R12A–D) use the same converted actors plus the Act 2 swing. Each swing
+link keeps its pivot, angle, and angular speed in typed state. The two Act 2
+future stages also keep their 32-bit background scroll phases in an aligned
+array.
+
+Across these seven variants, 2,819 scenarios matched the original Win32
+reference over 639,305 frames on converted Win32, Windows x64, emulated
+big-endian s390x, and native Linux with alignment sanitization. These runs
+covered all 1,961 period-specific placements, every active dispatch handler,
+and a scripted finish in each variant. Swing traces covered all eight motion
+profiles, full and partially full actor pools, and landing, riding, and
+dismounting with either player slot. The comparisons included all 224 visible
+scanlines of horizontal scrolling.
+
+Act 3's good and bad futures (R13C and R13D) use native pointers between the
+pilot and fourteen boss parts. The limbs have typed joint offsets and debris
+velocities. At breakup, a hip inherits the original contribution of its walking
+angle step to its horizontal velocity. If fewer than fourteen slots are free,
+the pilot retries assembly on the next frame.
+
+For the Act 3 comparison, the Win32 reference compiled the boss source from
+`master` against the pre-port stage. Converted Win32, Windows x64, emulated
+big-endian s390x, and alignment-sanitized Linux matched over 278 scenarios and
+110,918 frames. These included all 61 placements in each future and scripted
+fights covering shield contact, three hits, breakup, escape, the end-of-stage
+generator, and the results screen. Separate runs exercised every shortage from
+zero to thirteen free slots and verified recovery once fourteen became available.
+
 On 64-bit, `sprite_pattern **patbase` becomes 8 bytes and requires 8-byte
 alignment. That changes the offsets of the fields that follow it and grows the
 struct. Code like this then stops referring to the intended bytes:
 
-- `src/branko1.c`: `((Sint16 *)pActwk)[29]`
 - `src/r4/amenbo.c`: `((Sint32 *)pActwk)[12]`
 - `src/r4/tobiras4.c`: `((Sint16 *)pActwk)[23]`
 

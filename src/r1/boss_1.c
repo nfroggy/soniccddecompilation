@@ -74,10 +74,10 @@ void egg1(sprite_status *pActwk) {
 }
 
 void egg1_anime(sprite_status *pActwk) {
-    if (!pActwk->actfree[0])
+    if (!pActwk->state.egg1.pilot.animation_timer)
         return;
-    --pActwk->actfree[0];
-    if (pActwk->actfree[0])
+    --pActwk->state.egg1.pilot.animation_timer;
+    if (pActwk->state.egg1.pilot.animation_timer)
         return;
     pActwk->patno = 0;
     pActwk->patcnt = 0;
@@ -92,9 +92,9 @@ void egg1_jisin(sprite_status *pActwk) {
 
     if (bossflag) {
         temp0 = 256;
-        if (pActwk->actfree[11]) {
-            --pActwk->actfree[11];
-            if (pActwk->actfree[11] & 1)
+        if (pActwk->state.egg1.pilot.shake_timer) {
+            --pActwk->state.egg1.pilot.shake_timer;
+            if (pActwk->state.egg1.pilot.shake_timer & 1)
                 temp1 *= -1;
 
             temp0 += temp1;
@@ -104,7 +104,7 @@ void egg1_jisin(sprite_status *pActwk) {
     scralim_n_down = temp0;
 }
 
-void sonic_hajiku(Sint16 subact) {
+void sonic_hajiku(sprite_status *subact) {
     Sint16 temp1 = 1024, temp2 = -1024;
 
     actwk[0].mspeed.w = 1024;
@@ -112,114 +112,92 @@ void sonic_hajiku(Sint16 subact) {
         actwk[0].direc.b.h ^= -128;
         temp2 = 0;
     }
-    if (actwk[0].xposi.w.h < actwk[subact].xposi.w.h)
+    if (actwk[0].xposi.w.h < subact->xposi.w.h)
         temp1 *= -1;
     actwk[0].xspeed.w = temp1;
     actwk[0].yspeed.w = temp2;
 }
 
-void egg1_coliude(Sint16 subact, sprite_status *pActwk) {
+void egg1_coliude(sprite_status *subact, sprite_status *pActwk) {
 
-    actwk[subact].actfree[2] |= 16;
+    subact->state.egg1.flags |= 16;
     sonic_hajiku(subact);
     egg1coli_set(pActwk);
     soundset(152);
     egg1_warai_chk(pActwk);
 }
 
-void egg1_hit_chk(sprite_status *pActwk) {
-    Sint16 subact;
-
-    if (!pActwk->actfree[10]) {
-        if (!(pActwk->actfree[2] & 8))
-            return;
-
-        if (!pActwk->colino) {
-            egg1_coli((Uint16)(Uint8)(pActwk - actwk), pActwk);
-            return;
-        }
-
-        subact = ((Sint16 *)pActwk)[26];
-        subact = ((Sint16 *)&actwk[subact])[26];
-        subact = ((Sint16 *)&actwk[subact])[26];
-        if (!actwk[subact].colino) {
-            egg1_coli(subact, pActwk);
-            return;
-        }
-        subact = ((Sint16 *)&actwk[subact])[26];
-        if (!actwk[subact].colino) {
-            egg1_coli(subact, pActwk);
-            return;
-        }
-        subact = ((Sint16 *)pActwk)[26];
-        subact = ((Sint16 *)&actwk[subact])[27];
-        subact = ((Sint16 *)&actwk[subact])[26];
-        if (!actwk[subact].colino) {
-            egg1_coli(subact, pActwk);
-            return;
-        }
-        subact = ((Sint16 *)&actwk[subact])[26];
-        if (!actwk[subact].colino) {
-            egg1_coli(subact, pActwk);
-            return;
-        }
-        if (pActwk->actfree[1] == 3) {
-
-            subact = ((Sint16 *)pActwk)[27];
-            subact = ((Sint16 *)&actwk[subact])[27];
-            subact = ((Sint16 *)&actwk[subact])[26];
-            subact = ((Sint16 *)&actwk[subact])[26];
-            if (!actwk[subact].colino) {
-                egg1_coliude(subact, pActwk);
-                return;
-            }
-
-            subact = ((Sint16 *)pActwk)[27];
-            subact = ((Sint16 *)&actwk[subact])[26];
-            subact = ((Sint16 *)&actwk[subact])[26];
-            subact = ((Sint16 *)&actwk[subact])[26];
-            if (!actwk[subact].colino) {
-                egg1_coliude(subact, pActwk);
-                return;
-            }
-        }
-        if (pActwk->actfree[1] != 2)
-            return;
-
-        subact = ((Sint16 *)pActwk)[27];
-        subact = ((Sint16 *)&actwk[subact])[26];
-        subact = ((Sint16 *)&actwk[subact])[26];
-        subact = ((Sint16 *)&actwk[subact])[26];
-        if (actwk[subact].colino)
-            return;
-
-        egg1_coliude(subact, pActwk);
+void egg1_hit_chk(sprite_status *pilot) {
+    egg1_state *boss = &pilot->state.egg1;
+    if (boss->pilot.hit_cooldown) {
+        if (--boss->pilot.hit_cooldown == 0)
+            egg1coli_set(pilot);
+        return;
+    }
+    if (!(boss->flags & 8))
+        return;
+    if (!pilot->colino) {
+        egg1_coli(pilot, pilot);
         return;
     }
 
-    --pActwk->actfree[10];
-    if (!pActwk->actfree[10])
-        egg1coli_set(pActwk);
+    egg1_state *body = &boss->child->state.egg1;
+    sprite_status *hips[] = {body->child, body->other_child};
+    for (int i = 0; i < 2; ++i) {
+        sprite_status *knee = hips[i]->state.egg1.child;
+        sprite_status *foot = knee->state.egg1.child;
+        if (!knee->colino || !foot->colino) {
+            egg1_coli(knee->colino ? foot : knee, pilot);
+            return;
+        }
+    }
+
+    egg1_state *shoulders = &boss->other_child->state.egg1;
+    if (boss->pilot.hit_points == 3) {
+        sprite_status *right_hand = shoulders->other_child->state.egg1.child->state.egg1.child;
+        if (!right_hand->colino) {
+            egg1_coliude(right_hand, pilot);
+            return;
+        }
+    }
+    if (boss->pilot.hit_points >= 2) {
+        sprite_status *left_hand = shoulders->child->state.egg1.child->state.egg1.child;
+        if (!left_hand->colino)
+            egg1_coliude(left_hand, pilot);
+    }
 }
 
 void egg1_warai_chk(sprite_status *pActwk) {
 
     if (!pActwk->mstno.b.h) {
-        if (*(Sint16 *)&actwk[1].patno != 0 || actwk[0].r_no0 == 6) {
+        if (actwk[1].patno != 0 || actwk[0].r_no0 == 6) {
 
             pActwk->patno = 0;
             pActwk->patcnt = 0;
             pActwk->pattim = 0;
             pActwk->pattimm = 0;
             pActwk->mstno.b.h = 1;
-            pActwk->actfree[0] = 60;
+            pActwk->state.egg1.pilot.animation_timer = 60;
         }
     }
 }
 
-void egg1_coli(Sint16 subact, sprite_status *pActwk) {
+static void detach_leg(sprite_status *hip) {
+    sprite_status *knee = hip->state.egg1.child;
+    sprite_status *foot = knee->state.egg1.child;
 
-    pActwk->actfree[10] = 20;
+    /* The hip's angle step originally occupied the top byte of its debris velocity. */
+    hip->state.egg1.limb.velocity_x = (Sint32)hip->state.egg1.limb.angle_step * 0x1000000;
+    hip->r_no0 = 24;
+    knee->r_no0 = 14;
+    knee->colino = knee->colicnt = 0;
+    foot->r_no0 = 12;
+    foot->colino = foot->colicnt = 0;
+}
+
+void egg1_coli(sprite_status *subact, sprite_status *pActwk) {
+
+    pActwk->state.egg1.pilot.hit_cooldown = 20;
 
     sonic_hajiku(subact);
 
@@ -228,109 +206,83 @@ void egg1_coli(Sint16 subact, sprite_status *pActwk) {
     pActwk->pattim = 0;
     pActwk->pattimm = 0;
     pActwk->mstno.b.h = 2;
-    pActwk->actfree[0] = 120;
-    --pActwk->actfree[1];
-    if (!pActwk->actfree[1]) {
+    pActwk->state.egg1.pilot.animation_timer = 120;
+    --pActwk->state.egg1.pilot.hit_points;
+    if (!pActwk->state.egg1.pilot.hit_points) {
 
         pActwk->patno = 0;
         pActwk->patcnt = 0;
         pActwk->pattim = 0;
         pActwk->pattimm = 0;
         pActwk->mstno.b.h = 2;
-        pActwk->actfree[0] = 0;
+        pActwk->state.egg1.pilot.animation_timer = 0;
 
-        pActwk->actfree[2] &= 247;
+        pActwk->state.egg1.flags &= 247;
         pActwk->r_no1 = 0;
 
         pActwk->r_no0 = 6;
+        pActwk->state.egg1.pilot.timer = 0;
         pActwk->colino = 0;
         pActwk->colicnt = 0;
-        actwk[((Sint16 *)pActwk)[27]].r_no0 = 4;
+        pActwk->state.egg1.other_child->r_no0 = 4;
 
-        subact = ((Sint16 *)pActwk)[26];
-        actwk[subact].r_no0 = 14;
-        subact = ((Sint16 *)&actwk[subact])[26];
-
-        actwk[subact].r_no0 = 24;
-        subact = ((Sint16 *)&actwk[subact])[26];
-        actwk[subact].r_no0 = 14;
-        actwk[subact].colino = 0;
-        actwk[subact].colicnt = 0;
-        subact = ((Sint16 *)&actwk[subact])[26];
-        actwk[subact].r_no0 = 12;
-        actwk[subact].colino = 0;
-        actwk[subact].colicnt = 0;
-        subact = ((Sint16 *)&actwk[((Sint16 *)pActwk)[26]])[27];
-
-        actwk[subact].r_no0 = 24;
-        subact = ((Sint16 *)&actwk[subact])[26];
-        actwk[subact].r_no0 = 14;
-        actwk[subact].colino = 0;
-        actwk[subact].colicnt = 0;
-        subact = ((Sint16 *)&actwk[subact])[26];
-        actwk[subact].r_no0 = 12;
-        actwk[subact].colino = 0;
-        actwk[subact].colicnt = 0;
+        sprite_status *body = pActwk->state.egg1.child;
+        body->r_no0 = 14;
+        detach_leg(body->state.egg1.child);
+        detach_leg(body->state.egg1.other_child);
     } else {
-        if (pActwk->actfree[1] != 2) {
+        if (pActwk->state.egg1.pilot.hit_points != 2) {
 
-            subact = ((Sint16 *)pActwk)[27];
-            actwk[subact].actfree[2] |= 64;
+            subact = pActwk->state.egg1.other_child;
+            subact->state.egg1.flags |= 64;
             egg1coli_set_body(pActwk);
         } else {
 
-            subact = ((Sint16 *)pActwk)[27];
-            actwk[subact].actfree[2] |= 32;
+            subact = pActwk->state.egg1.other_child;
+            subact->state.egg1.flags |= 32;
             egg1coli_set_arm_l(pActwk);
         }
     }
 }
 
-void egg1coli_set_body(sprite_status *pActwk) {
-    Sint16 subact;
+void egg1coli_set_body(sprite_status *pilot) {
+    egg1_state *body = &pilot->state.egg1.child->state.egg1;
+    sprite_status *hips[] = {body->child, body->other_child};
 
-    pActwk->colino = 252;
-    pActwk->colicnt = 2;
-
-    subact =
-        ((Sint16 *)&actwk[((Sint16 *)&actwk[((Sint16 *)pActwk)[26]])[26]])[26];
-    actwk[subact].colino = 189;
-    actwk[subact].colicnt = 2;
-    subact = ((Sint16 *)&actwk[subact])[26];
-    actwk[subact].colino = 190;
-    actwk[subact].colicnt = 2;
-
-    subact =
-        ((Sint16 *)&actwk[((Sint16 *)&actwk[((Sint16 *)pActwk)[26]])[27]])[26];
-    actwk[subact].colino = 189;
-    actwk[subact].colicnt = 2;
-    subact = ((Sint16 *)&actwk[subact])[26];
-    actwk[subact].colino = 190;
-    actwk[subact].colicnt = 2;
+    pilot->colino = 252;
+    pilot->colicnt = 2;
+    for (int i = 0; i < 2; ++i) {
+        sprite_status *knee = hips[i]->state.egg1.child;
+        sprite_status *foot = knee->state.egg1.child;
+        knee->colino = 189;
+        knee->colicnt = 2;
+        foot->colino = 190;
+        foot->colicnt = 2;
+    }
 }
 
-void egg1coli_set_arm(Sint16 subact) {
-    subact = ((Sint16 *)&actwk[((Sint16 *)&actwk[subact])[26]])[26];
-    actwk[subact].colino = 255;
-    actwk[subact].colicnt = 2;
+void egg1coli_set_arm(sprite_status *subact) {
+    subact = subact->state.egg1.child->state.egg1.child;
+    subact->colino = 255;
+    subact->colicnt = 2;
 }
 
 void egg1coli_set_arm_l(sprite_status *pActwk) {
-    egg1coli_set_arm(((Sint16 *)&actwk[((Sint16 *)pActwk)[27]])[26]);
+    egg1coli_set_arm(pActwk->state.egg1.other_child->state.egg1.child);
     egg1coli_set_body(pActwk);
 }
 
 void egg1coli_set_arm_r(sprite_status *pActwk) {
-    egg1coli_set_arm(((Sint16 *)&actwk[((Sint16 *)pActwk)[27]])[27]);
+    egg1coli_set_arm(pActwk->state.egg1.other_child->state.egg1.other_child);
     egg1coli_set_arm_l(pActwk);
 }
 
 void egg1coli_set(sprite_status *pActwk) {
-    if (pActwk->actfree[1] == 3)
+    if (pActwk->state.egg1.pilot.hit_points == 3)
         egg1coli_set_arm_r(pActwk);
-    if (pActwk->actfree[1] == 2)
+    if (pActwk->state.egg1.pilot.hit_points == 2)
         egg1coli_set_arm_l(pActwk);
-    if (pActwk->actfree[1] == 1)
+    if (pActwk->state.egg1.pilot.hit_points == 1)
         egg1coli_set_body(pActwk);
 }
 
@@ -359,162 +311,70 @@ Sint32 egg1_ini(sprite_status *pActwk) {
     return 1;
 }
 
-Sint32 make_act(sprite_status *pActwk, sprite_status **subActwk) {
-    Sint32 ret;
-    sprite_status *ppActwk;
-
-    if (actwkchk(&ppActwk) == 0) {
-        *subActwk = ppActwk;
-        ppActwk->xposi.w.h = pActwk->xposi.w.h;
-        ppActwk->yposi.w.h = pActwk->yposi.w.h;
-        ret = 0;
-    } else
-        ret = 1;
-    return ret;
+/* Each foot and hand also links back to the torso for grounded movement. */
+static void link_limb(sprite_status *anchor, sprite_status *joint,
+                      sprite_status *segment, sprite_status *tip,
+                      sprite_status *body) {
+    joint->state.egg1.parent = anchor;
+    joint->state.egg1.child = segment;
+    segment->state.egg1.parent = joint;
+    segment->state.egg1.child = tip;
+    tip->state.egg1.parent = segment;
+    tip->state.egg1.child = body;
 }
 
-void egg1_make_act(sprite_status *pActwk) {
-    sprite_status *subActwk, *disActwk, *bodyActwk;
-    Sint16 subact;
+static int egg1_make_act(sprite_status *pilot) {
+    enum {
+        BODY, HIP_L, KNEE_L, FOOT_L, HIP_R, KNEE_R, FOOT_R, SHOULDERS,
+        ARM_L, FOREARM_L, HAND_L, ARM_R, FOREARM_R, HAND_R, PART_COUNT
+    };
+    static const struct { Uint8 actor, priority, flags; } layout[PART_COUNT] = {
+        {43, 6, 0},
+        {44, 6, 0}, {45, 3, 0}, {46, 2, 0},
+        {44, 7, 4}, {45, 6, 4}, {46, 5, 4},
+        {47, 3, 0},
+        {48, 5, 0}, {49, 4, 0}, {50, 3, 0},
+        {48, 7, 4}, {49, 7, 4}, {50, 6, 4}
+    };
+    sprite_status *parts[PART_COUNT];
 
-    if (make_act(pActwk, &subActwk) != 0)
-        return;
-    ((Sint16 *)pActwk)[26] = (Uint16)(Uint8)(subActwk - actwk);
-    ((Sint16 *)subActwk)[25] = (Uint16)(Uint8)(pActwk - actwk);
-    subActwk->sprpri = 6;
-    subActwk->actno = 43;
-    disActwk = subActwk;
-    bodyActwk = subActwk;
+    /* Reserve the entire assembly before any part can enter its update routine. */
+    for (int i = 0; i < PART_COUNT; ++i) {
+        if (actwkchk(&parts[i]) != 0) {
+            while (i > 0)
+                parts[--i]->actno = 0;
+            return 0;
+        }
+        parts[i]->actno = layout[i].actor;
+    }
+    for (int i = 0; i < PART_COUNT; ++i) {
+        parts[i]->xposi.w.h = pilot->xposi.w.h;
+        parts[i]->yposi.w.h = pilot->yposi.w.h;
+        parts[i]->sprpri = layout[i].priority;
+        parts[i]->state.egg1.flags = layout[i].flags;
+    }
 
-    if (make_act(pActwk, &subActwk) != 0)
-        return;
-    ((Sint16 *)disActwk)[26] = (Uint16)(Uint8)(subActwk - actwk);
-    ((Sint16 *)subActwk)[25] = (Uint16)(Uint8)(disActwk - actwk);
-    subActwk->sprpri = 6;
-    subActwk->actno = 44;
-    disActwk = subActwk;
+    sprite_status *body = parts[BODY];
+    sprite_status *shoulders = parts[SHOULDERS];
+    pilot->state.egg1.child = body;
+    pilot->state.egg1.other_child = shoulders;
+    body->state.egg1.parent = pilot;
+    body->state.egg1.child = parts[HIP_L];
+    body->state.egg1.other_child = parts[HIP_R];
+    shoulders->state.egg1.parent = body;
+    shoulders->state.egg1.child = parts[ARM_L];
+    shoulders->state.egg1.other_child = parts[ARM_R];
+    link_limb(body, parts[HIP_L], parts[KNEE_L], parts[FOOT_L], body);
+    link_limb(body, parts[HIP_R], parts[KNEE_R], parts[FOOT_R], body);
+    link_limb(shoulders, parts[ARM_L], parts[FOREARM_L], parts[HAND_L], body);
+    link_limb(shoulders, parts[ARM_R], parts[FOREARM_R], parts[HAND_R], body);
+    parts[ARM_L]->state.egg1.limb.angle = 128;
+    parts[FOREARM_L]->patbase = egg1arm3_pat1;
+    parts[FOREARM_R]->patbase = egg1arm3_pat2;
 
-    if (make_act(pActwk, &subActwk) != 0)
-        return;
-    ((Sint16 *)disActwk)[26] = (Uint16)(Uint8)(subActwk - actwk);
-    ((Sint16 *)subActwk)[25] = (Uint16)(Uint8)(disActwk - actwk);
-    subActwk->sprpri = 3;
-    subActwk->actno = 45;
-    disActwk = subActwk;
-
-    if (make_act(pActwk, &subActwk) != 0)
-        return;
-    ((Sint16 *)disActwk)[26] = (Uint16)(Uint8)(subActwk - actwk);
-    ((Sint16 *)subActwk)[25] = (Uint16)(Uint8)(disActwk - actwk);
-    subActwk->sprpri = 2;
-    subActwk->actno = 46;
-
-    disActwk = bodyActwk;
-    ((Sint16 *)subActwk)[26] = (Uint16)(Uint8)(bodyActwk - actwk);
-
-    if (make_act(pActwk, &subActwk) != 0)
-        return;
-    ((Sint16 *)disActwk)[27] = (Uint16)(Uint8)(subActwk - actwk);
-    ((Sint16 *)subActwk)[25] = (Uint16)(Uint8)(disActwk - actwk);
-    subActwk->sprpri = 7;
-    subActwk->actno = 44;
-    subActwk->actfree[2] |= 4;
-    disActwk = subActwk;
-
-    if (make_act(pActwk, &subActwk) != 0)
-        return;
-    ((Sint16 *)disActwk)[26] = (Uint16)(Uint8)(subActwk - actwk);
-    ((Sint16 *)subActwk)[25] = (Uint16)(Uint8)(disActwk - actwk);
-    subActwk->sprpri = 6;
-    subActwk->actno = 45;
-    subActwk->actfree[2] |= 4;
-    disActwk = subActwk;
-
-    if (make_act(pActwk, &subActwk) != 0)
-        return;
-    ((Sint16 *)disActwk)[26] = (Uint16)(Uint8)(subActwk - actwk);
-    ((Sint16 *)subActwk)[25] = (Uint16)(Uint8)(disActwk - actwk);
-    subActwk->sprpri = 5;
-    subActwk->actno = 46;
-    subActwk->actfree[2] |= 4;
-
-    disActwk = bodyActwk;
-    ((Sint16 *)subActwk)[26] = (Uint16)(Uint8)(bodyActwk - actwk);
-
-    if (make_act(pActwk, &subActwk) != 0)
-        return;
-    ((Sint16 *)subActwk)[25] = (Uint16)(Uint8)(bodyActwk - actwk);
-    ((Sint16 *)&actwk[((Sint16 *)disActwk)[25]])[27] =
-        (Uint16)(Uint8)(subActwk - actwk);
-
-    subActwk->sprpri = 3;
-    subActwk->actno = 47;
-    disActwk = subActwk;
-
-    if (make_act(pActwk, &subActwk) != 0)
-        return;
-    ((Sint16 *)disActwk)[26] = (Uint16)(Uint8)(subActwk - actwk);
-    subActwk->actfree[0] = 128;
-    ((Sint16 *)subActwk)[25] = (Uint16)(Uint8)(disActwk - actwk);
-    ((Sint16 *)disActwk)[26] = (Uint16)(Uint8)(subActwk - actwk);
-    subActwk->sprpri = 5;
-    subActwk->actno = 48;
-    disActwk = subActwk;
-
-    if (make_act(pActwk, &subActwk) != 0)
-        return;
-    ((Sint16 *)subActwk)[25] = (Uint16)(Uint8)(disActwk - actwk);
-    ((Sint16 *)disActwk)[26] = (Uint16)(Uint8)(subActwk - actwk);
-    subActwk->sprpri = 4;
-    subActwk->patbase = egg1arm3_pat1;
-    subActwk->actno = 49;
-    disActwk = subActwk;
-
-    if (make_act(pActwk, &subActwk) != 0)
-        return;
-    ((Sint16 *)subActwk)[25] = (Uint16)(Uint8)(disActwk - actwk);
-    ((Sint16 *)disActwk)[26] = (Uint16)(Uint8)(subActwk - actwk);
-    subActwk->sprpri = 3;
-    subActwk->actno = 50;
-    disActwk = subActwk;
-    ((Sint16 *)subActwk)[26] = (Uint16)(Uint8)(bodyActwk - actwk);
-
-    subact = ((Sint16 *)disActwk)[25];
-    subact = ((Sint16 *)&actwk[subact])[25];
-    subact = ((Sint16 *)&actwk[subact])[25];
-
-    if (make_act(pActwk, &subActwk) != 0)
-        return;
-    ((Sint16 *)&actwk[subact])[27] = (Uint16)(Uint8)(subActwk - actwk);
-    ((Sint16 *)subActwk)[25] = subact;
-    subActwk->sprpri = 7;
-    subActwk->actno = 48;
-    subActwk->actfree[2] |= 4;
-    disActwk = subActwk;
-
-    if (make_act(pActwk, &subActwk) != 0)
-        return;
-    ((Sint16 *)subActwk)[25] = (Uint16)(Uint8)(disActwk - actwk);
-    ((Sint16 *)disActwk)[26] = (Uint16)(Uint8)(subActwk - actwk);
-    subActwk->sprpri = 7;
-    subActwk->patbase = egg1arm3_pat2;
-    subActwk->actno = 49;
-    subActwk->actfree[2] |= 4;
-    disActwk = subActwk;
-
-    if (make_act(pActwk, &subActwk) != 0)
-        return;
-    ((Sint16 *)subActwk)[25] = (Uint16)(Uint8)(disActwk - actwk);
-    ((Sint16 *)disActwk)[26] = (Uint16)(Uint8)(subActwk - actwk);
-    subActwk->sprpri = 6;
-    subActwk->actno = 50;
-    subActwk->actfree[2] |= 4;
-    disActwk = subActwk;
-
-    ((Sint16 *)subActwk)[26] = (Uint16)(Uint8)(bodyActwk - actwk);
-
-    pActwk->actfree[1] = 3;
-    egg1coli_set(pActwk);
+    pilot->state.egg1.pilot.hit_points = 3;
+    egg1coli_set(pilot);
+    return 1;
 }
 
 Sint32 egg1_01(sprite_status *pActwk) {
@@ -553,26 +413,29 @@ Sint32 egg1_06(sprite_status *pActwk) {
 }
 
 Sint32 egg1_wait(sprite_status *pActwk) {
-    ++pActwk->actfree[1];
-    if (pActwk->actfree[1] == 60) {
-        pActwk->actfree[1] = 0;
-        pActwk->r_no0 = 4;
+    ++pActwk->state.egg1.pilot.timer;
+    if (pActwk->state.egg1.pilot.timer == 60) {
         pActwk->xposi.w.h = 3026;
         pActwk->yposi.w.h = 120;
-        egg1_make_act(pActwk);
+        if (egg1_make_act(pActwk)) {
+            pActwk->state.egg1.pilot.timer = 0;
+            pActwk->r_no0 = 4;
+        } else {
+            --pActwk->state.egg1.pilot.timer;
+        }
     }
     return 1;
 }
 
 Sint32 egg1_02(sprite_status *pActwk) {
-    Sint16 subact;
+    sprite_status *subact;
     Sint16 egg1acttbl[20] = {2,  0,  4, 0,  6,  0,  8,  5,  10, 6,
                              12, 10, 8, 10, 16, 50, 10, 10, -1, -1};
 
-    subact = ((Sint16 *)pActwk)[26];
-    if (!(actwk[subact].actfree[2] & 1))
+    subact = pActwk->state.egg1.child;
+    if (!(subact->state.egg1.flags & 1))
         return 1;
-    actwk[subact].actfree[2] &= 254;
+    subact->state.egg1.flags &= 254;
     if (pActwk->r_no1 == 2) {
 
         pActwk->mstno.w = 0;
@@ -581,43 +444,43 @@ Sint32 egg1_02(sprite_status *pActwk) {
         pActwk->pattim = 0;
         pActwk->pattimm = 0;
 
-        pActwk->actfree[1] = 3;
-        pActwk->actfree[2] |= 8;
+        pActwk->state.egg1.pilot.hit_points = 3;
+        pActwk->state.egg1.flags |= 8;
         egg1coli_set(pActwk);
-        subact = ((Sint16 *)pActwk)[26];
+        subact = pActwk->state.egg1.child;
     }
 
     pActwk->r_no1 += 2;
-    actwk[subact].actfree[2] &= 253;
+    subact->state.egg1.flags &= 253;
     while (egg1acttbl[pActwk->r_no1] < 0)
         pActwk->r_no1 = 6;
-    actwk[subact].r_no0 = egg1acttbl[pActwk->r_no1];
-    actwk[subact].actfree[3] = egg1acttbl[pActwk->r_no1 + 1];
+    subact->r_no0 = egg1acttbl[pActwk->r_no1];
+    subact->state.egg1.limb.remaining_steps = egg1acttbl[pActwk->r_no1 + 1];
     return 1;
 }
 
 Sint32 egg1_03(sprite_status *pActwk) {
-    Sint16 subact;
+    sprite_status *subact;
 
-    ++pActwk->actfree[1];
+    ++pActwk->state.egg1.pilot.timer;
 
     bom_set(pActwk);
 
-    if (pActwk->actfree[1] == 94) {
+    if (pActwk->state.egg1.pilot.timer == 94) {
 
-        ((Sint16 *)pActwk)[33] = pActwk->xposi.w.h;
-        pActwk->yspeed.w = pActwk->yposi.w.h;
+        pActwk->state.egg1.pilot.explosion_x = pActwk->xposi.w.h;
+        pActwk->state.egg1.pilot.explosion_y = pActwk->yposi.w.h;
 
         pActwk->mstno.b.h = 3;
         pActwk->patno = 0;
         pActwk->patcnt = 0;
         pActwk->pattim = 0;
         pActwk->pattimm = 0;
-        subact = ((Sint16 *)pActwk)[26];
-        actwk[subact].actfree[2] |= 1;
+        subact = pActwk->state.egg1.child;
+        subact->state.egg1.flags |= 1;
     }
-    if (pActwk->actfree[1] >= 120) {
-        pActwk->actfree[1] = 0;
+    if (pActwk->state.egg1.pilot.timer >= 120) {
+        pActwk->state.egg1.pilot.timer = 0;
         pActwk->r_no0 = 8;
         pActwk->sprhsize = 32;
         pActwk->sprvsize = 32;
@@ -628,25 +491,25 @@ Sint32 egg1_03(sprite_status *pActwk) {
 
 Sint32 egg1_04(sprite_status *pActwk) {
     Sint32 ret = 1;
-    Uint16 sin, cos;
+    Sint16 sin, cos;
     int_union sinl, cosl;
     Sint16 xposi_bak, yposi_bak;
 
     if (pActwk->r_no1 != 0) {
-        pActwk->yposi.w.h -= ((Sint16 *)pActwk)[31];
+        pActwk->yposi.w.h -= pActwk->state.egg1.pilot.hover_offset;
 
-        pActwk->actfree[1] += 3;
-        sinset(pActwk->actfree[1], (Sint16 *)&sin, (Sint16 *)&cos);
+        pActwk->state.egg1.pilot.timer += 3;
+        sinset(pActwk->state.egg1.pilot.timer, &sin, &cos);
         sinl.l = sin;
         cosl.l = cos;
         sinl.w.l /= 32;
-        ((Sint16 *)pActwk)[31] = sinl.w.l;
+        pActwk->state.egg1.pilot.hover_offset = sinl.w.l;
         pActwk->yposi.w.h += sinl.w.l;
 
         pActwk->xposi.l += 163840;
         if (pActwk->xposi.w.h >= 3200) {
 
-            pActwk->actfree[1] = 0;
+            pActwk->state.egg1.pilot.timer = 0;
             if (generate_flag == 0)
                 sub_sync(17);
             else
@@ -660,12 +523,12 @@ Sint32 egg1_04(sprite_status *pActwk) {
         }
     } else {
 
-        ++pActwk->actfree[1];
+        ++pActwk->state.egg1.pilot.timer;
 
         xposi_bak = pActwk->xposi.w.h;
         yposi_bak = pActwk->yposi.w.h;
-        pActwk->xposi.w.h = ((Sint16 *)pActwk)[33];
-        pActwk->yposi.w.h = pActwk->yspeed.w;
+        pActwk->xposi.w.h = pActwk->state.egg1.pilot.explosion_x;
+        pActwk->yposi.w.h = pActwk->state.egg1.pilot.explosion_y;
         bom_set(pActwk);
         pActwk->xposi.w.h = xposi_bak;
         pActwk->yposi.w.h = yposi_bak;
@@ -679,8 +542,8 @@ Sint32 egg1_04(sprite_status *pActwk) {
             pActwk->pattim = 0;
             pActwk->pattimm = 0;
             pActwk->mstno.b.h = 4;
-            pActwk->actfree[1] = 64;
-            ((Sint16 *)pActwk)[31] = 8;
+            pActwk->state.egg1.pilot.timer = 64;
+            pActwk->state.egg1.pilot.hover_offset = 8;
         }
     }
     return ret;
@@ -716,42 +579,42 @@ void egg1body(sprite_status *pActwk) {
 }
 
 void spd_normal(sprite_status *pActwk) {
-    Sint16 subact1, subact2;
+    sprite_status *subact1, *subact2;
 
-    subact1 = ((Sint16 *)pActwk)[26];
-    actwk[subact1].actfree[21] = 2;
-    subact1 = ((Sint16 *)&actwk[subact1])[26];
-    ((Sint32 *)&actwk[subact1])[16] = 32768;
-    ((Sint32 *)&actwk[subact1])[4] = 16384;
-    subact1 = ((Sint16 *)&actwk[subact1])[26];
-    ((Sint32 *)&actwk[subact1])[16] = 16384;
-    ((Sint32 *)&actwk[subact1])[4] = 32768;
+    subact1 = pActwk->state.egg1.child;
+    subact1->state.egg1.limb.angle_step = 2;
+    subact1 = subact1->state.egg1.child;
+    subact1->state.egg1.limb.velocity_x = 32768;
+    subact1->state.egg1.limb.velocity_y = 16384;
+    subact1 = subact1->state.egg1.child;
+    subact1->state.egg1.limb.velocity_x = 16384;
+    subact1->state.egg1.limb.velocity_y = 32768;
 
-    subact1 = ((Sint16 *)pActwk)[27];
-    actwk[subact1].actfree[21] = 2;
-    subact1 = ((Sint16 *)&actwk[subact1])[26];
-    ((Sint32 *)&actwk[subact1])[16] = 32768;
-    ((Sint32 *)&actwk[subact1])[4] = 16384;
-    subact1 = ((Sint16 *)&actwk[subact1])[26];
-    ((Sint32 *)&actwk[subact1])[16] = 16384;
-    ((Sint32 *)&actwk[subact1])[4] = 32768;
+    subact1 = pActwk->state.egg1.other_child;
+    subact1->state.egg1.limb.angle_step = 2;
+    subact1 = subact1->state.egg1.child;
+    subact1->state.egg1.limb.velocity_x = 32768;
+    subact1->state.egg1.limb.velocity_y = 16384;
+    subact1 = subact1->state.egg1.child;
+    subact1->state.egg1.limb.velocity_x = 16384;
+    subact1->state.egg1.limb.velocity_y = 32768;
 
-    subact1 = ((Sint16 *)pActwk)[25];
-    subact2 = ((Sint16 *)&actwk[subact1])[27];
-    subact1 = ((Sint16 *)&actwk[subact2])[27];
+    subact1 = pActwk->state.egg1.parent;
+    subact2 = subact1->state.egg1.other_child;
+    subact1 = subact2->state.egg1.other_child;
     if (subact1) {
-        subact1 = ((Sint16 *)&actwk[subact1])[26];
-        actwk[subact1].actfree[2] &= 127;
-        subact1 = ((Sint16 *)&actwk[subact1])[26];
-        actwk[subact1].actfree[2] &= 127;
+        subact1 = subact1->state.egg1.child;
+        subact1->state.egg1.flags &= 127;
+        subact1 = subact1->state.egg1.child;
+        subact1->state.egg1.flags &= 127;
     }
 
-    subact1 = ((Sint16 *)&actwk[subact2])[26];
+    subact1 = subact2->state.egg1.child;
     if (subact1) {
-        subact1 = ((Sint16 *)&actwk[subact1])[26];
-        actwk[subact1].actfree[2] &= 127;
-        subact1 = ((Sint16 *)&actwk[subact1])[26];
-        actwk[subact1].actfree[2] &= 127;
+        subact1 = subact1->state.egg1.child;
+        subact1->state.egg1.flags &= 127;
+        subact1 = subact1->state.egg1.child;
+        subact1->state.egg1.flags &= 127;
     }
 }
 
@@ -768,209 +631,209 @@ Sint32 egg1body_ini(sprite_status *pActwk) {
 }
 
 Sint32 egg1body_08(sprite_status *pActwk) {
-    --pActwk->actfree[3];
-    if (!pActwk->actfree[3]) {
+    --pActwk->state.egg1.limb.remaining_steps;
+    if (!pActwk->state.egg1.limb.remaining_steps) {
         spd_normal(pActwk);
-        pActwk->actfree[2] |= 1;
-        pActwk->actfree[2] &= 253;
+        pActwk->state.egg1.flags |= 1;
+        pActwk->state.egg1.flags &= 253;
     }
     return 1;
 }
 
 void bup_set(sprite_status *legActwk) {
-    Sint16 subact;
+    sprite_status *subact;
 
-    legActwk->actfree[2] |= 32;
-    subact = ((Sint16 *)legActwk)[26];
-    actwk[subact].actfree[2] |= 32;
-    subact = ((Sint16 *)&actwk[subact])[26];
-    actwk[subact].actfree[2] |= 32;
+    legActwk->state.egg1.flags |= 32;
+    subact = legActwk->state.egg1.child;
+    subact->state.egg1.flags |= 32;
+    subact = subact->state.egg1.child;
+    subact->state.egg1.flags |= 32;
 }
 
 void bup_clr(sprite_status *legActwk) {
-    Sint16 subact;
+    sprite_status *subact;
 
-    legActwk->actfree[2] &= 223;
-    subact = ((Sint16 *)legActwk)[26];
-    actwk[subact].actfree[2] &= 223;
-    subact = ((Sint16 *)&actwk[subact])[26];
-    actwk[subact].actfree[2] &= 223;
+    legActwk->state.egg1.flags &= 223;
+    subact = legActwk->state.egg1.child;
+    subact->state.egg1.flags &= 223;
+    subact = subact->state.egg1.child;
+    subact->state.egg1.flags &= 223;
 }
 
 void grd_set(sprite_status *legActwk) {
-    Sint16 subact;
+    sprite_status *subact;
 
-    legActwk->actfree[2] |= 16;
-    subact = ((Sint16 *)legActwk)[26];
-    actwk[subact].actfree[2] |= 16;
-    subact = ((Sint16 *)&actwk[subact])[26];
-    actwk[subact].actfree[2] |= 16;
+    legActwk->state.egg1.flags |= 16;
+    subact = legActwk->state.egg1.child;
+    subact->state.egg1.flags |= 16;
+    subact = subact->state.egg1.child;
+    subact->state.egg1.flags |= 16;
 }
 
 void grd_clr(sprite_status *legActwk) {
-    Sint16 subact;
+    sprite_status *subact;
 
-    legActwk->actfree[2] &= 239;
-    subact = ((Sint16 *)legActwk)[26];
-    actwk[subact].actfree[2] &= 239;
-    subact = ((Sint16 *)&actwk[subact])[26];
-    actwk[subact].actfree[2] &= 239;
+    legActwk->state.egg1.flags &= 239;
+    subact = legActwk->state.egg1.child;
+    subact->state.egg1.flags &= 239;
+    subact = subact->state.egg1.child;
+    subact->state.egg1.flags &= 239;
 }
 
 Sint32 egg1body_01(sprite_status *pActwk) {
-    Sint16 subact;
+    sprite_status *subact;
 
-    subact = ((Sint16 *)pActwk)[27];
-    actwk[subact].r_no0 = 16;
-    subact = ((Sint16 *)&actwk[subact])[26];
-    actwk[subact].r_no0 = 4;
-    subact = ((Sint16 *)&actwk[subact])[26];
-    actwk[subact].r_no0 = 10;
+    subact = pActwk->state.egg1.other_child;
+    subact->r_no0 = 16;
+    subact = subact->state.egg1.child;
+    subact->r_no0 = 4;
+    subact = subact->state.egg1.child;
+    subact->r_no0 = 10;
 
-    subact = ((Sint16 *)pActwk)[26];
-    bup_set(&actwk[subact]);
-    if (!(actwk[subact].actfree[2] & 16)) {
+    subact = pActwk->state.egg1.child;
+    bup_set(subact);
+    if (!(subact->state.egg1.flags & 16)) {
         pActwk->yposi.l += 98304;
-        subact = ((Sint16 *)pActwk)[25];
-        actwk[subact].yposi.l += 98304;
+        subact = pActwk->state.egg1.parent;
+        subact->yposi.l += 98304;
     } else
-        pActwk->actfree[2] |= 1;
+        pActwk->state.egg1.flags |= 1;
     return 1;
 }
 
 Sint32 egg1body_02(sprite_status *pActwk) {
-    Sint16 subact;
+    sprite_status *subact;
 
-    subact = ((Sint16 *)pActwk)[27];
-    actwk[subact].actfree[2] &= 254;
-    subact = ((Sint16 *)pActwk)[26];
-    if (!(actwk[subact].actfree[2] & 1)) {
-        actwk[subact].actfree[2] &= 254;
+    subact = pActwk->state.egg1.other_child;
+    subact->state.egg1.flags &= 254;
+    subact = pActwk->state.egg1.child;
+    if (!(subact->state.egg1.flags & 1)) {
+        subact->state.egg1.flags &= 254;
         return 1;
     }
-    actwk[subact].actfree[2] &= 254;
-    if (actwk[subact].r_no0 == 12) {
+    subact->state.egg1.flags &= 254;
+    if (subact->r_no0 == 12) {
 
-        actwk[subact].r_no0 = 10;
+        subact->r_no0 = 10;
         return 1;
     }
-    if (actwk[subact].r_no0 == 10) {
+    if (subact->r_no0 == 10) {
 
-        actwk[subact].r_no0 = 14;
+        subact->r_no0 = 14;
         return 1;
     }
 
-    actwk[subact].r_no0 = 2;
-    bup_clr(&actwk[subact]);
-    grd_clr(&actwk[subact]);
+    subact->r_no0 = 2;
+    bup_clr(subact);
+    grd_clr(subact);
 
-    subact = ((Sint16 *)pActwk)[27];
-    actwk[subact].r_no0 = 8;
-    bup_set(&actwk[subact]);
-    grd_set(&actwk[subact]);
-    subact = ((Sint16 *)&actwk[subact])[26];
-    actwk[subact].r_no0 = 2;
-    subact = ((Sint16 *)&actwk[subact])[26];
-    actwk[subact].r_no0 = 4;
+    subact = pActwk->state.egg1.other_child;
+    subact->r_no0 = 8;
+    bup_set(subact);
+    grd_set(subact);
+    subact = subact->state.egg1.child;
+    subact->r_no0 = 2;
+    subact = subact->state.egg1.child;
+    subact->r_no0 = 4;
 
-    pActwk->actfree[2] |= 1;
+    pActwk->state.egg1.flags |= 1;
     return 1;
 }
 
 Sint32 egg1body_03(sprite_status *pActwk) {
-    Sint16 subact;
+    sprite_status *subact;
 
-    if (!(pActwk->actfree[2] & 2)) {
-        pActwk->actfree[2] |= 2;
+    if (!(pActwk->state.egg1.flags & 2)) {
+        pActwk->state.egg1.flags |= 2;
         armset_2(pActwk);
     }
-    subact = ((Sint16 *)pActwk)[26];
-    if (!(actwk[subact].actfree[2] & 1))
+    subact = pActwk->state.egg1.child;
+    if (!(subact->state.egg1.flags & 1))
         return 1;
-    subact = ((Sint16 *)pActwk)[27];
-    if (!(actwk[subact].actfree[2] & 1))
+    subact = pActwk->state.egg1.other_child;
+    if (!(subact->state.egg1.flags & 1))
         return 1;
 
-    pActwk->actfree[2] &= 253;
-    pActwk->actfree[2] |= 64;
-    pActwk->actfree[2] |= 1;
+    pActwk->state.egg1.flags &= 253;
+    pActwk->state.egg1.flags |= 64;
+    pActwk->state.egg1.flags |= 1;
     return 1;
 }
 
 Sint32 egg1body_04(sprite_status *pActwk) {
-    Sint16 subact1;
-    Sint16 subact2;
-    Sint16 subact3;
-    Sint16 subact4;
+    sprite_status *subact1;
+    sprite_status *subact2;
+    sprite_status *subact3;
+    sprite_status *subact4;
 
-    if (!(pActwk->actfree[2] & 64)) {
+    if (!(pActwk->state.egg1.flags & 64)) {
 
-        subact1 = ((Sint16 *)pActwk)[26];
-        subact2 = ((Sint16 *)pActwk)[27];
+        subact1 = pActwk->state.egg1.child;
+        subact2 = pActwk->state.egg1.other_child;
     } else {
 
-        subact1 = ((Sint16 *)pActwk)[27];
-        subact2 = ((Sint16 *)pActwk)[26];
+        subact1 = pActwk->state.egg1.other_child;
+        subact2 = pActwk->state.egg1.child;
     }
-    if (!(actwk[subact1].actfree[2] & 1))
+    if (!(subact1->state.egg1.flags & 1))
         return 1;
-    if (!(actwk[subact2].actfree[2] & 1))
+    if (!(subact2->state.egg1.flags & 1))
         return 1;
 
-    subact3 = ((Sint16 *)&actwk[subact1])[26];
-    subact3 = ((Sint16 *)&actwk[subact3])[26];
-    subact4 = ((Sint16 *)&actwk[subact2])[26];
-    actwk[subact1].actfree[2] &= 254;
-    actwk[subact3].actfree[2] &= 254;
-    actwk[subact2].actfree[2] &= 254;
-    actwk[subact4].actfree[2] &= 254;
+    subact3 = subact1->state.egg1.child;
+    subact3 = subact3->state.egg1.child;
+    subact4 = subact2->state.egg1.child;
+    subact1->state.egg1.flags &= 254;
+    subact3->state.egg1.flags &= 254;
+    subact2->state.egg1.flags &= 254;
+    subact4->state.egg1.flags &= 254;
 
     if (pActwk->xposi.w.h <= 2904) {
 
-        pActwk->actfree[3] = 1;
+        pActwk->state.egg1.limb.remaining_steps = 1;
     }
 
-    --pActwk->actfree[3];
-    if (!pActwk->actfree[3]) {
-        pActwk->actfree[2] |= 1;
-        pActwk->actfree[2] &= 253;
+    --pActwk->state.egg1.limb.remaining_steps;
+    if (!pActwk->state.egg1.limb.remaining_steps) {
+        pActwk->state.egg1.flags |= 1;
+        pActwk->state.egg1.flags &= 253;
         return 1;
     }
 
-    if (pActwk->actfree[2] & 64) {
-        pActwk->actfree[2] ^= 64;
+    if (pActwk->state.egg1.flags & 64) {
+        pActwk->state.egg1.flags ^= 64;
 
-        subact1 = ((Sint16 *)pActwk)[26];
-        actwk[subact1].r_no0 = 8;
-        bup_set(&actwk[subact1]);
-        grd_set(&actwk[subact1]);
-        subact1 = ((Sint16 *)&actwk[subact1])[26];
-        actwk[subact1].r_no0 = 6;
+        subact1 = pActwk->state.egg1.child;
+        subact1->r_no0 = 8;
+        bup_set(subact1);
+        grd_set(subact1);
+        subact1 = subact1->state.egg1.child;
+        subact1->r_no0 = 6;
 
-        subact1 = ((Sint16 *)pActwk)[27];
-        actwk[subact1].r_no0 = 2;
-        bup_clr(&actwk[subact1]);
-        grd_clr(&actwk[subact1]);
-        subact1 = ((Sint16 *)&actwk[subact1])[26];
-        actwk[subact1].r_no0 = 8;
+        subact1 = pActwk->state.egg1.other_child;
+        subact1->r_no0 = 2;
+        bup_clr(subact1);
+        grd_clr(subact1);
+        subact1 = subact1->state.egg1.child;
+        subact1->r_no0 = 8;
 
         armset_1(pActwk);
     } else {
-        pActwk->actfree[2] ^= 64;
+        pActwk->state.egg1.flags ^= 64;
 
-        subact1 = ((Sint16 *)pActwk)[26];
-        actwk[subact1].r_no0 = 2;
-        bup_clr(&actwk[subact1]);
-        grd_clr(&actwk[subact1]);
-        subact1 = ((Sint16 *)&actwk[subact1])[26];
-        actwk[subact1].r_no0 = 8;
+        subact1 = pActwk->state.egg1.child;
+        subact1->r_no0 = 2;
+        bup_clr(subact1);
+        grd_clr(subact1);
+        subact1 = subact1->state.egg1.child;
+        subact1->r_no0 = 8;
 
-        subact1 = ((Sint16 *)pActwk)[27];
-        actwk[subact1].r_no0 = 8;
-        bup_set(&actwk[subact1]);
-        grd_set(&actwk[subact1]);
-        subact1 = ((Sint16 *)&actwk[subact1])[26];
-        actwk[subact1].r_no0 = 6;
+        subact1 = pActwk->state.egg1.other_child;
+        subact1->r_no0 = 8;
+        bup_set(subact1);
+        grd_set(subact1);
+        subact1 = subact1->state.egg1.child;
+        subact1->r_no0 = 6;
 
         armset_2(pActwk);
     }
@@ -978,190 +841,190 @@ Sint32 egg1body_04(sprite_status *pActwk) {
 }
 
 void armset_1(sprite_status *pActwk) {
-    Sint16 subact1, subact2;
+    sprite_status *subact1, *subact2;
 
-    subact1 = ((Sint16 *)pActwk)[25];
-    subact2 = ((Sint16 *)&actwk[subact1])[27];
-    subact1 = ((Sint16 *)&actwk[subact2])[27];
+    subact1 = pActwk->state.egg1.parent;
+    subact2 = subact1->state.egg1.other_child;
+    subact1 = subact2->state.egg1.other_child;
     if (subact1) {
-        actwk[subact1].r_no0 = 2;
-        subact1 = ((Sint16 *)&actwk[subact1])[26];
-        actwk[subact1].r_no0 = 8;
-        actwk[subact1].patno = 0;
+        subact1->r_no0 = 2;
+        subact1 = subact1->state.egg1.child;
+        subact1->r_no0 = 8;
+        subact1->patno = 0;
     }
 
-    subact1 = ((Sint16 *)&actwk[subact2])[26];
+    subact1 = subact2->state.egg1.child;
     if (subact1) {
-        actwk[subact1].r_no0 = 6;
-        subact1 = ((Sint16 *)&actwk[subact1])[26];
-        actwk[subact1].r_no0 = 6;
-        actwk[subact1].patno = 0;
+        subact1->r_no0 = 6;
+        subact1 = subact1->state.egg1.child;
+        subact1->r_no0 = 6;
+        subact1->patno = 0;
     }
 }
 
 void armset_2(sprite_status *pActwk) {
-    Sint16 subact1, subact2;
+    sprite_status *subact1, *subact2;
 
-    subact1 = ((Sint16 *)pActwk)[25];
-    subact2 = ((Sint16 *)&actwk[subact1])[27];
-    subact1 = ((Sint16 *)&actwk[subact2])[27];
+    subact1 = pActwk->state.egg1.parent;
+    subact2 = subact1->state.egg1.other_child;
+    subact1 = subact2->state.egg1.other_child;
     if (subact1) {
-        actwk[subact1].r_no0 = 6;
-        subact1 = ((Sint16 *)&actwk[subact1])[26];
-        actwk[subact1].r_no0 = 6;
-        actwk[subact1].patno = 0;
+        subact1->r_no0 = 6;
+        subact1 = subact1->state.egg1.child;
+        subact1->r_no0 = 6;
+        subact1->patno = 0;
     }
 
-    subact1 = ((Sint16 *)&actwk[subact2])[26];
+    subact1 = subact2->state.egg1.child;
     if (subact1) {
-        actwk[subact1].r_no0 = 2;
-        subact1 = ((Sint16 *)&actwk[subact1])[26];
-        actwk[subact1].r_no0 = 8;
-        actwk[subact1].patno = 0;
+        subact1->r_no0 = 2;
+        subact1 = subact1->state.egg1.child;
+        subact1->r_no0 = 8;
+        subact1->patno = 0;
     }
 }
 
 void armset_3(sprite_status *pActwk) {
-    Sint16 subact1, subact2;
+    sprite_status *subact1, *subact2;
 
-    subact1 = ((Sint16 *)pActwk)[25];
-    subact2 = ((Sint16 *)&actwk[subact1])[27];
-    subact1 = ((Sint16 *)&actwk[subact2])[27];
+    subact1 = pActwk->state.egg1.parent;
+    subact2 = subact1->state.egg1.other_child;
+    subact1 = subact2->state.egg1.other_child;
     if (subact1) {
-        actwk[subact1].r_no0 = 2;
-        subact1 = ((Sint16 *)&actwk[subact1])[26];
-        actwk[subact1].r_no0 = 10;
-        actwk[subact1].patno = 1;
+        subact1->r_no0 = 2;
+        subact1 = subact1->state.egg1.child;
+        subact1->r_no0 = 10;
+        subact1->patno = 1;
     }
 
-    subact1 = ((Sint16 *)&actwk[subact2])[26];
+    subact1 = subact2->state.egg1.child;
     if (subact1) {
-        actwk[subact1].r_no0 = 2;
-        subact1 = ((Sint16 *)&actwk[subact1])[26];
-        actwk[subact1].r_no0 = 10;
-        actwk[subact1].patno = 1;
+        subact1->r_no0 = 2;
+        subact1 = subact1->state.egg1.child;
+        subact1->r_no0 = 10;
+        subact1->patno = 1;
     }
 }
 
 void spd_up(sprite_status *pActwk) {
-    Sint16 subact1, subact2;
+    sprite_status *subact1, *subact2;
 
-    subact1 = ((Sint16 *)pActwk)[26];
-    actwk[subact1].actfree[21] = 8;
-    subact1 = ((Sint16 *)&actwk[subact1])[26];
-    ((Sint32 *)&actwk[subact1])[16] = 65536;
-    ((Sint32 *)&actwk[subact1])[4] = 32768;
-    subact1 = ((Sint16 *)&actwk[subact1])[26];
-    ((Sint32 *)&actwk[subact1])[16] = 49152;
-    ((Sint32 *)&actwk[subact1])[4] = 98304;
+    subact1 = pActwk->state.egg1.child;
+    subact1->state.egg1.limb.angle_step = 8;
+    subact1 = subact1->state.egg1.child;
+    subact1->state.egg1.limb.velocity_x = 65536;
+    subact1->state.egg1.limb.velocity_y = 32768;
+    subact1 = subact1->state.egg1.child;
+    subact1->state.egg1.limb.velocity_x = 49152;
+    subact1->state.egg1.limb.velocity_y = 98304;
 
-    subact1 = ((Sint16 *)pActwk)[27];
-    actwk[subact1].actfree[21] = 8;
-    subact1 = ((Sint16 *)&actwk[subact1])[26];
-    ((Sint32 *)&actwk[subact1])[16] = 65536;
-    ((Sint32 *)&actwk[subact1])[4] = 32768;
-    subact1 = ((Sint16 *)&actwk[subact1])[26];
-    ((Sint32 *)&actwk[subact1])[16] = 49152;
-    ((Sint32 *)&actwk[subact1])[4] = 98304;
+    subact1 = pActwk->state.egg1.other_child;
+    subact1->state.egg1.limb.angle_step = 8;
+    subact1 = subact1->state.egg1.child;
+    subact1->state.egg1.limb.velocity_x = 65536;
+    subact1->state.egg1.limb.velocity_y = 32768;
+    subact1 = subact1->state.egg1.child;
+    subact1->state.egg1.limb.velocity_x = 49152;
+    subact1->state.egg1.limb.velocity_y = 98304;
 
-    subact1 = ((Sint16 *)pActwk)[25];
-    subact2 = ((Sint16 *)&actwk[subact1])[27];
-    subact1 = ((Sint16 *)&actwk[subact2])[27];
+    subact1 = pActwk->state.egg1.parent;
+    subact2 = subact1->state.egg1.other_child;
+    subact1 = subact2->state.egg1.other_child;
     if (subact1) {
-        subact1 = ((Sint16 *)&actwk[subact1])[26];
-        actwk[subact1].actfree[2] |= 128;
-        subact1 = ((Sint16 *)&actwk[subact1])[26];
-        actwk[subact1].actfree[2] |= 128;
+        subact1 = subact1->state.egg1.child;
+        subact1->state.egg1.flags |= 128;
+        subact1 = subact1->state.egg1.child;
+        subact1->state.egg1.flags |= 128;
     }
 
-    subact1 = ((Sint16 *)&actwk[subact2])[26];
+    subact1 = subact2->state.egg1.child;
     if (subact1) {
-        subact1 = ((Sint16 *)&actwk[subact1])[26];
-        actwk[subact1].actfree[2] |= 128;
-        subact1 = ((Sint16 *)&actwk[subact1])[26];
-        actwk[subact1].actfree[2] |= 128;
+        subact1 = subact1->state.egg1.child;
+        subact1->state.egg1.flags |= 128;
+        subact1 = subact1->state.egg1.child;
+        subact1->state.egg1.flags |= 128;
     }
 }
 
 Sint32 egg1body_05(sprite_status *pActwk) {
-    Sint16 subact1;
-    Sint16 subact2;
-    Sint16 subact3;
-    Sint16 subact4;
+    sprite_status *subact1;
+    sprite_status *subact2;
+    sprite_status *subact3;
+    sprite_status *subact4;
 
-    if (!(pActwk->actfree[2] & 64)) {
+    if (!(pActwk->state.egg1.flags & 64)) {
 
-        subact1 = ((Sint16 *)pActwk)[26];
-        subact2 = ((Sint16 *)pActwk)[27];
+        subact1 = pActwk->state.egg1.child;
+        subact2 = pActwk->state.egg1.other_child;
     } else {
 
-        subact1 = ((Sint16 *)pActwk)[27];
-        subact2 = ((Sint16 *)pActwk)[26];
+        subact1 = pActwk->state.egg1.other_child;
+        subact2 = pActwk->state.egg1.child;
     }
 
-    if (!(actwk[subact1].actfree[2] & 1))
+    if (!(subact1->state.egg1.flags & 1))
         return 1;
-    if (!(actwk[subact2].actfree[2] & 1))
+    if (!(subact2->state.egg1.flags & 1))
         return 1;
 
-    if (!(pActwk->actfree[2] & 2)) {
-        pActwk->actfree[2] |= 2;
+    if (!(pActwk->state.egg1.flags & 2)) {
+        pActwk->state.egg1.flags |= 2;
         spd_normal(pActwk);
     } else {
 
-        subact3 = ((Sint16 *)&actwk[subact1])[26];
-        subact3 = ((Sint16 *)&actwk[subact3])[26];
-        subact4 = ((Sint16 *)&actwk[subact2])[26];
-        actwk[subact1].actfree[2] &= 254;
-        actwk[subact3].actfree[2] &= 254;
-        actwk[subact2].actfree[2] &= 254;
-        actwk[subact4].actfree[2] &= 254;
+        subact3 = subact1->state.egg1.child;
+        subact3 = subact3->state.egg1.child;
+        subact4 = subact2->state.egg1.child;
+        subact1->state.egg1.flags &= 254;
+        subact3->state.egg1.flags &= 254;
+        subact2->state.egg1.flags &= 254;
+        subact4->state.egg1.flags &= 254;
 
         if (pActwk->xposi.w.h >= 2976)
-            pActwk->actfree[3] = 1;
+            pActwk->state.egg1.limb.remaining_steps = 1;
 
-        --pActwk->actfree[3];
-        if (!pActwk->actfree[3]) {
-            pActwk->actfree[2] &= 253;
-            pActwk->actfree[2] |= 1;
+        --pActwk->state.egg1.limb.remaining_steps;
+        if (!pActwk->state.egg1.limb.remaining_steps) {
+            pActwk->state.egg1.flags &= 253;
+            pActwk->state.egg1.flags |= 1;
             return 1;
         }
     }
 
-    if (pActwk->actfree[2] & 64) {
-        pActwk->actfree[2] ^= 64;
+    if (pActwk->state.egg1.flags & 64) {
+        pActwk->state.egg1.flags ^= 64;
 
-        subact1 = ((Sint16 *)pActwk)[26];
-        actwk[subact1].r_no0 = 22;
-        bup_set(&actwk[subact1]);
-        grd_set(&actwk[subact1]);
-        subact1 = ((Sint16 *)&actwk[subact1])[26];
-        actwk[subact1].r_no0 = 8;
+        subact1 = pActwk->state.egg1.child;
+        subact1->r_no0 = 22;
+        bup_set(subact1);
+        grd_set(subact1);
+        subact1 = subact1->state.egg1.child;
+        subact1->r_no0 = 8;
 
-        subact1 = ((Sint16 *)pActwk)[27];
-        actwk[subact1].r_no0 = 18;
-        bup_clr(&actwk[subact1]);
-        grd_clr(&actwk[subact1]);
-        subact1 = ((Sint16 *)&actwk[subact1])[26];
-        actwk[subact1].r_no0 = 6;
+        subact1 = pActwk->state.egg1.other_child;
+        subact1->r_no0 = 18;
+        bup_clr(subact1);
+        grd_clr(subact1);
+        subact1 = subact1->state.egg1.child;
+        subact1->r_no0 = 6;
 
         armset_2(pActwk);
     } else {
-        pActwk->actfree[2] ^= 64;
+        pActwk->state.egg1.flags ^= 64;
 
-        subact1 = ((Sint16 *)pActwk)[26];
-        actwk[subact1].r_no0 = 18;
-        bup_clr(&actwk[subact1]);
-        grd_clr(&actwk[subact1]);
-        subact1 = ((Sint16 *)&actwk[subact1])[26];
-        actwk[subact1].r_no0 = 6;
+        subact1 = pActwk->state.egg1.child;
+        subact1->r_no0 = 18;
+        bup_clr(subact1);
+        grd_clr(subact1);
+        subact1 = subact1->state.egg1.child;
+        subact1->r_no0 = 6;
 
-        subact1 = ((Sint16 *)pActwk)[27];
-        actwk[subact1].r_no0 = 22;
-        bup_set(&actwk[subact1]);
-        grd_set(&actwk[subact1]);
-        subact1 = ((Sint16 *)&actwk[subact1])[26];
-        actwk[subact1].r_no0 = 8;
+        subact1 = pActwk->state.egg1.other_child;
+        subact1->r_no0 = 22;
+        bup_set(subact1);
+        grd_set(subact1);
+        subact1 = subact1->state.egg1.child;
+        subact1->r_no0 = 8;
 
         armset_1(pActwk);
     }
@@ -1169,95 +1032,95 @@ Sint32 egg1body_05(sprite_status *pActwk) {
 }
 
 Sint32 egg1body_06(sprite_status *pActwk) {
-    Sint16 subact1;
-    Sint16 subact2;
-    Sint16 subact3;
-    Sint16 subact4;
+    sprite_status *subact1;
+    sprite_status *subact2;
+    sprite_status *subact3;
+    sprite_status *subact4;
 
-    if (!(pActwk->actfree[2] & 64)) {
+    if (!(pActwk->state.egg1.flags & 64)) {
 
-        subact1 = ((Sint16 *)pActwk)[26];
-        subact2 = ((Sint16 *)pActwk)[27];
+        subact1 = pActwk->state.egg1.child;
+        subact2 = pActwk->state.egg1.other_child;
     } else {
 
-        subact1 = ((Sint16 *)pActwk)[27];
-        subact2 = ((Sint16 *)pActwk)[26];
+        subact1 = pActwk->state.egg1.other_child;
+        subact2 = pActwk->state.egg1.child;
     }
 
-    if (!(pActwk->actfree[2] & 2)) {
-        pActwk->actfree[2] |= 2;
+    if (!(pActwk->state.egg1.flags & 2)) {
+        pActwk->state.egg1.flags |= 2;
         spd_up(pActwk);
     }
-    if (actwk[subact1].r_no0 == 4) {
+    if (subact1->r_no0 == 4) {
 
-        subact3 = ((Sint16 *)&actwk[subact1])[26];
-        actwk[subact3].r_no0 = 10;
-        subact3 = ((Sint16 *)&actwk[subact2])[26];
-        actwk[subact3].r_no0 = 12;
+        subact3 = subact1->state.egg1.child;
+        subact3->r_no0 = 10;
+        subact3 = subact2->state.egg1.child;
+        subact3->r_no0 = 12;
     }
 
-    if (!(actwk[subact1].actfree[2] & 1))
+    if (!(subact1->state.egg1.flags & 1))
         return 1;
 
-    if (!(actwk[subact2].actfree[2] & 1))
+    if (!(subact2->state.egg1.flags & 1))
         return 1;
 
-    subact3 = ((Sint16 *)&actwk[subact1])[26];
-    subact3 = ((Sint16 *)&actwk[subact3])[26];
-    subact4 = ((Sint16 *)&actwk[subact2])[26];
-    actwk[subact1].actfree[2] &= 254;
-    actwk[subact3].actfree[2] &= 254;
-    actwk[subact2].actfree[2] &= 254;
-    actwk[subact4].actfree[2] &= 254;
+    subact3 = subact1->state.egg1.child;
+    subact3 = subact3->state.egg1.child;
+    subact4 = subact2->state.egg1.child;
+    subact1->state.egg1.flags &= 254;
+    subact3->state.egg1.flags &= 254;
+    subact2->state.egg1.flags &= 254;
+    subact4->state.egg1.flags &= 254;
 
-    --pActwk->actfree[3];
-    if (!pActwk->actfree[3]) {
-        pActwk->actfree[2] |= 1;
-        pActwk->actfree[2] &= 253;
+    --pActwk->state.egg1.limb.remaining_steps;
+    if (!pActwk->state.egg1.limb.remaining_steps) {
+        pActwk->state.egg1.flags |= 1;
+        pActwk->state.egg1.flags &= 253;
         return 1;
     }
 
-    if (pActwk->actfree[2] & 64) {
-        pActwk->actfree[2] ^= 64;
+    if (pActwk->state.egg1.flags & 64) {
+        pActwk->state.egg1.flags ^= 64;
 
-        subact1 = ((Sint16 *)pActwk)[26];
-        actwk[subact1].actfree[2] &= 253;
-        bup_set(&actwk[subact1]);
-        grd_set(&actwk[subact1]);
-        subact1 = ((Sint16 *)&actwk[subact1])[26];
-        actwk[subact1].r_no0 = 10;
-        subact1 = ((Sint16 *)&actwk[subact1])[26];
-        actwk[subact1].r_no0 = 2;
+        subact1 = pActwk->state.egg1.child;
+        subact1->state.egg1.flags &= 253;
+        bup_set(subact1);
+        grd_set(subact1);
+        subact1 = subact1->state.egg1.child;
+        subact1->r_no0 = 10;
+        subact1 = subact1->state.egg1.child;
+        subact1->r_no0 = 2;
 
-        subact1 = ((Sint16 *)pActwk)[27];
-        actwk[subact1].actfree[2] &= 253;
-        actwk[subact1].r_no0 = 2;
-        bup_clr(&actwk[subact1]);
-        grd_clr(&actwk[subact1]);
-        subact1 = ((Sint16 *)&actwk[subact1])[26];
-        actwk[subact1].r_no0 = 12;
+        subact1 = pActwk->state.egg1.other_child;
+        subact1->state.egg1.flags &= 253;
+        subact1->r_no0 = 2;
+        bup_clr(subact1);
+        grd_clr(subact1);
+        subact1 = subact1->state.egg1.child;
+        subact1->r_no0 = 12;
 
         armset_3(pActwk);
 
     } else {
-        pActwk->actfree[2] ^= 64;
+        pActwk->state.egg1.flags ^= 64;
 
-        subact1 = ((Sint16 *)pActwk)[26];
-        actwk[subact1].actfree[2] &= 253;
-        actwk[subact1].r_no0 = 2;
-        bup_clr(&actwk[subact1]);
-        grd_clr(&actwk[subact1]);
-        subact1 = ((Sint16 *)&actwk[subact1])[26];
-        actwk[subact1].r_no0 = 12;
+        subact1 = pActwk->state.egg1.child;
+        subact1->state.egg1.flags &= 253;
+        subact1->r_no0 = 2;
+        bup_clr(subact1);
+        grd_clr(subact1);
+        subact1 = subact1->state.egg1.child;
+        subact1->r_no0 = 12;
 
-        subact1 = ((Sint16 *)pActwk)[27];
-        actwk[subact1].actfree[2] &= 253;
-        bup_set(&actwk[subact1]);
-        grd_set(&actwk[subact1]);
-        subact1 = ((Sint16 *)&actwk[subact1])[26];
-        actwk[subact1].r_no0 = 10;
-        subact1 = ((Sint16 *)&actwk[subact1])[26];
-        actwk[subact1].r_no0 = 2;
+        subact1 = pActwk->state.egg1.other_child;
+        subact1->state.egg1.flags &= 253;
+        bup_set(subact1);
+        grd_set(subact1);
+        subact1 = subact1->state.egg1.child;
+        subact1->r_no0 = 10;
+        subact1 = subact1->state.egg1.child;
+        subact1->r_no0 = 2;
 
         armset_3(pActwk);
     }
@@ -1267,13 +1130,13 @@ Sint32 egg1body_06(sprite_status *pActwk) {
 
 Sint32 egg1body_07(sprite_status *pActwk) {
     Sint32 ret = 1;
-    Sint16 subact;
+    sprite_status *subact;
 
-    if (!(pActwk->actfree[2] & 1)) {
+    if (!(pActwk->state.egg1.flags & 1)) {
         if (emycol_d(pActwk) > 0) {
-            subact = ((Sint16 *)pActwk)[25];
+            subact = pActwk->state.egg1.parent;
             pActwk->yposi.w.h += 2;
-            actwk[subact].yposi.w.h += 2;
+            subact->yposi.w.h += 2;
         }
     } else {
 
@@ -1319,29 +1182,27 @@ Sint32 egg1arm1_ini(sprite_status *pActwk) {
 }
 
 Sint32 egg1arm1_01(sprite_status *pActwk) {
-    Sint16 subact;
+    sprite_status *subact;
 
-    subact = ((Sint16 *)pActwk)[25];
-    pActwk->xposi.w.h = actwk[subact].xposi.w.h + 24;
-    pActwk->yposi.w.h = actwk[subact].yposi.w.h - 12;
+    subact = pActwk->state.egg1.parent;
+    pActwk->xposi.w.h = subact->xposi.w.h + 24;
+    pActwk->yposi.w.h = subact->yposi.w.h - 12;
 
-    if (pActwk->actfree[2] & 64) {
-        pActwk->actfree[2] &= 191;
+    if (pActwk->state.egg1.flags & 64) {
+        pActwk->state.egg1.flags &= 191;
 
-        subact = ((Sint16 *)pActwk)[26];
-        actwk[subact].r_no0 = 10;
-        ((Sint16 *)pActwk)[26] = 0;
-        subact = ((Sint16 *)pActwk)[27];
-        subact = ((Sint16 *)&actwk[subact])[26];
+        subact = pActwk->state.egg1.child;
+        subact->r_no0 = 10;
+        pActwk->state.egg1.child = 0;
         return 1;
     }
-    if (pActwk->actfree[2] & 32) {
-        pActwk->actfree[2] &= 223;
+    if (pActwk->state.egg1.flags & 32) {
+        pActwk->state.egg1.flags &= 223;
 
-        subact = ((Sint16 *)pActwk)[27];
-        actwk[subact].r_no0 = 10;
-        ((Sint16 *)pActwk)[27] = 0;
-        actwk[subact].patno = 0;
+        subact = pActwk->state.egg1.other_child;
+        subact->r_no0 = 10;
+        pActwk->state.egg1.other_child = 0;
+        subact->patno = 0;
         return 1;
     }
     return 1;
@@ -1350,18 +1211,18 @@ Sint32 egg1arm1_01(sprite_status *pActwk) {
 Sint32 egg1arm1_02(sprite_status *pActwk) {
     Sint32 ret = 1;
 
-    if (!(pActwk->actfree[2] & 2)) {
+    if (!(pActwk->state.egg1.flags & 2)) {
 
-        ((Sint32 *)pActwk)[16] = -65536;
-        ((Sint32 *)pActwk)[4] = -0x20000;
+        pActwk->state.egg1.limb.velocity_x = -65536;
+        pActwk->state.egg1.limb.velocity_y = -0x20000;
     } else {
 
-        ((Sint32 *)pActwk)[16] -= 1536;
-        ((Sint32 *)pActwk)[4] += 6144;
+        pActwk->state.egg1.limb.velocity_x -= 1536;
+        pActwk->state.egg1.limb.velocity_y += 6144;
     }
-    pActwk->actfree[2] |= 2;
-    pActwk->xposi.l += ((Sint32 *)pActwk)[16];
-    pActwk->yposi.l += ((Sint32 *)pActwk)[4];
+    pActwk->state.egg1.flags |= 2;
+    pActwk->xposi.l += pActwk->state.egg1.limb.velocity_x;
+    pActwk->yposi.l += pActwk->state.egg1.limb.velocity_y;
 
     if (pActwk->yposi.w.h >= 576) {
         ret = 0;
@@ -1377,7 +1238,7 @@ void egg1arm2(sprite_status *pActwk) {
                                          &egg1arm2_04,  &egg1arm2_05};
 
     if (tbl[pActwk->r_no0 / 2](pActwk) != 0) {
-        if (!(pActwk->actfree[2] & 4))
+        if (!(pActwk->state.egg1.flags & 4))
             actionsub(pActwk);
     }
 }
@@ -1395,26 +1256,26 @@ Sint32 egg1arm2_ini(sprite_status *pActwk) {
 }
 
 Sint32 egg1arm2_01(sprite_status *pActwk) {
-    ((char *)pActwk)[46] -= 2;
-    if (((char *)pActwk)[46] > 0)
+    pActwk->state.egg1.limb.angle -= 2;
+    if ((Sint8)pActwk->state.egg1.limb.angle > 0)
         egg1arm2_set(pActwk);
     else {
         pActwk->r_no0 = 4;
-        ((char *)pActwk)[46] = 0;
-        pActwk->actfree[2] |= 1;
+        pActwk->state.egg1.limb.angle = 0;
+        pActwk->state.egg1.flags |= 1;
         egg1arm2_set(pActwk);
     }
     return 1;
 }
 
 Sint32 egg1arm2_03(sprite_status *pActwk) {
-    ((char *)pActwk)[46] += 2;
-    if (((char *)pActwk)[46] < 48)
+    pActwk->state.egg1.limb.angle += 2;
+    if ((Sint8)pActwk->state.egg1.limb.angle < 48)
         egg1arm2_set(pActwk);
     else {
         pActwk->r_no0 = 8;
-        ((char *)pActwk)[46] = 48;
-        pActwk->actfree[2] |= 1;
+        pActwk->state.egg1.limb.angle = 48;
+        pActwk->state.egg1.flags |= 1;
         egg1arm2_set(pActwk);
     }
     return 1;
@@ -1432,22 +1293,22 @@ Sint32 egg1arm2_04(sprite_status *pActwk) {
 
 Sint32 egg1arm2_05(sprite_status *pActwk) {
     Sint32 ret = 1;
-    Sint16 subact;
+    sprite_status *subact;
 
-    if (!(pActwk->actfree[2] & 2)) {
-        pActwk->actfree[2] |= 2;
+    if (!(pActwk->state.egg1.flags & 2)) {
+        pActwk->state.egg1.flags |= 2;
 
-        ((Sint32 *)pActwk)[16] = 65536;
-        ((Sint32 *)pActwk)[4] = -0x20000;
-        subact = ((Sint16 *)pActwk)[26];
-        actwk[subact].r_no0 = 4;
+        pActwk->state.egg1.limb.velocity_x = 65536;
+        pActwk->state.egg1.limb.velocity_y = -0x20000;
+        subact = pActwk->state.egg1.child;
+        subact->r_no0 = 4;
     } else {
 
-        ((Sint32 *)pActwk)[16] += 1536;
-        ((Sint32 *)pActwk)[4] += 7936;
+        pActwk->state.egg1.limb.velocity_x += 1536;
+        pActwk->state.egg1.limb.velocity_y += 7936;
     }
-    pActwk->xposi.l += ((Sint32 *)pActwk)[16];
-    pActwk->yposi.l += ((Sint32 *)pActwk)[4];
+    pActwk->xposi.l += pActwk->state.egg1.limb.velocity_x;
+    pActwk->yposi.l += pActwk->state.egg1.limb.velocity_y;
 
     if (pActwk->yposi.l >= 576) {
         ret = 0;
@@ -1458,15 +1319,15 @@ Sint32 egg1arm2_05(sprite_status *pActwk) {
 }
 
 void egg1arm2_set(sprite_status *pActwk) {
-    Sint16 subact;
-    Uint16 sin, cos;
+    sprite_status *subact;
+    Sint16 sin, cos;
     int_union sinl, cosl;
 
-    subact = ((Sint16 *)pActwk)[25];
-    pActwk->xposi.w.h = actwk[subact].xposi.w.h;
-    pActwk->yposi.w.h = actwk[subact].yposi.w.h;
+    subact = pActwk->state.egg1.parent;
+    pActwk->xposi.w.h = subact->xposi.w.h;
+    pActwk->yposi.w.h = subact->yposi.w.h;
 
-    sinset(pActwk->actfree[0] + 64, (Sint16 *)&sin, (Sint16 *)&cos);
+    sinset(pActwk->state.egg1.limb.angle + 64, &sin, &cos);
     sinl.l = sin;
     cosl.l = cos;
     sinl.w.l /= 16;
@@ -1474,7 +1335,7 @@ void egg1arm2_set(sprite_status *pActwk) {
     pActwk->xposi.w.h += cosl.w.l;
     pActwk->yposi.w.h += sinl.w.l;
 
-    if (pActwk->actfree[2] & 4)
+    if (pActwk->state.egg1.flags & 4)
         pActwk->xposi.w.h -= 10;
 }
 
@@ -1500,33 +1361,33 @@ Sint32 egg1arm3_ini(sprite_status *pActwk) {
 }
 
 Sint32 egg1arm3_01(sprite_status *pActwk) {
-    Sint16 subact;
+    sprite_status *subact;
 
-    subact = ((Sint16 *)pActwk)[25];
-    pActwk->xposi.w.h = ((Sint16 *)pActwk)[29] + (actwk[subact].xposi.w.h - 36);
+    subact = pActwk->state.egg1.parent;
+    pActwk->xposi.w.h = pActwk->state.egg1.limb.offset_x.w.h + (subact->xposi.w.h - 36);
 
-    pActwk->yposi.w.h = (Sint32)actwk[subact].yposi.w.h;
+    pActwk->yposi.w.h = (Sint32)subact->yposi.w.h;
 
-    if (!(pActwk->actfree[2] & 128)) {
+    if (!(pActwk->state.egg1.flags & 128)) {
         if (actwk[0].yposi.w.h <= pActwk->yposi.w.h) {
 
-            if (((Sint16 *)pActwk)[31] > -8)
-                ((Sint32 *)pActwk)[15] -= 65536;
+            if (pActwk->state.egg1.limb.offset_y.w.h > -8)
+                pActwk->state.egg1.limb.offset_y.l -= 65536;
         } else {
 
-            if (((Sint16 *)pActwk)[31] < 8)
-                ((Sint32 *)pActwk)[15] += 65536;
+            if (pActwk->state.egg1.limb.offset_y.w.h < 8)
+                pActwk->state.egg1.limb.offset_y.l += 65536;
         }
-        pActwk->yposi.w.h += ((Sint16 *)pActwk)[31];
-        return 1;
+        pActwk->yposi.w.h += pActwk->state.egg1.limb.offset_y.w.h;
     }
+    return 1;
 }
 
 Sint32 egg1arm3_03(sprite_status *pActwk) {
     Sint32 ret = 1;
 
-    if (((Sint16 *)pActwk)[29] > 0)
-        ((Sint32 *)pActwk)[14] -= 32768;
+    if (pActwk->state.egg1.limb.offset_x.w.h > 0)
+        pActwk->state.egg1.limb.offset_x.l -= 32768;
     ret = egg1arm3_01(pActwk);
     return ret;
 }
@@ -1534,56 +1395,55 @@ Sint32 egg1arm3_03(sprite_status *pActwk) {
 Sint32 egg1arm3_04(sprite_status *pActwk) {
     Sint32 ret = 1;
 
-    if (((Sint16 *)pActwk)[29] < 16)
-        ((Sint32 *)pActwk)[14] += 32768;
+    if (pActwk->state.egg1.limb.offset_x.w.h < 16)
+        pActwk->state.egg1.limb.offset_x.l += 32768;
     ret = egg1arm3_01(pActwk);
     return ret;
 }
 
 Sint32 egg1arm3_05(sprite_status *pActwk) {
-    Sint16 subact;
+    sprite_status *subact;
 
-    if (((Sint16 *)pActwk)[29] < 8)
-        ((Sint32 *)pActwk)[14] += 32768;
+    if (pActwk->state.egg1.limb.offset_x.w.h < 8)
+        pActwk->state.egg1.limb.offset_x.l += 32768;
     else
         pActwk->patno = 1;
-    subact = ((Sint16 *)pActwk)[25];
-    pActwk->xposi.w.h = ((Sint16 *)pActwk)[29] + (actwk[subact].xposi.w.h - 36);
-    pActwk->yposi.w.h = (Sint32)actwk[subact].yposi.w.h;
+    subact = pActwk->state.egg1.parent;
+    pActwk->xposi.w.h = pActwk->state.egg1.limb.offset_x.w.h + (subact->xposi.w.h - 36);
+    pActwk->yposi.w.h = (Sint32)subact->yposi.w.h;
 
-    if (((Sint16 *)pActwk)[31] < 8)
-        ((Sint32 *)pActwk)[15] += 65536;
-    pActwk->yposi.w.h += ((Sint16 *)pActwk)[31];
+    if (pActwk->state.egg1.limb.offset_y.w.h < 8)
+        pActwk->state.egg1.limb.offset_y.l += 65536;
+    pActwk->yposi.w.h += pActwk->state.egg1.limb.offset_y.w.h;
     return 1;
 }
 
 Sint32 egg1arm3_02(sprite_status *pActwk) {
     Sint32 ret = 1;
-    Sint16 subact;
+    sprite_status *subact;
 
-    if (!(pActwk->actfree[2] & 2)) {
-        pActwk->actfree[2] |= 2;
+    if (!(pActwk->state.egg1.flags & 2)) {
+        pActwk->state.egg1.flags |= 2;
 
-        pActwk->actfree[1] = 1;
-        pActwk->actfree[0] = 0;
-        ((Sint32 *)pActwk)[16] = 0;
-        ((Sint32 *)pActwk)[4] = 65536;
-        subact = ((Sint16 *)pActwk)[26];
-        actwk[subact].r_no0 = 4;
+        pActwk->state.egg1.limb.explosion_timer.w = 256;
+        pActwk->state.egg1.limb.velocity_x = 0;
+        pActwk->state.egg1.limb.velocity_y = 65536;
+        subact = pActwk->state.egg1.child;
+        subact->r_no0 = 4;
     } else {
 
-        ((Sint32 *)pActwk)[16] -= 1568;
-        ((Sint32 *)pActwk)[4] += 4640;
+        pActwk->state.egg1.limb.velocity_x -= 1568;
+        pActwk->state.egg1.limb.velocity_y += 4640;
     }
-    pActwk->xposi.l += ((Sint32 *)pActwk)[16];
-    pActwk->yposi.l += ((Sint32 *)pActwk)[4];
+    pActwk->xposi.l += pActwk->state.egg1.limb.velocity_x;
+    pActwk->yposi.l += pActwk->state.egg1.limb.velocity_y;
 
     if (pActwk->yposi.w.h >= 576) {
         ret = 0;
         frameout(pActwk);
     } else {
-        ++pActwk->actfree[0];
-        if (((Sint16 *)pActwk)[23] % 7 == 0)
+        ++pActwk->state.egg1.limb.explosion_timer.b.l;
+        if (pActwk->state.egg1.limb.explosion_timer.w % 7 == 0)
             arm_bom(pActwk);
         tenmetu();
     }
@@ -1611,45 +1471,45 @@ Sint32 egg1arm4_ini(sprite_status *pActwk) {
 }
 
 Sint32 egg1arm4_01(sprite_status *pActwk) {
-    Sint16 subact;
+    sprite_status *subact;
 
-    subact = ((Sint16 *)pActwk)[25];
-    pActwk->xposi.w.h = actwk[subact].xposi.w.h - 12;
-    pActwk->yposi.w.h = actwk[subact].yposi.w.h;
+    subact = pActwk->state.egg1.parent;
+    pActwk->xposi.w.h = subact->xposi.w.h - 12;
+    pActwk->yposi.w.h = subact->yposi.w.h;
 
-    if (actwk[subact].patno) {
-        if (actwk[subact].patno != 1)
+    if (subact->patno) {
+        if (subact->patno != 1)
             pActwk->xposi.w.h += 8;
         else
             pActwk->xposi.w.h += 16;
     }
 
-    if (pActwk->actfree[2] & 16)
+    if (pActwk->state.egg1.flags & 16)
         pActwk->xposi.w.h -= 4;
-    pActwk->actfree[2] &= 239;
+    pActwk->state.egg1.flags &= 239;
     return 1;
 }
 
 Sint32 egg1arm4_02(sprite_status *pActwk) {
     Sint32 ret = 1;
 
-    if (!(pActwk->actfree[2] & 2)) {
-        pActwk->actfree[2] |= 2;
+    if (!(pActwk->state.egg1.flags & 2)) {
+        pActwk->state.egg1.flags |= 2;
 
-        pActwk->actfree[1] = 0;
+        pActwk->state.egg1.limb.explosion_timer.b.h = 0;
 
         pActwk->colino = 0;
         pActwk->colicnt = 0;
 
-        ((Sint32 *)pActwk)[16] = 0;
-        ((Sint32 *)pActwk)[4] = -98304;
+        pActwk->state.egg1.limb.velocity_x = 0;
+        pActwk->state.egg1.limb.velocity_y = -98304;
     } else {
 
-        ((Sint32 *)pActwk)[16] -= 1280;
-        ((Sint32 *)pActwk)[4] += 6144;
+        pActwk->state.egg1.limb.velocity_x -= 1280;
+        pActwk->state.egg1.limb.velocity_y += 6144;
     }
-    pActwk->xposi.l += ((Sint32 *)pActwk)[16];
-    pActwk->yposi.l += ((Sint32 *)pActwk)[4];
+    pActwk->xposi.l += pActwk->state.egg1.limb.velocity_x;
+    pActwk->yposi.l += pActwk->state.egg1.limb.velocity_y;
 
     if (pActwk->yposi.w.h >= 576) {
         ret = 0;
@@ -1679,40 +1539,40 @@ Sint32 egg1leg1_ini(sprite_status *pActwk) {
     pActwk->patbase = egg1leg1_pat;
 
     pActwk->r_no0 = 12;
-    pActwk->actfree[0] = 88;
-    pActwk->actfree[21] = 2;
+    pActwk->state.egg1.limb.angle = 88;
+    pActwk->state.egg1.limb.angle_step = 2;
     return 1;
 }
 
 Sint32 egg1leg1_01(sprite_status *pActwk) {
-    Sint16 subact;
+    sprite_status *subact;
 
-    subact = ((Sint16 *)pActwk)[26];
-    subact = ((Sint16 *)&actwk[subact])[26];
-    if (actwk[subact].r_no0 != 6) {
-        if (actwk[subact].r_no0 != 8) {
-            actwk[subact].actfree[2] &= 254;
-            actwk[subact].r_no0 = 6;
+    subact = pActwk->state.egg1.child;
+    subact = subact->state.egg1.child;
+    if (subact->r_no0 != 6) {
+        if (subact->r_no0 != 8) {
+            subact->state.egg1.flags &= 254;
+            subact->r_no0 = 6;
         }
     }
-    if (((char *)pActwk)[46] > 0) {
-        pActwk->actfree[0] = pActwk->actfree[0] - ((char *)pActwk)[67];
+    if ((Sint8)pActwk->state.egg1.limb.angle > 0) {
+        pActwk->state.egg1.limb.angle -= pActwk->state.egg1.limb.angle_step;
 
-        if (((char *)pActwk)[46] > 0) {
+        if ((Sint8)pActwk->state.egg1.limb.angle > 0) {
 
             egg1leg1_set(pActwk);
             return 1;
         }
     }
-    pActwk->actfree[0] = 0;
-    if (actwk[subact].r_no0 != 8) {
-        if (!(actwk[subact].actfree[2] & 1)) {
+    pActwk->state.egg1.limb.angle = 0;
+    if (subact->r_no0 != 8) {
+        if (!(subact->state.egg1.flags & 1)) {
 
-            actwk[subact].actfree[2] &= 254;
+            subact->state.egg1.flags &= 254;
             egg1leg1_set(pActwk);
             return 1;
         }
-        actwk[subact].actfree[2] &= 254;
+        subact->state.egg1.flags &= 254;
     }
 
     pActwk->r_no0 = 4;
@@ -1721,39 +1581,39 @@ Sint32 egg1leg1_01(sprite_status *pActwk) {
 }
 
 Sint32 egg1leg1_02(sprite_status *pActwk) {
-    Sint16 subact;
+    sprite_status *subact;
 
-    subact = ((Sint16 *)pActwk)[26];
-    subact = ((Sint16 *)&actwk[subact])[26];
-    pActwk->actfree[0] = pActwk->actfree[0] + ((char *)pActwk)[67];
-    if (((char *)pActwk)[46] >= 88) {
+    subact = pActwk->state.egg1.child;
+    subact = subact->state.egg1.child;
+    pActwk->state.egg1.limb.angle += pActwk->state.egg1.limb.angle_step;
+    if ((Sint8)pActwk->state.egg1.limb.angle >= 88) {
 
-        pActwk->actfree[0] = 88;
+        pActwk->state.egg1.limb.angle = 88;
         pActwk->r_no0 = 6;
-        actwk[subact].r_no0 = 2;
+        subact->r_no0 = 2;
     }
     egg1leg1_set(pActwk);
     return 1;
 }
 
 Sint32 egg1leg1_03(sprite_status *pActwk) {
-    Sint16 subact;
+    sprite_status *subact;
 
-    subact = ((Sint16 *)pActwk)[26];
-    subact = ((Sint16 *)&actwk[subact])[26];
-    if (actwk[subact].actfree[2] & 16)
-        pActwk->actfree[2] |= 1;
+    subact = pActwk->state.egg1.child;
+    subact = subact->state.egg1.child;
+    if (subact->state.egg1.flags & 16)
+        pActwk->state.egg1.flags |= 1;
     egg1leg1_set(pActwk);
     return 1;
 }
 
 Sint32 egg1leg1_04(sprite_status *pActwk) {
-    if (!(pActwk->actfree[2] & 1)) {
-        pActwk->actfree[0] = pActwk->actfree[0] - ((char *)pActwk)[67];
-        if (((char *)pActwk)[46] < 24) {
+    if (!(pActwk->state.egg1.flags & 1)) {
+        pActwk->state.egg1.limb.angle -= pActwk->state.egg1.limb.angle_step;
+        if ((Sint8)pActwk->state.egg1.limb.angle < 24) {
 
-            pActwk->actfree[0] = 24;
-            pActwk->actfree[2] |= 1;
+            pActwk->state.egg1.limb.angle = 24;
+            pActwk->state.egg1.flags |= 1;
         }
     }
 
@@ -1762,122 +1622,121 @@ Sint32 egg1leg1_04(sprite_status *pActwk) {
 }
 
 Sint32 egg1leg1_05(sprite_status *pActwk) {
-    Sint16 subact;
+    sprite_status *subact;
 
-    subact = ((Sint16 *)pActwk)[26];
-    subact = ((Sint16 *)&actwk[subact])[26];
-    if (actwk[subact].r_no0 != 8)
-        actwk[subact].r_no0 = 6;
+    subact = pActwk->state.egg1.child;
+    subact = subact->state.egg1.child;
+    if (subact->r_no0 != 8)
+        subact->r_no0 = 6;
     else {
 
-        if (((char *)pActwk)[46] == 0) {
+        if ((Sint8)pActwk->state.egg1.limb.angle == 0) {
 
-            if (actwk[subact].actfree[2] & 1) {
-                actwk[subact].actfree[2] &= 254;
-                pActwk->actfree[2] |= 1;
+            if (subact->state.egg1.flags & 1) {
+                subact->state.egg1.flags &= 254;
+                pActwk->state.egg1.flags |= 1;
             } else
-                actwk[subact].actfree[2] &= 254;
+                subact->state.egg1.flags &= 254;
             egg1leg1_set(pActwk);
         }
     }
-    if (((char *)pActwk)[46] != 0)
-        pActwk->actfree[0] = pActwk->actfree[0] - ((char *)pActwk)[67];
+    if ((Sint8)pActwk->state.egg1.limb.angle != 0)
+        pActwk->state.egg1.limb.angle -= pActwk->state.egg1.limb.angle_step;
     egg1leg1_set(pActwk);
     return 1;
 }
 
 Sint32 egg1leg1_06(sprite_status *pActwk) {
-    Sint16 subact;
+    sprite_status *subact;
 
-    subact = ((Sint16 *)pActwk)[26];
-    subact = ((Sint16 *)&actwk[subact])[26];
-    if (actwk[subact].r_no0 != 4)
-        actwk[subact].r_no0 = 2;
+    subact = pActwk->state.egg1.child;
+    subact = subact->state.egg1.child;
+    if (subact->r_no0 != 4)
+        subact->r_no0 = 2;
     else {
 
-        if (((char *)pActwk)[46] >= 88) {
+        if ((Sint8)pActwk->state.egg1.limb.angle >= 88) {
 
-            if (actwk[subact].actfree[2] & 1)
-                pActwk->actfree[2] |= 1;
-            actwk[subact].actfree[2] &= 254;
+            if (subact->state.egg1.flags & 1)
+                pActwk->state.egg1.flags |= 1;
+            subact->state.egg1.flags &= 254;
             egg1leg1_set(pActwk);
             return 1;
         }
     }
 
-    if (((char *)pActwk)[46] < 88)
-        pActwk->actfree[0] = pActwk->actfree[0] + ((char *)pActwk)[67];
+    if ((Sint8)pActwk->state.egg1.limb.angle < 88)
+        pActwk->state.egg1.limb.angle += pActwk->state.egg1.limb.angle_step;
     egg1leg1_set(pActwk);
     return 1;
 }
 
 Sint32 egg1leg1_07(sprite_status *pActwk) {
     Sint32 ret = 1;
-    Sint16 subact;
+    sprite_status *subact;
 
-    if (((char *)pActwk)[46] < 24) {
+    if ((Sint8)pActwk->state.egg1.limb.angle < 24) {
 
-        pActwk->actfree[0] = pActwk->actfree[0] + ((char *)pActwk)[67];
-        subact = ((Sint16 *)pActwk)[26];
-        subact = ((Sint16 *)&actwk[subact])[26];
-        actwk[subact].actfree[2] |= 128;
-        subact = ((Sint16 *)pActwk)[25];
-        subact = ((Sint16 *)&actwk[subact])[27];
-        subact = ((Sint16 *)&actwk[subact])[26];
-        subact = ((Sint16 *)&actwk[subact])[26];
-        actwk[subact].actfree[2] |= 128;
+        pActwk->state.egg1.limb.angle += pActwk->state.egg1.limb.angle_step;
+        subact = pActwk->state.egg1.child;
+        subact = subact->state.egg1.child;
+        subact->state.egg1.flags |= 128;
+        subact = pActwk->state.egg1.parent;
+        subact = subact->state.egg1.other_child;
+        subact = subact->state.egg1.child;
+        subact = subact->state.egg1.child;
+        subact->state.egg1.flags |= 128;
         ret = egg1leg1_06(pActwk);
         return ret;
     }
-    if (((char *)pActwk)[46] > 24) {
+    if ((Sint8)pActwk->state.egg1.limb.angle > 24) {
 
-        pActwk->actfree[0] = pActwk->actfree[0] - ((char *)pActwk)[67];
+        pActwk->state.egg1.limb.angle -= pActwk->state.egg1.limb.angle_step;
         ret = egg1leg1_05(pActwk);
         return ret;
     }
 
-    subact = ((Sint16 *)pActwk)[26];
-    subact = ((Sint16 *)&actwk[subact])[26];
-    if (actwk[subact].actfree[2] & 1)
-        pActwk->actfree[2] |= 1;
+    subact = pActwk->state.egg1.child;
+    subact = subact->state.egg1.child;
+    if (subact->state.egg1.flags & 1)
+        pActwk->state.egg1.flags |= 1;
     egg1leg1_set(pActwk);
     return ret;
 }
 
 Sint32 egg1leg1_08(sprite_status *pActwk) {
-    Sint16 subact;
+    sprite_status *subact;
 
-    subact = ((Sint16 *)pActwk)[25];
-    subact = ((Sint16 *)&actwk[subact])[26];
-    pActwk->xposi.w.h = actwk[subact].xposi.w.h - 10;
-    pActwk->yposi.w.h = actwk[subact].yposi.w.h;
-    pActwk->actfree[0] = actwk[subact].actfree[0];
-    pActwk->actfree[1] = actwk[subact].actfree[1];
+    subact = pActwk->state.egg1.parent;
+    subact = subact->state.egg1.child;
+    pActwk->xposi.w.h = subact->xposi.w.h - 10;
+    pActwk->yposi.w.h = subact->yposi.w.h;
+    pActwk->state.egg1.limb.angle = subact->state.egg1.limb.angle;
     return 1;
 }
 
 Sint32 egg1leg1_09(sprite_status *pActwk) {
-    Sint16 subact;
+    sprite_status *subact;
 
-    subact = ((Sint16 *)pActwk)[26];
-    subact = ((Sint16 *)&actwk[subact])[26];
-    if (actwk[subact].r_no0 != 6) {
-        if (actwk[subact].r_no0 != 8) {
-            actwk[subact].actfree[2] &= 254;
-            actwk[subact].r_no0 = 6;
+    subact = pActwk->state.egg1.child;
+    subact = subact->state.egg1.child;
+    if (subact->r_no0 != 6) {
+        if (subact->r_no0 != 8) {
+            subact->state.egg1.flags &= 254;
+            subact->r_no0 = 6;
         } else {
 
-            if (((char *)pActwk)[46] != 32) {
-                pActwk->actfree[0] = pActwk->actfree[0] - ((char *)pActwk)[67];
-                if (pActwk->actfree[0] <= 0) {
-                    pActwk->actfree[0] = 32;
-                    actwk[subact].actfree[2] &= 254;
+            if ((Sint8)pActwk->state.egg1.limb.angle != 32) {
+                pActwk->state.egg1.limb.angle -= pActwk->state.egg1.limb.angle_step;
+                if (pActwk->state.egg1.limb.angle <= 0) {
+                    pActwk->state.egg1.limb.angle = 32;
+                    subact->state.egg1.flags &= 254;
                     pActwk->r_no0 = 20;
                 }
             } else {
 
-                pActwk->actfree[0] = 32;
-                actwk[subact].actfree[2] &= 254;
+                pActwk->state.egg1.limb.angle = 32;
+                subact->state.egg1.flags &= 254;
                 pActwk->r_no0 = 20;
             }
         }
@@ -1887,39 +1746,39 @@ Sint32 egg1leg1_09(sprite_status *pActwk) {
 }
 
 Sint32 egg1leg1_10(sprite_status *pActwk) {
-    Sint16 subact;
+    sprite_status *subact;
 
-    subact = ((Sint16 *)pActwk)[26];
-    subact = ((Sint16 *)&actwk[subact])[26];
-    pActwk->actfree[0] = pActwk->actfree[0] + ((char *)pActwk)[67];
-    if (((char *)pActwk)[46] >= 48) {
+    subact = pActwk->state.egg1.child;
+    subact = subact->state.egg1.child;
+    pActwk->state.egg1.limb.angle += pActwk->state.egg1.limb.angle_step;
+    if ((Sint8)pActwk->state.egg1.limb.angle >= 48) {
 
-        pActwk->actfree[0] = 48;
+        pActwk->state.egg1.limb.angle = 48;
         pActwk->r_no0 = 6;
-        actwk[subact].r_no0 = 2;
+        subact->r_no0 = 2;
     }
     egg1leg1_set(pActwk);
     return 1;
 }
 
 Sint32 egg1leg1_11(sprite_status *pActwk) {
-    Sint16 subact;
+    sprite_status *subact;
 
-    if (!(pActwk->actfree[2] & 1)) {
-        subact = pActwk->actfree[6];
-        subact = actwk[subact].actfree[6];
-        if (actwk[subact].r_no0 != 2) {
-            if (actwk[subact].r_no0 == 4) {
+    if (!(pActwk->state.egg1.flags & 1)) {
+        subact = pActwk->state.egg1.child;
+        subact = subact->state.egg1.child;
+        if (subact->r_no0 != 2) {
+            if (subact->r_no0 == 4) {
 
-                pActwk->actfree[0] = pActwk->actfree[0] + ((char *)pActwk)[67];
-                if (((char *)pActwk)[46] >= 80) {
-                    pActwk->actfree[2] |= 1;
+                pActwk->state.egg1.limb.angle += pActwk->state.egg1.limb.angle_step;
+                if ((Sint8)pActwk->state.egg1.limb.angle >= 80) {
+                    pActwk->state.egg1.flags |= 1;
                 }
                 egg1leg1_set(pActwk);
                 return 1;
             }
 
-            actwk[subact].r_no0 = 2;
+            subact->r_no0 = 2;
         }
     }
     egg1leg1_set(pActwk);
@@ -1927,83 +1786,78 @@ Sint32 egg1leg1_11(sprite_status *pActwk) {
 }
 
 void egg1leg1_set(sprite_status *pActwk) {
-    Uint16 sin, cos;
+    Sint16 sin, cos;
     Sint16 sin2, cos2;
     int_union sinl, cosl;
-    Sint16 subact;
+    sprite_status *subact;
 
-    sinset(pActwk->actfree[0], (Sint16 *)&sin, (Sint16 *)&cos);
+    sinset(pActwk->state.egg1.limb.angle, &sin, &cos);
     sinl.l = sin;
     cosl.l = cos;
     sinl.w.l /= 16;
     cosl.w.l /= 16;
 
-    if (pActwk->actfree[2] & 16) {
-        if (!(pActwk->actfree[2] & 32)) {
+    if (pActwk->state.egg1.flags & 16) {
+        if (!(pActwk->state.egg1.flags & 32)) {
 
-            subact = ((Sint16 *)pActwk)[25];
-            cos2 = cosl.w.l + (actwk[subact].xposi.w.h + 12);
-            if (pActwk->actfree[2] & 4)
+            subact = pActwk->state.egg1.parent;
+            cos2 = cosl.w.l + (subact->xposi.w.h + 12);
+            if (pActwk->state.egg1.flags & 4)
                 cos2 -= 10;
             pActwk->xposi.w.h = cos2;
-            pActwk->yposi.w.h = sinl.w.l + (actwk[subact].yposi.w.h + 20);
+            pActwk->yposi.w.h = sinl.w.l + (subact->yposi.w.h + 20);
         } else {
-            if (!(pActwk->actfree[2] & 2)) {
-                pActwk->actfree[2] |= 2;
-                ((Sint16 *)pActwk)[29] = cosl.w.l;
-                ((Sint16 *)pActwk)[31] = sinl.w.l;
+            if (!(pActwk->state.egg1.flags & 2)) {
+                pActwk->state.egg1.flags |= 2;
+                pActwk->state.egg1.limb.offset_x.w.h = cosl.w.l;
+                pActwk->state.egg1.limb.offset_y.w.h = sinl.w.l;
             }
 
-            cos2 = cosl.w.l - ((Sint16 *)pActwk)[29];
-            sin2 = sinl.w.l - ((Sint16 *)pActwk)[31];
+            cos2 = cosl.w.l - pActwk->state.egg1.limb.offset_x.w.h;
+            sin2 = sinl.w.l - pActwk->state.egg1.limb.offset_y.w.h;
 
-            ((Sint16 *)pActwk)[29] = cosl.w.l;
-            ((Sint16 *)pActwk)[31] = sinl.w.l;
+            pActwk->state.egg1.limb.offset_x.w.h = cosl.w.l;
+            pActwk->state.egg1.limb.offset_y.w.h = sinl.w.l;
 
-            subact = ((Sint16 *)pActwk)[25];
-            actwk[subact].xposi.w.h -= cos2;
-            actwk[subact].yposi.w.h -= sin2;
-            subact = ((Sint16 *)&actwk[subact])[25];
-            actwk[subact].xposi.w.h -= cos2;
-            actwk[subact].yposi.w.h -= sin2;
+            subact = pActwk->state.egg1.parent;
+            subact->xposi.w.h -= cos2;
+            subact->yposi.w.h -= sin2;
+            subact = subact->state.egg1.parent;
+            subact->xposi.w.h -= cos2;
+            subact->yposi.w.h -= sin2;
         }
     } else {
-        pActwk->actfree[2] &= 253;
+        pActwk->state.egg1.flags &= 253;
 
-        subact = ((Sint16 *)pActwk)[25];
-        cos2 = cosl.w.l + (actwk[subact].xposi.w.h + 12);
-        if (pActwk->actfree[2] & 4)
+        subact = pActwk->state.egg1.parent;
+        cos2 = cosl.w.l + (subact->xposi.w.h + 12);
+        if (pActwk->state.egg1.flags & 4)
             cos2 -= 10;
         pActwk->xposi.w.h = cos2;
-        pActwk->yposi.w.h = sinl.w.l + (actwk[subact].yposi.w.h + 20);
+        pActwk->yposi.w.h = sinl.w.l + (subact->yposi.w.h + 20);
     }
 }
 
 Sint32 egg1leg1_12(sprite_status *pActwk) {
     Sint32 ret = 1;
 
-    if (!(pActwk->actfree[2] & 2)) {
-        pActwk->actfree[2] |= 2;
-        if (pActwk->actfree[2] & 16) {
-            ((Sint32 *)pActwk)[16] = 0;
-            ((Sint32 *)pActwk)[4] = -163840;
-        } else {
-            ((Sint32 *)pActwk)[16] = 0;
-            ((Sint32 *)pActwk)[4] = -163840;
-        }
+    if (!(pActwk->state.egg1.flags & 2)) {
+        pActwk->state.egg1.flags |= 2;
+        pActwk->state.egg1.limb.velocity_x = 0;
+        pActwk->state.egg1.limb.velocity_y = -163840;
     } else {
 
-        if (pActwk->actfree[2] & 16) {
-            ((Sint32 *)pActwk)[16] = ((Sint32 *)pActwk)[16] - 1536;
-            ((Sint32 *)pActwk)[4] = ((Sint32 *)pActwk)[4] + 6240;
+        if (pActwk->state.egg1.flags & 16) {
+            pActwk->state.egg1.limb.velocity_x -= 1536;
+            pActwk->state.egg1.limb.velocity_y += 6240;
         } else {
-            ((Sint32 *)pActwk)[16] = ((Sint32 *)pActwk)[16] + 1536;
-            ((Sint32 *)pActwk)[4] = ((Sint32 *)pActwk)[4] + 6240;
+            pActwk->state.egg1.limb.velocity_x += 1536;
+            pActwk->state.egg1.limb.velocity_y += 6240;
         }
     }
 
-    pActwk->xposi.l += ((Sint32 *)pActwk)[16];
-    pActwk->yposi.l += ((Sint32 *)pActwk)[4];
+    pActwk->xposi.l = (Uint32)pActwk->xposi.l + pActwk->state.egg1.limb.velocity_x;
+    pActwk->yposi.l += pActwk->state.egg1.limb.velocity_y;
 
     if (pActwk->yposi.w.h >= 576) {
         ret = 0;
@@ -2031,40 +1885,39 @@ Sint32 egg1leg2_ini(sprite_status *pActwk) {
     pActwk->sprhsize = 20;
     pActwk->sproffset = 9049;
     pActwk->patbase = egg1leg2_pat;
-    ((Sint32 *)pActwk)[16] = 32768;
-    ((Sint32 *)pActwk)[4] = 16384;
+    pActwk->state.egg1.limb.velocity_x = 32768;
+    pActwk->state.egg1.limb.velocity_y = 16384;
     return 1;
 }
 
 Sint32 egg1leg2_01(sprite_status *pActwk) {
-    Sint16 subact;
+    sprite_status *subact;
 
-    subact = ((Sint16 *)pActwk)[25];
-    pActwk->xposi.w.h = actwk[subact].xposi.w.h + 4;
-    pActwk->yposi.w.h = actwk[subact].yposi.w.h + 16;
+    subact = pActwk->state.egg1.parent;
+    pActwk->xposi.w.h = subact->xposi.w.h + 4;
+    pActwk->yposi.w.h = subact->yposi.w.h + 16;
     return 1;
 }
 
 Sint32 egg1leg2_02(sprite_status *pActwk) {
-    Sint16 subact;
+    sprite_status *subact;
 
-    subact = ((Sint16 *)pActwk)[25];
-    subact = ((Sint16 *)&actwk[subact])[25];
-    subact = ((Sint16 *)&actwk[subact])[26];
-    subact = ((Sint16 *)&actwk[subact])[26];
-    pActwk->xposi.w.h = actwk[subact].xposi.w.h - 10;
-    pActwk->yposi.w.h = actwk[subact].yposi.w.h;
+    subact = pActwk->state.egg1.parent;
+    subact = subact->state.egg1.parent;
+    subact = subact->state.egg1.child;
+    subact = subact->state.egg1.child;
+    pActwk->xposi.w.h = subact->xposi.w.h - 10;
+    pActwk->yposi.w.h = subact->yposi.w.h;
     return 1;
 }
 
 Sint32 egg1leg2_03(sprite_status *pActwk) {
     Sint32 xs;
 
-    if (((Sint16 *)pActwk)[29] < 8) {
-        ((Sint32 *)pActwk)[14] =
-            ((Sint32 *)pActwk)[14] + ((Sint32 *)pActwk)[16];
-        if (pActwk->actfree[2] & 16) {
-            xs = ((Sint32 *)pActwk)[16];
+    if (pActwk->state.egg1.limb.offset_x.w.h < 8) {
+        pActwk->state.egg1.limb.offset_x.l += pActwk->state.egg1.limb.velocity_x;
+        if (pActwk->state.egg1.flags & 16) {
+            xs = pActwk->state.egg1.limb.velocity_x;
             xs = -xs;
             leg2_set(xs, 0, pActwk);
             return 1;
@@ -2075,12 +1928,11 @@ Sint32 egg1leg2_03(sprite_status *pActwk) {
 }
 
 Sint32 egg1leg2_04(sprite_status *pActwk) {
-    ((Sint16 *)pActwk)[31] = 0;
-    if (((Sint16 *)pActwk)[29] > -8) {
-        ((Sint32 *)pActwk)[14] =
-            ((Sint32 *)pActwk)[14] - ((Sint32 *)pActwk)[16];
-        if (pActwk->actfree[2] & 16) {
-            leg2_set(((Sint32 *)pActwk)[16], 0, pActwk);
+    pActwk->state.egg1.limb.offset_y.w.h = 0;
+    if (pActwk->state.egg1.limb.offset_x.w.h > -8) {
+        pActwk->state.egg1.limb.offset_x.l -= pActwk->state.egg1.limb.velocity_x;
+        if (pActwk->state.egg1.flags & 16) {
+            leg2_set(pActwk->state.egg1.limb.velocity_x, 0, pActwk);
             return 1;
         }
     }
@@ -2091,18 +1943,17 @@ Sint32 egg1leg2_04(sprite_status *pActwk) {
 Sint32 egg1leg2_05(sprite_status *pActwk) {
     Sint32 xs, ys;
 
-    if (((Sint16 *)pActwk)[29] > -8) {
-        ((Sint32 *)pActwk)[14] =
-            ((Sint32 *)pActwk)[14] - ((Sint32 *)pActwk)[16];
-        xs = ((Sint32 *)pActwk)[16];
+    if (pActwk->state.egg1.limb.offset_x.w.h > -8) {
+        pActwk->state.egg1.limb.offset_x.l -= pActwk->state.egg1.limb.velocity_x;
+        xs = pActwk->state.egg1.limb.velocity_x;
     } else
         xs = 0;
-    if (((Sint16 *)pActwk)[31] > -4) {
-        ((Sint32 *)pActwk)[15] = ((Sint32 *)pActwk)[15] - ((Sint32 *)pActwk)[4];
-        ys = ((Sint32 *)pActwk)[4];
+    if (pActwk->state.egg1.limb.offset_y.w.h > -4) {
+        pActwk->state.egg1.limb.offset_y.l -= pActwk->state.egg1.limb.velocity_y;
+        ys = pActwk->state.egg1.limb.velocity_y;
     } else
         ys = 0;
-    if (pActwk->actfree[2] & 16)
+    if (pActwk->state.egg1.flags & 16)
         leg2_set(xs, ys, pActwk);
     else
         leg2_set2(pActwk);
@@ -2112,18 +1963,17 @@ Sint32 egg1leg2_05(sprite_status *pActwk) {
 Sint32 egg1leg2_06(sprite_status *pActwk) {
     Sint32 xs, ys;
 
-    if (((Sint16 *)pActwk)[29] > -8) {
-        ((Sint32 *)pActwk)[14] =
-            ((Sint32 *)pActwk)[14] - ((Sint32 *)pActwk)[16];
-        xs = ((Sint32 *)pActwk)[16];
+    if (pActwk->state.egg1.limb.offset_x.w.h > -8) {
+        pActwk->state.egg1.limb.offset_x.l -= pActwk->state.egg1.limb.velocity_x;
+        xs = pActwk->state.egg1.limb.velocity_x;
     } else
         xs = 0;
-    if (((Sint16 *)pActwk)[31] < 4) {
-        ((Sint32 *)pActwk)[15] = ((Sint32 *)pActwk)[15] + ((Sint32 *)pActwk)[4];
-        ys = ((Sint32 *)pActwk)[4];
+    if (pActwk->state.egg1.limb.offset_y.w.h < 4) {
+        pActwk->state.egg1.limb.offset_y.l += pActwk->state.egg1.limb.velocity_y;
+        ys = pActwk->state.egg1.limb.velocity_y;
     } else
         ys = 0;
-    if (pActwk->actfree[2] & 16) {
+    if (pActwk->state.egg1.flags & 16) {
         ys = -ys;
         leg2_set(xs, ys, pActwk);
     } else
@@ -2132,54 +1982,54 @@ Sint32 egg1leg2_06(sprite_status *pActwk) {
 }
 
 void leg2_set(Sint32 xs, Sint32 ys, sprite_status *pActwk) {
-    Sint16 subact;
+    sprite_status *subact;
 
-    if (pActwk->actfree[2] & 32) {
-        subact = ((Sint16 *)pActwk)[25];
-        actwk[subact].xposi.l += xs;
-        actwk[subact].yposi.l += ys;
-        subact = ((Sint16 *)&actwk[subact])[25];
-        actwk[subact].xposi.l += xs;
-        actwk[subact].yposi.l += ys;
-        subact = ((Sint16 *)&actwk[subact])[25];
-        actwk[subact].xposi.l += xs;
-        actwk[subact].yposi.l += ys;
+    if (pActwk->state.egg1.flags & 32) {
+        subact = pActwk->state.egg1.parent;
+        subact->xposi.l += xs;
+        subact->yposi.l += ys;
+        subact = subact->state.egg1.parent;
+        subact->xposi.l += xs;
+        subact->yposi.l += ys;
+        subact = subact->state.egg1.parent;
+        subact->xposi.l += xs;
+        subact->yposi.l += ys;
     }
 }
 
 void leg2_set2(sprite_status *pActwk) {
-    Sint16 subact;
+    sprite_status *subact;
 
-    subact = ((Sint16 *)pActwk)[25];
-    pActwk->xposi.w.h = ((Sint16 *)pActwk)[29] + (actwk[subact].xposi.w.h + 4);
-    pActwk->yposi.w.h = ((Sint16 *)pActwk)[31] + (actwk[subact].yposi.w.h + 16);
+    subact = pActwk->state.egg1.parent;
+    pActwk->xposi.w.h = pActwk->state.egg1.limb.offset_x.w.h + (subact->xposi.w.h + 4);
+    pActwk->yposi.w.h = pActwk->state.egg1.limb.offset_y.w.h + (subact->yposi.w.h + 16);
 }
 
 Sint32 egg1leg2_07(sprite_status *pActwk) {
     Sint32 ret = 1;
 
-    if (!(pActwk->actfree[2] & 2)) {
+    if (!(pActwk->state.egg1.flags & 2)) {
 
-        pActwk->actfree[2] |= 2;
-        if (!(pActwk->actfree[2] & 16)) {
-            ((Sint32 *)pActwk)[16] = 0;
-            ((Sint32 *)pActwk)[4] = -0x20000;
+        pActwk->state.egg1.flags |= 2;
+        if (!(pActwk->state.egg1.flags & 16)) {
+            pActwk->state.egg1.limb.velocity_x = 0;
+            pActwk->state.egg1.limb.velocity_y = -0x20000;
         } else {
-            ((Sint32 *)pActwk)[16] = 0;
-            ((Sint32 *)pActwk)[4] = -0x20000;
+            pActwk->state.egg1.limb.velocity_x = 0;
+            pActwk->state.egg1.limb.velocity_y = -0x20000;
         }
     } else {
 
-        if (!(pActwk->actfree[2] & 16)) {
-            ((Sint32 *)pActwk)[16] -= 1536;
-            ((Sint32 *)pActwk)[4] += 6752;
+        if (!(pActwk->state.egg1.flags & 16)) {
+            pActwk->state.egg1.limb.velocity_x -= 1536;
+            pActwk->state.egg1.limb.velocity_y += 6752;
         } else {
-            ((Sint32 *)pActwk)[16] += 1536;
-            ((Sint32 *)pActwk)[4] += 6752;
+            pActwk->state.egg1.limb.velocity_x += 1536;
+            pActwk->state.egg1.limb.velocity_y += 6752;
         }
     }
-    pActwk->xposi.l += ((Sint32 *)pActwk)[16];
-    pActwk->yposi.l += ((Sint32 *)pActwk)[4];
+    pActwk->xposi.l += pActwk->state.egg1.limb.velocity_x;
+    pActwk->yposi.l += pActwk->state.egg1.limb.velocity_y;
     if (pActwk->yposi.w.h >= 576) {
         ret = 0;
         frameout(pActwk);
@@ -2199,11 +2049,11 @@ void egg1leg3(sprite_status *pActwk) {
 }
 
 void leg3_set_not_grd(sprite_status *pActwk) {
-    Sint16 subact;
+    sprite_status *subact;
 
-    subact = ((Sint16 *)pActwk)[25];
-    pActwk->xposi.w.h = ((Sint16 *)pActwk)[29] + (actwk[subact].xposi.w.h - 11);
-    pActwk->yposi.w.h = ((Sint16 *)pActwk)[31] + (actwk[subact].yposi.w.h + 14);
+    subact = pActwk->state.egg1.parent;
+    pActwk->xposi.w.h = pActwk->state.egg1.limb.offset_x.w.h + (subact->xposi.w.h - 11);
+    pActwk->yposi.w.h = pActwk->state.egg1.limb.offset_y.w.h + (subact->yposi.w.h + 14);
 }
 
 Sint32 egg1leg3_ini(sprite_status *pActwk) {
@@ -2214,39 +2064,39 @@ Sint32 egg1leg3_ini(sprite_status *pActwk) {
     pActwk->sproffset = 9049;
     pActwk->patbase = egg1leg3_pat;
 
-    ((Sint32 *)pActwk)[16] = 16384;
-    ((Sint32 *)pActwk)[4] = 32768;
+    pActwk->state.egg1.limb.velocity_x = 16384;
+    pActwk->state.egg1.limb.velocity_y = 32768;
 
     pActwk->r_no0 = 4;
-    pActwk->actfree[2] |= 1;
-    ((Sint16 *)pActwk)[29] = -8;
-    ((Sint16 *)pActwk)[31] = 16;
+    pActwk->state.egg1.flags |= 1;
+    pActwk->state.egg1.limb.offset_x.w.h = -8;
+    pActwk->state.egg1.limb.offset_y.w.h = 16;
     leg3_set_not_grd(pActwk);
     return 1;
 }
 
 void leg3_on_the_ground(sprite_status *pActwk) {
-    Sint16 subact;
+    sprite_status *subact;
 
-    pActwk->actfree[2] |= 16;
-    subact = ((Sint16 *)pActwk)[25];
-    actwk[subact].actfree[2] |= 16;
-    subact = ((Sint16 *)&actwk[subact])[25];
-    actwk[subact].actfree[2] |= 16;
+    pActwk->state.egg1.flags |= 16;
+    subact = pActwk->state.egg1.parent;
+    subact->state.egg1.flags |= 16;
+    subact = subact->state.egg1.parent;
+    subact->state.egg1.flags |= 16;
 
-    subact = ((Sint16 *)&actwk[subact])[25];
-    subact = ((Sint16 *)&actwk[subact])[25];
-    actwk[subact].actfree[11] = 8;
+    subact = subact->state.egg1.parent;
+    subact = subact->state.egg1.parent;
+    subact->state.egg1.pilot.shake_timer = 8;
 }
 
 Sint32 egg1leg3_01(sprite_status *pActwk) {
-    ((Sint32 *)pActwk)[14] = ((Sint32 *)pActwk)[14] - ((Sint32 *)pActwk)[16];
-    ((Sint32 *)pActwk)[15] = ((Sint32 *)pActwk)[15] + ((Sint32 *)pActwk)[4];
+    pActwk->state.egg1.limb.offset_x.l -= pActwk->state.egg1.limb.velocity_x;
+    pActwk->state.egg1.limb.offset_y.l += pActwk->state.egg1.limb.velocity_y;
 
-    if (pActwk->actfree[2] & 16) {
-        if (pActwk->actfree[2] & 128) {
+    if (pActwk->state.egg1.flags & 16) {
+        if (pActwk->state.egg1.flags & 128) {
 
-            if (((Sint16 *)pActwk)[31] < 12) {
+            if (pActwk->state.egg1.limb.offset_y.w.h < 12) {
 
                 leg3_set(pActwk);
                 if (0 >= emycol_d(pActwk)) {
@@ -2256,14 +2106,14 @@ Sint32 egg1leg3_01(sprite_status *pActwk) {
                 return 1;
             } else {
 
-                pActwk->actfree[2] |= 1;
+                pActwk->state.egg1.flags |= 1;
                 pActwk->r_no0 = 4;
                 return 1;
             }
         }
     }
 
-    if (((Sint16 *)pActwk)[31] < 16) {
+    if (pActwk->state.egg1.limb.offset_y.w.h < 16) {
 
         leg3_set(pActwk);
         if (0 >= emycol_d(pActwk)) {
@@ -2272,22 +2122,20 @@ Sint32 egg1leg3_01(sprite_status *pActwk) {
         }
     } else {
 
-        pActwk->actfree[2] |= 1;
+        pActwk->state.egg1.flags |= 1;
         pActwk->r_no0 = 4;
     }
     return 1;
 }
 
 Sint32 egg1leg3_03(sprite_status *pActwk) {
-    ((Sint32 *)pActwk)[14] = ((Sint32 *)pActwk)[14] + ((Sint32 *)pActwk)[16];
-    ((Sint32 *)pActwk)[15] = ((Sint32 *)pActwk)[15] - ((Sint32 *)pActwk)[4];
-    if (((Sint32 *)pActwk)[15] <= 0) {
+    pActwk->state.egg1.limb.offset_x.l += pActwk->state.egg1.limb.velocity_x;
+    pActwk->state.egg1.limb.offset_y.l -= pActwk->state.egg1.limb.velocity_y;
+    if (pActwk->state.egg1.limb.offset_y.l <= 0) {
 
-        ((Sint16 *)pActwk)[29] = 0;
-        ((Sint16 *)pActwk)[28] = 0;
-        ((Sint16 *)pActwk)[31] = 0;
-        ((Sint16 *)pActwk)[30] = 0;
-        pActwk->actfree[2] |= 1;
+        pActwk->state.egg1.limb.offset_x.l = 0;
+        pActwk->state.egg1.limb.offset_y.l = 0;
+        pActwk->state.egg1.flags |= 1;
         pActwk->r_no0 = 8;
     }
     leg3_set(pActwk);
@@ -2296,7 +2144,7 @@ Sint32 egg1leg3_03(sprite_status *pActwk) {
 
 Sint32 egg1leg3_02(sprite_status *pActwk) {
 
-    if (!(pActwk->actfree[2] & 16)) {
+    if (!(pActwk->state.egg1.flags & 16)) {
         leg3_set_not_grd(pActwk);
         if (0 >= emycol_d(pActwk)) {
 
@@ -2313,78 +2161,78 @@ Sint32 egg1leg3_04(sprite_status *pActwk) {
 }
 
 Sint32 egg1leg3_05(sprite_status *pActwk) {
-    Sint16 subact;
+    sprite_status *subact;
 
-    subact = ((Sint16 *)pActwk)[25];
-    subact = ((Sint16 *)&actwk[subact])[25];
-    subact = ((Sint16 *)&actwk[subact])[25];
-    subact = ((Sint16 *)&actwk[subact])[26];
-    subact = ((Sint16 *)&actwk[subact])[26];
-    subact = ((Sint16 *)&actwk[subact])[26];
-    pActwk->xposi.w.h = actwk[subact].xposi.w.h - 10;
-    pActwk->yposi.w.h = actwk[subact].yposi.w.h;
-    ((Sint16 *)pActwk)[29] = ((Sint16 *)&actwk[subact])[29];
-    ((Sint16 *)pActwk)[31] = ((Sint16 *)&actwk[subact])[31];
+    subact = pActwk->state.egg1.parent;
+    subact = subact->state.egg1.parent;
+    subact = subact->state.egg1.parent;
+    subact = subact->state.egg1.child;
+    subact = subact->state.egg1.child;
+    subact = subact->state.egg1.child;
+    pActwk->xposi.w.h = subact->xposi.w.h - 10;
+    pActwk->yposi.w.h = subact->yposi.w.h;
+    pActwk->state.egg1.limb.offset_x.w.h = subact->state.egg1.limb.offset_x.w.h;
+    pActwk->state.egg1.limb.offset_y.w.h = subact->state.egg1.limb.offset_y.w.h;
     return 1;
 }
 
 void leg3_set(sprite_status *pActwk) {
-    Sint16 subact;
+    sprite_status *subact;
     Sint32 xs, ys;
 
-    if (!(pActwk->actfree[2] & 16)) {
+    if (!(pActwk->state.egg1.flags & 16)) {
         leg3_set_not_grd(pActwk);
-    } else if (pActwk->actfree[2] & 32) {
+    } else if (pActwk->state.egg1.flags & 32) {
 
-        xs = ((Sint32 *)pActwk)[16];
-        ys = ((Sint32 *)pActwk)[4];
+        xs = pActwk->state.egg1.limb.velocity_x;
+        ys = pActwk->state.egg1.limb.velocity_y;
 
         if (pActwk->r_no0 != 6) {
             xs = -xs;
             ys = -ys;
         }
 
-        subact = ((Sint16 *)pActwk)[25];
-        actwk[subact].xposi.l -= xs;
-        actwk[subact].yposi.l += ys;
-        subact = ((Sint16 *)&actwk[subact])[25];
-        actwk[subact].xposi.l -= xs;
-        actwk[subact].yposi.l += ys;
-        subact = ((Sint16 *)&actwk[subact])[25];
-        actwk[subact].xposi.l -= xs;
-        actwk[subact].yposi.l += ys;
-        subact = ((Sint16 *)&actwk[subact])[25];
-        actwk[subact].xposi.l -= xs;
-        actwk[subact].yposi.l += ys;
+        subact = pActwk->state.egg1.parent;
+        subact->xposi.l -= xs;
+        subact->yposi.l += ys;
+        subact = subact->state.egg1.parent;
+        subact->xposi.l -= xs;
+        subact->yposi.l += ys;
+        subact = subact->state.egg1.parent;
+        subact->xposi.l -= xs;
+        subact->yposi.l += ys;
+        subact = subact->state.egg1.parent;
+        subact->xposi.l -= xs;
+        subact->yposi.l += ys;
     }
 }
 
 Sint32 egg1leg3_06(sprite_status *pActwk) {
     Sint32 ret = 1;
 
-    if (!(pActwk->actfree[2] & 2)) {
-        pActwk->actfree[2] |= 2;
+    if (!(pActwk->state.egg1.flags & 2)) {
+        pActwk->state.egg1.flags |= 2;
 
-        if (pActwk->actfree[2] & 16) {
-            ((Sint32 *)pActwk)[16] = 0;
-            ((Sint32 *)pActwk)[4] = -143360;
+        if (pActwk->state.egg1.flags & 16) {
+            pActwk->state.egg1.limb.velocity_x = 0;
+            pActwk->state.egg1.limb.velocity_y = -143360;
         } else {
-            ((Sint32 *)pActwk)[16] = 0;
-            ((Sint32 *)pActwk)[4] = -143360;
+            pActwk->state.egg1.limb.velocity_x = 0;
+            pActwk->state.egg1.limb.velocity_y = -143360;
         }
     } else {
 
-        if (!(pActwk->actfree[2] & 16)) {
-            ((Sint32 *)pActwk)[16] = ((Sint32 *)pActwk)[16] - 1632;
-            ((Sint32 *)pActwk)[4] = ((Sint32 *)pActwk)[4] + 5728;
+        if (!(pActwk->state.egg1.flags & 16)) {
+            pActwk->state.egg1.limb.velocity_x -= 1632;
+            pActwk->state.egg1.limb.velocity_y += 5728;
         } else {
-            ((Sint32 *)pActwk)[16] = ((Sint32 *)pActwk)[16] + 1632;
-            ((Sint32 *)pActwk)[4] = ((Sint32 *)pActwk)[4] + 5728;
+            pActwk->state.egg1.limb.velocity_x += 1632;
+            pActwk->state.egg1.limb.velocity_y += 5728;
         }
     }
 
-    pActwk->xposi.l += ((Sint32 *)pActwk)[16];
-    pActwk->yposi.l += ((Sint32 *)pActwk)[4];
+    pActwk->xposi.l += pActwk->state.egg1.limb.velocity_x;
+    pActwk->yposi.l += pActwk->state.egg1.limb.velocity_y;
     if (pActwk->yposi.w.h >= 576) {
         ret = 0;
         frameout(pActwk);
@@ -2400,8 +2248,8 @@ void bom_set(sprite_status *pActwk) {
     Sint16 bom_tbl[20] = {-48, -16, 48,  16, -16, -16, 16, 16,  -32, 0,
                           48,  -16, -48, 16, -16, 16,  16, -16, 32,  0};
 
-    if (pActwk->actfree[1] % 4 == 0) {
-        temp = (Sint16)(pActwk->actfree[1] / 4) % 10 * 2;
+    if (pActwk->state.egg1.pilot.timer % 4 == 0) {
+        temp = (Sint16)(pActwk->state.egg1.pilot.timer / 4) % 10 * 2;
         if (actwkchk(&subActwk) == 0) {
             subActwk->r_no1 = 255;
 

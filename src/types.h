@@ -187,6 +187,32 @@ typedef struct {
     Uint8 angle;
 } marker_state;
 
+typedef struct {
+    Sint16 pivot_x, pivot_y;
+    Uint16 angle;
+    Sint16 angular_speed, acceleration;
+    Sint16 forward_limit, return_limit;
+    Uint8 link_count, link_index;
+    Uint8 returning;
+} swing_state;
+
+typedef struct {
+    sprite_status *parent, *child, *other_child;
+    Uint8 flags;
+    union {
+        struct {
+            Uint8 animation_timer, hit_points, timer, hit_cooldown, shake_timer;
+            Sint16 explosion_x, explosion_y, hover_offset;
+        } pilot;
+        struct {
+            int_union offset_x, offset_y;
+            Sint32 velocity_x, velocity_y;
+            Uint8 angle, angle_step, remaining_steps;
+            ushort_union explosion_timer;
+        } limb;
+    };
+} egg1_state;
+
 struct sprite_status {
     Uint8 actno;
     Uint8 actflg;
@@ -264,6 +290,8 @@ struct sprite_status {
     };
     union {
         marker_state marker;
+        swing_state swing;
+        egg1_state egg1;
         struct {
             Sint16 origin_x, origin_y;
             Uint8 phase, step, depression, delay;

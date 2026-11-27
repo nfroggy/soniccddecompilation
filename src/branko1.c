@@ -32,7 +32,7 @@ static sprite_pattern pat2 = {1, {{-8, -8, 0, SPRITE_BRANKO1_BASE + 2}}};
 sprite_pattern *branko1pat[3] = {&pat0, &pat1, &pat2};
 static void (*branko1_move_tbl[2])(sprite_status *) = {&branko1_init,
                                                        &branko1_move};
-static brankodata branko1_initbl[8] = {
+static const brankodata branko1_initbl[8] = {
     {-16384, 8, 512, -512},
     {-16384, 2, 256, -256},
     {-16384, -2, BRANKO1_INITBL_AREA1_2, 256},
@@ -45,12 +45,12 @@ static brankodata branko1_initbl[8] = {
 void branko1(sprite_status *pActwk) {
     branko1_move_tbl[pActwk->r_no0 / 2](pActwk);
     actionsub(pActwk);
-    frameout_s00(pActwk, ((Sint16 *)pActwk)[29]);
+    frameout_s00(pActwk, pActwk->state.swing.pivot_x);
 }
 
 static void branko1_init(sprite_status *pActwk) {
-    Sint32 i;
-    Uint8 knum;
+    swing_state *swing = &pActwk->state.swing;
+    const brankodata *motion = &branko1_initbl[((Uint8)pActwk->userflag.b.h >> 4) & 7];
     sprite_status *pNewact;
 
     pActwk->r_no0 += 2;
@@ -61,95 +61,71 @@ static void branko1_init(sprite_status *pActwk) {
     pActwk->sprhsize = 24;
     pActwk->sprvsize = 8;
 
-    if (pActwk->actfree[18] == 0) {
-        ((Uint16 *)pActwk)[29] = pActwk->xposi.w.h;
-        ((Uint16 *)pActwk)[27] = pActwk->yposi.w.h;
-        pActwk->actfree[5] = knum = (Uint8)(pActwk->userflag.b.h & 15);
+    if (swing->link_index == 0) {
+        swing->pivot_x = pActwk->xposi.w.h;
+        swing->pivot_y = pActwk->yposi.w.h;
+        swing->link_count = (Uint8)pActwk->userflag.b.h & 15;
 
-        for (; knum > 0; --knum) {
-            if (actwkchk(&pNewact) == 0) {
-
-                pNewact->actno = 41;
-                ((Uint16 *)pNewact)[29] = ((Uint16 *)pActwk)[29];
-
-                ((Uint16 *)pNewact)[27] = ((Uint16 *)pActwk)[27];
-
-                pNewact->userflag.b.h = pActwk->userflag.b.h;
-                pNewact->actfree[5] = pActwk->actfree[5];
-                pNewact->actfree[18] = knum;
-
-                if (pActwk->actfree[5] == knum) {
-
-                    pNewact->patno = 1;
-                } else {
-                    pNewact->patno = 2;
-                }
-            }
+        for (Uint8 link = swing->link_count; link > 0; --link) {
+            if (actwkchk(&pNewact) != 0)
+                break;
+            pNewact->actno = pActwk->actno;
+            pNewact->userflag.b.h = pActwk->userflag.b.h;
+            pNewact->state.swing.pivot_x = swing->pivot_x;
+            pNewact->state.swing.pivot_y = swing->pivot_y;
+            pNewact->state.swing.link_count = swing->link_count;
+            pNewact->state.swing.link_index = link;
+            pNewact->patno = link == swing->link_count ? 1 : 2;
         }
     }
 
-    i = (Uint8)(pActwk->userflag.b.h & 112) >> 4;
-    ((Sint16 *)pActwk)[31] = branko1_initbl[i].angle;
-    ((Sint16 *)pActwk)[33] = branko1_initbl[i].accel;
-    ((Sint16 *)pActwk)[28] = branko1_initbl[i].area1;
-    ((Sint16 *)pActwk)[30] = branko1_initbl[i].area2;
+    swing->angle = (Uint16)motion->angle;
+    swing->acceleration = motion->accel;
+    swing->forward_limit = motion->area1;
+    swing->return_limit = motion->area2;
 
     branko1_move(pActwk);
 }
 
 static void branko1_move(sprite_status *pActwk) {
-    Sint32 xwk, ywk;
+    Sint16 previous_x = pActwk->xposi.w.h;
+    Sint16 previous_y = pActwk->yposi.w.h;
 
-    xwk = pActwk->xposi.l;
-    ywk = pActwk->yposi.l;
     branko1_posiset(pActwk);
-    if (pActwk->actfree[5] == pActwk->actfree[18]) {
-        pActwk->xspeed.w = (pActwk->xposi.l - xwk) >> 8;
-        pActwk->yspeed.w = (pActwk->yposi.l - ywk) >> 8;
+    if (pActwk->state.swing.link_count == pActwk->state.swing.link_index) {
+        pActwk->xspeed.w = ((Sint32)pActwk->xposi.w.h - previous_x) * 256;
+        pActwk->yspeed.w = ((Sint32)pActwk->yposi.w.h - previous_y) * 256;
         branko1_ridechk(pActwk);
     }
 }
 
+static Sint16 link_offset(Sint16 direction, Uint8 link_index) {
+    /* Links are 16 pixels apart. The original arithmetic shift rounds down. */
+    Sint32 offset = (Sint32)direction * link_index;
+    return offset / 16 - (offset % 16 < 0);
+}
+
 static void branko1_posiset(sprite_status *pActwk) {
-    Sint16 spdwk, sinwk, coswk;
-    Uint32 lSinwk, lCoswk;
-    ushort_union direc;
+    swing_state *swing = &pActwk->state.swing;
+    Sint16 sinwk, coswk;
+    Sint16 limit = swing->returning ? swing->return_limit : swing->forward_limit;
 
-    if (pActwk->actfree[19] == 0) {
-        spdwk = ((Sint16 *)pActwk)[26] + ((Sint16 *)pActwk)[33];
+    swing->angular_speed += swing->returning ? -swing->acceleration : swing->acceleration;
+    swing->angle += swing->angular_speed;
+    if (swing->angular_speed == limit)
+        swing->returning = !swing->returning;
 
-        ((Sint16 *)pActwk)[26] = spdwk;
-        ((Sint16 *)pActwk)[31] += spdwk;
-        if (((Sint16 *)pActwk)[28] == spdwk) {
-            pActwk->actfree[19] = 255;
-        }
-    } else {
-        spdwk = ((Sint16 *)pActwk)[26] - ((Sint16 *)pActwk)[33];
-
-        ((Sint16 *)pActwk)[26] = spdwk;
-        ((Sint16 *)pActwk)[31] += spdwk;
-        if (((Sint16 *)pActwk)[30] == spdwk) {
-            pActwk->actfree[19] = 0;
-        }
-    }
-
-    direc.w = ((Uint16 *)pActwk)[31];
-    sinset(direc.b.h, &sinwk, &coswk);
-    spdwk = (Sint16)((char *)pActwk)[64] << 4;
-    lSinwk = sinwk * spdwk;
-    lCoswk = coswk * spdwk;
-    sinwk = (Sint16)((Sint32)lSinwk >> 4) >> 4;
-    coswk = (Sint16)((Sint32)lCoswk >> 4) >> 4;
-    pActwk->yposi.w.h = coswk + ((Sint16 *)pActwk)[27];
-    pActwk->xposi.w.h = sinwk + ((Sint16 *)pActwk)[29];
+    sinset(swing->angle >> 8, &sinwk, &coswk);
+    pActwk->xposi.w.h = swing->pivot_x + link_offset(sinwk, swing->link_index);
+    pActwk->yposi.w.h = swing->pivot_y + link_offset(coswk, swing->link_index);
 }
 
 static void branko1_ridechk(sprite_status *pActwk) {
     sprite_status *pPlayerwk;
     Sint32 i;
 
-    for (i = 0, pPlayerwk = &actwk[0]; i < 2; ++i) {
-        ;
+    for (i = 0; i < 2; ++i) {
+        pPlayerwk = &actwk[i];
         pActwk->sprvsize = 8;
 
         if (ridechk(pActwk, pPlayerwk) == 0) {
@@ -163,12 +139,11 @@ static void branko1_ridechk(sprite_status *pActwk) {
         if (pActwk->yposi.w.h >= pPlayerwk->yposi.w.h) {
 
             pPlayerwk->yposi.w.h = pActwk->yposi.w.h -
-                                   (Sint16)((char *)pActwk)[23] -
-                                   (Sint16)((char *)pPlayerwk)[23] + 2;
+                                   (Sint8)pActwk->sprvsize -
+                                   (Sint8)pPlayerwk->sprvsize + 2;
         }
 
     label1:
         pActwk->sprvsize = 8;
-        pPlayerwk = &actwk[1];
     }
 }

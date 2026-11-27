@@ -5,6 +5,8 @@
 #include "../scrchk.h"
 #include "col1c.h"
 
+static Uint32 layer_phase[4];
+
 static void playposiset(void);
 static void scrbinit(Sint16 xWk, Sint16 yWk);
 static void zonescrsetsub0(Sint16 yoffs, Sint16 yline, int_union **pHscrbuf,
@@ -133,20 +135,19 @@ static void scrbinit(Sint16 xWk, Sint16 yWk) {
     scrc_h_posit.w.h = (Uint16)(xWk / 16 * 3);
     scrz_h_posit.w.h = (Uint16)(xWk / 32 * 3);
 
-    sMemSet(hscrollwork, 0, 16);
+    sMemSet(layer_phase, 0, sizeof(layer_phase));
 }
 
 void scroll(void) {
     Sint16 *pHScrollWork;
     int_union *pHScrollBuff;
-    int_union *psHscr;
     Sint32 i;
     Sint32 j;
     Uint16 wD1;
 
     int_union lD0, lD2;
     Sint32 lD4, lD5;
-    static Sint32 scaddtbl[4] = {65536, 49152, 32768, 16384};
+    static const Uint32 scaddtbl[4] = {65536, 49152, 32768, 16384};
     Uint8 z12d_cnttbl[4] = {0, 4, 3, 3};
 
     if (scroll_start.b.h)
@@ -174,21 +175,12 @@ void scroll(void) {
     scrflagb.b.h = scrflagb.b.h | scrflagz.b.h | scrflagc.b.h;
     scrflagz.b.h = scrflagc.b.h = 0;
 
-    psHscr = (int_union *)hscrollwork;
-    for (i = 0; i < 4; ++i) {
-        psHscr->l += scaddtbl[i];
-        ++psHscr;
-    }
-
     lD0.w.h = -scra_h_posit.w.h;
-    psHscr = (int_union *)hscrollwork;
-    pHScrollWork = &hscrollwork[8];
-    for (i = 3; i >= 0; --i) {
-
-        wD1 = -(psHscr->w.h + scrz_h_posit.w.h);
-        ++psHscr;
-        for (j = z12d_cnttbl[i]; j >= 0; --j) {
-
+    pHScrollWork = hscrollwork;
+    for (i = 0; i < 4; ++i) {
+        layer_phase[i] += scaddtbl[i];
+        wD1 = -((Sint32)(layer_phase[i] >> 16) + scrz_h_posit.w.h);
+        for (j = z12d_cnttbl[3 - i]; j >= 0; --j) {
             *pHScrollWork++ = wD1;
         }
     }
@@ -212,7 +204,7 @@ void scroll(void) {
     }
 
     pHScrollBuff = lphscrollbuff;
-    pHScrollWork = &hscrollwork[8];
+    pHScrollWork = hscrollwork;
     lD2.w.l = lD0.w.l = scrb_v_posit.w.h;
     lD0.w.l = (Uint16)(lD0.w.l & 504) >> 2;
     wD1 = 28;
