@@ -52,7 +52,7 @@ void beem6_wait(sprite_status *actionwk) {
     if (actionwk->userflag.b.h == 0)
         return;
     beem6_posiset(actionwk);
-    if (((Sint16 *)actionwk)[31] != 0) {
+    if (actionwk->state.electric_floor.timer != 0) {
         cntdwn(actionwk);
         return;
     }
@@ -74,16 +74,16 @@ void beem6_wait(sprite_status *actionwk) {
             d0 = 240;
     }
 
-    ((Sint16 *)actionwk)[31] = d0;
+    actionwk->state.electric_floor.timer = d0;
 }
 
 void cntdwn(sprite_status *actionwk) {
-    if (--((Sint16 *)actionwk)[31])
+    if (--actionwk->state.electric_floor.timer)
         return;
     actionwk->r_no0 += 2;
-    ((Sint16 *)actionwk)[31] = 120;
-    ((Sint16 *)actionwk)[26] = 90;
-    actionwk->actfree[4] = 0;
+    actionwk->state.electric_floor.timer = 120;
+    actionwk->state.electric_floor.warning_timer = 90;
+    actionwk->state.electric_floor.flash = 0;
 
     if (!(actionwk->actflg & 128)) {
         beem6_move(actionwk);
@@ -95,23 +95,24 @@ void cntdwn(sprite_status *actionwk) {
 
 void beem6_move(sprite_status *actionwk) {
     beem6_posiset(actionwk);
-    if (((Sint16 *)actionwk)[26] != 0) {
-        maeclrset(actionwk, actionwk->actfree[18]);
-        if (--((Sint16 *)actionwk)[26])
+    if (actionwk->state.electric_floor.warning_timer != 0) {
+        maeclrset(actionwk, actionwk->state.electric_floor.phase);
+        if (--actionwk->state.electric_floor.warning_timer)
             return;
         clrset0();
     }
 
-    st6clrchg = actionwk->actfree[18] + 1;
-    clrset1(actionwk, actionwk->actfree[18]);
-    if (--((Sint16 *)actionwk)[31])
+    st6clrchg = actionwk->state.electric_floor.phase + 1;
+    clrset1(actionwk, actionwk->state.electric_floor.phase);
+    if (--actionwk->state.electric_floor.timer)
         return;
     actionwk->r_no0 -= 2;
     st6clrchg = 0;
-    if (++actionwk->actfree[18] < 3)
+    if (++actionwk->state.electric_floor.phase < 3)
         return;
-    actionwk->actfree[18] = 0;
-    ((Sint16 *)actionwk)[33] = 0;
+    actionwk->state.electric_floor.phase = 0;
+    actionwk->state.electric_floor.color_index = 0;
+    actionwk->state.electric_floor.glow_index = 0;
 }
 
 void beem6_posiset(sprite_status *actionwk) {
@@ -229,15 +230,15 @@ void clrset1(sprite_status *actionwk, char d0) {
             a1 = clrtblD;
     }
 
-    col = a1[actionwk->actfree[20]];
+    col = a1[actionwk->state.electric_floor.color_index];
     dummy.peRed = (col & 15) * 16;
     dummy.peGreen = col & 240;
     dummy.peBlue = (col & 3840) >> 4;
     dummy.peFlags = 1;
     *lpPe_a2++ = dummy;
-    col = a1[++actionwk->actfree[20]];
+    col = a1[++actionwk->state.electric_floor.color_index];
     if (col == -1)
-        actionwk->actfree[20] = 0;
+        actionwk->state.electric_floor.color_index = 0;
 
     lpPe_a2 = &lpcolorwk[32];
     a1 = clrtblB2;
@@ -248,15 +249,15 @@ void clrset1(sprite_status *actionwk, char d0) {
             a1 = clrtblD2;
     }
 
-    col = a1[actionwk->actfree[21]];
+    col = a1[actionwk->state.electric_floor.glow_index];
     dummy.peRed = (col & 15) * 16;
     dummy.peGreen = col & 240;
     dummy.peBlue = (col & 3840) >> 4;
     dummy.peFlags = 1;
     *lpPe_a2++ = dummy;
-    col = a1[++actionwk->actfree[21]];
+    col = a1[++actionwk->state.electric_floor.glow_index];
     if (col == -1)
-        actionwk->actfree[21] = 0;
+        actionwk->state.electric_floor.glow_index = 0;
 }
 
 void maeclrset(sprite_status *actionwk, char d0) {
@@ -270,7 +271,7 @@ void maeclrset(sprite_status *actionwk, char d0) {
 
     col = 128;
 
-    if (actionwk->actfree[4] & 2)
+    if (actionwk->state.electric_floor.flash & 2)
         col = 0;
 
     dummy.peRed = (col & 15) * 16;
@@ -279,6 +280,6 @@ void maeclrset(sprite_status *actionwk, char d0) {
     dummy.peFlags = 1;
     *lpPe_a2++ = dummy;
 
-    ++actionwk->actfree[4];
-    actionwk->actfree[4] &= 3;
+    ++actionwk->state.electric_floor.flash;
+    actionwk->state.electric_floor.flash &= 3;
 }

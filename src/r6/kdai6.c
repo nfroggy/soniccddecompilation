@@ -13,18 +13,18 @@ extern sprite_pattern *kdai6pat[6];
 void kdai6(sprite_status *pActwk) {
     kdai6_tbl[pActwk->r_no0 / 2](pActwk);
     actionsub(pActwk);
-    frameout_s00(pActwk, ((Sint16 *)pActwk)[29]);
+    frameout_s00(pActwk, pActwk->state.platform.origin_x);
 }
 
-Sint16 kdai6_ridechk(sprite_status *pActwk) { ridechk(pActwk, &actwk[0]); }
+Sint16 kdai6_ridechk(sprite_status *pActwk) { return ridechk(pActwk, &actwk[0]); }
 
 void kdai6_init(sprite_status *pActwk) {
     pActwk->actflg |= 4;
     pActwk->sprpri = 1;
     pActwk->sproffset = 17258;
     pActwk->patbase = kdai6pat;
-    ((Sint16 *)pActwk)[29] = pActwk->xposi.w.h;
-    ((Sint16 *)pActwk)[27] = pActwk->yposi.w.h;
+    pActwk->state.platform.origin_x = pActwk->xposi.w.h;
+    pActwk->state.platform.origin_y = pActwk->yposi.w.h;
     pActwk->sprvsize = 12;
     pActwk->sprhsize = 16;
     pActwk->r_no0 += 2;
@@ -46,19 +46,19 @@ void kdai6_move(sprite_status *pActwk) {
     pPlaywk->cddat |= 1;
     pPlaywk->actflg &= 252;
     pPlaywk->actflg |= 1;
-    if (!(pPlaywk->actfree[2] & 1)) {
+    if (!(pPlaywk->player.movement_flags & 1)) {
         pPlaywk->mstno.b.h = 45;
-        pPlaywk->actfree[1] = 0;
+        pPlaywk->player.orbit_angle = 0;
         iD0 = pPlaywk->xposi.w.h - pActwk->xposi.w.h;
         if (iD0 < 0) {
             iD0 = -iD0;
-            pPlaywk->actfree[1] = 128;
+            pPlaywk->player.orbit_angle = 128;
         }
 
-        pPlaywk->actfree[15] = iD0;
+        pPlaywk->player.orbit_radius = iD0;
     }
 
-    pPlaywk->actfree[2] |= 1;
+    pPlaywk->player.movement_flags |= 1;
     if ((Uint32)pPlaywk->r_no0 >= 6)
         return;
 
@@ -85,21 +85,21 @@ void kaiten_play(sprite_status *pActwk) {
     int_union lD0;
 
     pPlaywk = &actwk[0];
-    pPlaywk->actfree[1] += 4;
-    sinset(pPlaywk->actfree[1], &iSin, &iCos);
-    byD0 = pPlaywk->actfree[15];
+    pPlaywk->player.orbit_angle += 4;
+    sinset(pPlaywk->player.orbit_angle, &iSin, &iCos);
+    byD0 = pPlaywk->player.orbit_radius;
     lD0.w.l = (Uint16)byD0;
     lD0.l = lD0.w.l * iCos;
     lD0.l >>= 8;
     pPlaywk->xposi.w.h = pActwk->xposi.w.h + lD0.w.l;
 
-    byD0 = pPlaywk->actfree[1];
+    byD0 = pPlaywk->player.orbit_angle;
     byD1 = byD0;
     byD0 &= 240;
     byD0 >>= 4;
     pPlaywk->patcnt = tbl[byD0];
     if (!(byD1 & 63))
-        ++pPlaywk->actfree[15];
+        ++pPlaywk->player.orbit_radius;
 
     swdata.w = swdata1.w;
     if (pPlaywk->actno != 1)
@@ -129,24 +129,24 @@ void k_move(sprite_status *pActwk) {
     if (pPlaywk->xposi.w.h - pActwk->xposi.w.h < 0) {
 
         if (swdata.b.h & 4) {
-            ++pPlaywk->actfree[15];
+            ++pPlaywk->player.orbit_radius;
             return;
         }
         if (swdata.b.h & 8) {
-            --pPlaywk->actfree[15];
-            if (((char *)pPlaywk)[61] < 0)
-                pPlaywk->actfree[15] = 0;
+            --pPlaywk->player.orbit_radius;
+            if ((Sint8)pPlaywk->player.orbit_radius < 0)
+                pPlaywk->player.orbit_radius = 0;
         }
     } else {
 
         if (swdata.b.h & 8) {
-            ++pPlaywk->actfree[15];
+            ++pPlaywk->player.orbit_radius;
             return;
         }
         if (swdata.b.h & 4) {
-            --pPlaywk->actfree[15];
-            if (((char *)pPlaywk)[61] < 0)
-                pPlaywk->actfree[15] = 0;
+            --pPlaywk->player.orbit_radius;
+            if ((Sint8)pPlaywk->player.orbit_radius < 0)
+                pPlaywk->player.orbit_radius = 0;
         }
     }
 }
@@ -161,7 +161,7 @@ void jumpchk_d(sprite_status *pActwk) {
     byD0 = pActwk->actno;
     if (!(swdata.b.l & 112))
         return;
-    pPlaywk->actfree[2] = 0;
+    pPlaywk->player.movement_flags = 0;
 
     byD0 = pPlaywk->direc.b.h;
     byD0 -= 64;
@@ -175,8 +175,8 @@ void jumpchk_d(sprite_status *pActwk) {
 
     pPlaywk->cddat |= 2;
     pPlaywk->cddat &= 223;
-    pPlaywk->actfree[18] = 1;
-    pPlaywk->actfree[14] = 0;
+    pPlaywk->player.jumping = 1;
+    pPlaywk->player.stick_to_floor = 0;
 
     if (chibi_flag != 0) {
         pPlaywk->sprvsize = 10;
@@ -213,7 +213,7 @@ void kd_mv_up(sprite_status *pActwk) {
     Sint16 iD0;
 
     iD0 = kd_dair6_sub2(pActwk);
-    iD0 = -iD0 + ((Sint16 *)pActwk)[27];
+    iD0 = -iD0 + pActwk->state.platform.origin_y;
     pActwk->yposi.w.h = iD0;
 }
 
@@ -221,7 +221,7 @@ void kd_mv_down(sprite_status *pActwk) {
     Sint16 iD0;
 
     iD0 = kd_dair6_sub2(pActwk);
-    pActwk->yposi.w.h = iD0 + ((Sint16 *)pActwk)[27];
+    pActwk->yposi.w.h = iD0 + pActwk->state.platform.origin_y;
 }
 
 void kd_mv_right(sprite_status *pActwk) {
@@ -231,7 +231,7 @@ void kd_mv_right(sprite_status *pActwk) {
 
     lXsv = pActwk->xposi.l;
     iD0 = kd_dair6_sub2(pActwk);
-    pActwk->xposi.w.h = iD0 + ((Sint16 *)pActwk)[29];
+    pActwk->xposi.w.h = iD0 + pActwk->state.platform.origin_x;
 
     lD0.l = pActwk->xposi.l - lXsv;
     lD0.l >>= 8;
@@ -245,7 +245,7 @@ void kd_mv_left(sprite_status *pActwk) {
 
     lXsv = pActwk->xposi.l;
     iD0 = kd_dair6_sub2(pActwk);
-    pActwk->xposi.w.h = -iD0 + ((Sint16 *)pActwk)[29];
+    pActwk->xposi.w.h = -iD0 + pActwk->state.platform.origin_x;
 
     lD0.l = pActwk->xposi.l - lXsv;
     lD0.l >>= 8;
@@ -264,6 +264,6 @@ Sint16 kd_dair6_sub2(sprite_status *pActwk) {
     iSin += iSin;
     iSin /= 16;
 
-    ++pActwk->actfree[16];
+    ++pActwk->state.platform.phase;
     return iSin;
 }

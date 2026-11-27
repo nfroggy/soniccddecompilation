@@ -29,7 +29,7 @@ static sprite_pattern mov02 = {1, {{-8, -4, 0, 304}}};
 static sprite_pattern mov03 = {1, {{-20, -24, 0, 305}}};
 static sprite_pattern mov04 = {1, {{-20, -24, 0, 306}}};
 sprite_pattern *pat_movie[6] = {&mov00, &pat00, &mov01, &mov02, &mov03, &mov04};
-static char tbl0[37] = {1,   0,   0,   5,   -18, -10, 10, -10, 10,  15,
+static const Sint8 tbl0[37] = {1,   0,   0,   5,   -18, -10, 10, -10, 10,  15,
                         0,   -18, 20,  -10, 18,  22,  8,  23,  25,  13,
                         -10, 28,  -3,  -25, 30,  10,  20, 32,  -10, 2,
                         35,  13,  -10, 40,  -10, 10,  -1};
@@ -67,7 +67,7 @@ static void m_init(sprite_status *moviewk) {
     moviewk->colino = 251;
 
     moviewk->patbase = pat_movie;
-    ((char **)moviewk)[12] = tbl0;
+    moviewk->state.projector.explosions = tbl0;
 
     if (actwkchk(&new_actwk) != 0) {
         die(moviewk);
@@ -77,7 +77,7 @@ static void m_init(sprite_status *moviewk) {
     new_actwk->xposi.w.h = moviewk->xposi.w.h - 21;
     new_actwk->yposi.w.h = moviewk->yposi.w.h - 7;
     new_actwk->userflag.b.h = -1;
-    ((Uint16 *)new_actwk)[33] = moviewk - actwk;
+    new_actwk->movie_child.parent_slot = moviewk - actwk;
 
     if (actwkchk(&new_actwk) != 0) {
         die(moviewk);
@@ -87,7 +87,7 @@ static void m_init(sprite_status *moviewk) {
     new_actwk->xposi.w.h = moviewk->xposi.w.h - 72;
     new_actwk->yposi.w.h = moviewk->yposi.w.h - 4;
     new_actwk->userflag.b.h = 1;
-    ((Uint16 *)new_actwk)[33] = moviewk - actwk;
+    new_actwk->movie_child.parent_slot = moviewk - actwk;
 
     if (actwkchk(&new_actwk) != 0) {
         die(moviewk);
@@ -97,7 +97,7 @@ static void m_init(sprite_status *moviewk) {
     new_actwk->xposi.w.h = moviewk->xposi.w.h - 72;
     new_actwk->yposi.w.h = moviewk->yposi.w.h - 24;
     new_actwk->userflag.b.h = -128;
-    ((Uint16 *)new_actwk)[33] = moviewk - actwk;
+    new_actwk->movie_child.parent_slot = moviewk - actwk;
 
     if (actwkchk(&new_actwk) != 0) {
         die(moviewk);
@@ -107,7 +107,7 @@ static void m_init(sprite_status *moviewk) {
     new_actwk->xposi.w.h = moviewk->xposi.w.h - 84;
     new_actwk->yposi.w.h = moviewk->yposi.w.h + 7;
     new_actwk->userflag.b.h = -127;
-    ((Uint16 *)new_actwk)[33] = moviewk - actwk;
+    new_actwk->movie_child.parent_slot = moviewk - actwk;
 }
 
 static void m_wait(sprite_status *moviewk) {
@@ -121,7 +121,7 @@ static void m_wait(sprite_status *moviewk) {
 static void m_die(sprite_status *moviewk) {
     moviewk->r_no0 += 2;
     moviewk->patno = 1;
-    moviewk->actfree[21] = 255;
+    moviewk->movie_parent.destroyed = 255;
 
     if (hitchk(moviewk, &actwk[0]) != 0)
         ride_on_clr(moviewk, &actwk[0]);
@@ -129,21 +129,22 @@ static void m_die(sprite_status *moviewk) {
 }
 
 static void m_baku(sprite_status *moviewk) {
-    char *data_tbl, time_limit, x_add, y_add;
+    const Sint8 *data_tbl;
+    Sint8 time_limit, x_add, y_add;
     sprite_status *new_actwk;
 
-    data_tbl = ((char **)moviewk)[12];
+    data_tbl = moviewk->state.projector.explosions;
     if ((time_limit = data_tbl[0]) < 0) {
         moviewk->r_no0 += 2;
-        ((Sint16 *)moviewk)[23] = 60;
+        moviewk->state.projector.timer = 60;
         return;
     }
 
-    if (++moviewk->actfree[0] != time_limit)
+    if (++moviewk->state.projector.timer != time_limit)
         return;
 
     x_add = data_tbl[1], y_add = data_tbl[2];
-    ((char **)moviewk)[12] = data_tbl + 3;
+    moviewk->state.projector.explosions = data_tbl + 3;
 
     if (actwkchk(&new_actwk) != 0)
         return;
@@ -155,7 +156,7 @@ static void m_baku(sprite_status *moviewk) {
 }
 
 static void m1wait(sprite_status *moviewk) {
-    if (--((Sint16 *)moviewk)[23] == 0) {
+    if (--moviewk->state.projector.timer == 0) {
         projector_flag = 255;
         die(moviewk);
     }
@@ -164,12 +165,12 @@ static void m1wait(sprite_status *moviewk) {
 static void sub(sprite_status *moviewk) {
     sprite_status *parent;
 
-    parent = &actwk[((Uint16 *)moviewk)[33]];
+    parent = &actwk[moviewk->movie_child.parent_slot];
     if (parent->actno != 47) {
         die(moviewk);
         return;
     }
-    if (parent->actfree[21] != 0) {
+    if (parent->movie_parent.destroyed != 0) {
         die(moviewk);
         return;
     }

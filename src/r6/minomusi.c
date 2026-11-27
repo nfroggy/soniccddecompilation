@@ -76,8 +76,8 @@ void body_init(sprite_status *actionwk) {
     actionwk->sproffset = 9352;
     actionwk->colino = 52;
     actionwk->yposi.w.h += 8;
-    ((Sint16 *)actionwk)[28] = actionwk->yposi.w.h;
-    ((Sint16 *)actionwk)[29] = actionwk->yposi.w.h + 95;
+    actionwk->state.bagworm.origin_y = actionwk->yposi.w.h;
+    actionwk->state.bagworm.bottom_y = actionwk->yposi.w.h + 95;
     if (actionwk->userflag.b.h == 0)
         actionwk->patbase = pat_minomusi_e;
     else
@@ -100,18 +100,18 @@ void body_init(sprite_status *actionwk) {
     a1->sprvsize = 32;
     a1->sprhs = 1;
     a1->sprhsize = 1;
-    ((Uint16 *)a1)[30] = actionwk - actwk;
+    a1->state.bagworm.parent_slot = actionwk - actwk;
 }
 
 void body_wait(sprite_status *actionwk) {
     actionwk->r_no0 += 2;
     actionwk->patno = 9;
-    ((Sint16 *)actionwk)[23] = 121;
+    actionwk->state.bagworm.timer = 121;
     body_wait1(actionwk);
 }
 
 void body_wait1(sprite_status *actionwk) {
-    if (--((Sint16 *)actionwk)[23] != 0)
+    if (--actionwk->state.bagworm.timer != 0)
         return;
     if (act_check(actionwk, &actwk[0]))
         actionwk->r_no0 += 2;
@@ -139,15 +139,15 @@ static Sint16 act_check(sprite_status *actionwk, sprite_status *pw) {
 
 void body_down(sprite_status *actionwk) {
     actionwk->r_no0 += 2;
-    ((Sint32 *)actionwk)[13] = 524288;
+    actionwk->state.bagworm.velocity_y = 524288;
     body_down1(actionwk);
 }
 
 void body_down1(sprite_status *actionwk) {
     Sint16 d0;
 
-    actionwk->yposi.l += ((Sint32 *)actionwk)[13];
-    d0 = ((Sint16 *)actionwk)[29] - actionwk->yposi.w.h;
+    actionwk->yposi.l += actionwk->state.bagworm.velocity_y;
+    d0 = actionwk->state.bagworm.bottom_y - actionwk->yposi.w.h;
     if (d0 <= 0) {
         actionwk->yposi.w.h += d0;
         actionwk->r_no0 = 14;
@@ -157,17 +157,17 @@ void body_down1(sprite_status *actionwk) {
 void body_up(sprite_status *actionwk) {
     actionwk->r_no0 += 2;
     if (actionwk->userflag.b.h != 0)
-        ((Sint32 *)actionwk)[13] = 0x20000;
+        actionwk->state.bagworm.velocity_y = 0x20000;
     else
-        ((Sint32 *)actionwk)[13] = 458752;
+        actionwk->state.bagworm.velocity_y = 458752;
     body_up1(actionwk);
 }
 
 void body_up1(sprite_status *actionwk) {
     Sint16 d0;
 
-    actionwk->yposi.l -= ((Sint32 *)actionwk)[13];
-    d0 = ((Sint16 *)actionwk)[28] - actionwk->yposi.w.h;
+    actionwk->yposi.l -= actionwk->state.bagworm.velocity_y;
+    d0 = actionwk->state.bagworm.origin_y - actionwk->yposi.w.h;
     if (d0 >= 0) {
         actionwk->yposi.w.h += d0;
         actionwk->r_no0 = 2;
@@ -185,14 +185,14 @@ void body_stay(sprite_status *actionwk) {
         d0 = 61;
         d1 = 511;
     }
-    ((Sint16 *)actionwk)[23] = d0;
+    actionwk->state.bagworm.timer = d0;
     actionwk->mstno.w = d1;
 }
 
 void body_stay1(sprite_status *actionwk) {
     sprite_status *a1;
 
-    if (--((Sint16 *)actionwk)[23] == 0)
+    if (--actionwk->state.bagworm.timer == 0)
         actionwk->r_no0 = 10;
 
     patchg(actionwk, (Uint8 **)pchg);
@@ -217,17 +217,17 @@ void body_stay1(sprite_status *actionwk) {
     a1->sprvsize = actionwk->sprvsize;
     a1->sprhs = actionwk->sprhs;
     a1->sprhsize = actionwk->sprhsize;
-    ((Uint16 *)a1)[30] = actionwk - actwk;
+    a1->state.bagworm.parent_slot = actionwk - actwk;
 
     a1->colino = 181;
-    if ((char)actionwk->actflg < 0)
+    if ((Sint8)actionwk->actflg < 0)
         soundset(183);
 }
 
 void hari(sprite_status *actionwk) {
     sprite_status *a1;
 
-    a1 = &actwk[((Uint16 *)actionwk)[30]];
+    a1 = &actwk[actionwk->state.bagworm.parent_slot];
     if (a1->patcnt == 1)
         frameout(actionwk);
     else
@@ -238,19 +238,19 @@ void ito(sprite_status *actionwk) {
     sprite_status *a1;
     Sint16 d0;
 
-    a1 = &actwk[((Uint16 *)actionwk)[30]];
+    a1 = &actwk[actionwk->state.bagworm.parent_slot];
     if (a1->actno != 51) {
         frameout(actionwk);
         return;
     }
 
-    d0 = (a1->yposi.w.h - ((Sint16 *)a1)[28] - 24) >> 3;
+    d0 = (a1->yposi.w.h - a1->state.bagworm.origin_y - 24) >> 3;
     if (d0 < 0)
         d0 = 0;
 
     actionwk->patno = d0;
     d0 <<= 2;
-    d0 += ((Sint16 *)a1)[28] + 16;
+    d0 += a1->state.bagworm.origin_y + 16;
     actionwk->yposi.w.h = d0;
     actionsub(actionwk);
 }

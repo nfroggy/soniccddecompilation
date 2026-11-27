@@ -66,7 +66,7 @@ void m_init(sprite_status *pActwk) {
     }
     m_ini_s(pActwk, pActfree);
 
-    ((Uint16 *)pActwk)[23] = pActfree - actwk;
+    pActwk->state.seesaw.upper_slot = pActfree - actwk;
     pActfree->xposi.w.h -= 40;
     pActfree->yposi.w.h -= 24;
     if (actwkchk(&pActfree) != 0) {
@@ -75,7 +75,7 @@ void m_init(sprite_status *pActwk) {
     }
     m_ini_s(pActwk, pActfree);
 
-    ((Uint16 *)pActwk)[24] = pActfree - actwk;
+    pActwk->state.seesaw.lower_slot = pActfree - actwk;
     pActfree->xposi.w.h += 40;
     pActfree->yposi.w.h += 24;
     pActfree->actflg |= 1;
@@ -96,8 +96,8 @@ void m_ini_s(sprite_status *pActwk, sprite_status *pActfree) {
     pActfree->sprvsize = 8;
     pActfree->patno = 9;
 
-    ((Uint16 *)pActfree)[23] = pActwk - actwk;
-    ((Sint16 *)pActwk)[25] = 120;
+    pActfree->state.seesaw.parent_slot = pActwk - actwk;
+    pActwk->state.seesaw.timer = 120;
 }
 
 void m_move(sprite_status *pActwk) {
@@ -108,22 +108,22 @@ void m_move(sprite_status *pActwk) {
     else
         m_fall(pActwk);
 
-    wActwkNo = ((Uint16 *)pActwk)[24];
+    wActwkNo = pActwk->state.seesaw.lower_slot;
     ridechk(&actwk[wActwkNo], &actwk[0]);
     actionsub(&actwk[wActwkNo]);
 
-    wActwkNo = ((Uint16 *)pActwk)[23];
+    wActwkNo = pActwk->state.seesaw.upper_slot;
     if (ridechk(&actwk[wActwkNo], &actwk[0]) != 0)
-        actwk[wActwkNo].actfree[21] = 255;
+        actwk[wActwkNo].state.seesaw.ridden = 255;
     else
-        actwk[wActwkNo].actfree[21] = 0;
+        actwk[wActwkNo].state.seesaw.ridden = 0;
     actionsub(&actwk[wActwkNo]);
 
-    if (actwk[wActwkNo].actfree[21] == 0) {
+    if (actwk[wActwkNo].state.seesaw.ridden == 0) {
         patchg(pActwk, seesaw_pchg);
     } else {
         pActwk->r_no0 = 4;
-        ((Sint16 *)pActwk)[25] = 3;
+        pActwk->state.seesaw.timer = 3;
         pActwk->patno = 8;
     }
 }
@@ -131,14 +131,14 @@ void m_move(sprite_status *pActwk) {
 void m_stay(sprite_status *pActwk) {
     Sint16 iwk;
 
-    iwk = ((Sint16 *)pActwk)[25];
-    if (((Sint16 *)pActwk)[25] >= 0) {
+    iwk = pActwk->state.seesaw.timer;
+    if (pActwk->state.seesaw.timer >= 0) {
 
-        --((Sint16 *)pActwk)[25];
-        if (((Sint16 *)pActwk)[25] < 0) {
+        --pActwk->state.seesaw.timer;
+        if (pActwk->state.seesaw.timer < 0) {
             pActwk->yspeed.w = 256;
         } else {
-            if (((Sint16 *)pActwk)[25] != 60)
+            if (pActwk->state.seesaw.timer != 60)
                 return;
         }
 
@@ -152,8 +152,8 @@ void m_fall(sprite_status *pActwk) {
     Uint16 wYspd;
     Sint16 iD0, iD1;
 
-    pActSu = &actwk[((Uint16 *)pActwk)[23]];
-    pActSd = &actwk[((Uint16 *)pActwk)[24]];
+    pActSu = &actwk[pActwk->state.seesaw.upper_slot];
+    pActSd = &actwk[pActwk->state.seesaw.lower_slot];
 
     wYspd = pActwk->yspeed.b.h;
     pActwk->yposi.w.h += wYspd;
@@ -178,19 +178,19 @@ void m_fall(sprite_status *pActwk) {
 void m_up(sprite_status *pActwk) {
     sprite_status *pActSd, *pActSu;
     Uint16 wwk_u, wwk_d;
-    pActSd = &actwk[((Uint16 *)pActwk)[24]];
+    pActSd = &actwk[pActwk->state.seesaw.lower_slot];
     pActSd->yposi.w.h -= 24;
     pActwk->yposi.w.h -= 12;
-    --((Sint16 *)pActwk)[25];
-    if (((Sint16 *)pActwk)[25] < 0) {
+    --pActwk->state.seesaw.timer;
+    if (pActwk->state.seesaw.timer < 0) {
 
         pActwk->r_no0 = 2;
         pActwk->yspeed.w = 0;
-        ((Sint16 *)pActwk)[25] = 120;
-        wwk_d = ((Uint16 *)pActwk)[24];
-        wwk_u = ((Uint16 *)pActwk)[23];
-        ((Uint16 *)pActwk)[24] = wwk_u;
-        ((Uint16 *)pActwk)[23] = wwk_d;
+        pActwk->state.seesaw.timer = 120;
+        wwk_d = pActwk->state.seesaw.lower_slot;
+        wwk_u = pActwk->state.seesaw.upper_slot;
+        pActwk->state.seesaw.lower_slot = wwk_u;
+        pActwk->state.seesaw.upper_slot = wwk_d;
         if (pActwk->mstno.b.h > 2)
             pActwk->mstno.b.h = 0;
         else
@@ -199,14 +199,14 @@ void m_up(sprite_status *pActwk) {
     }
 
     actionsub(pActSd);
-    pActSu = &actwk[((Uint16 *)pActwk)[23]];
+    pActSu = &actwk[pActwk->state.seesaw.upper_slot];
     actionsub(pActSu);
 }
 
 void slave(sprite_status *pActwk) {
     sprite_status *pActwk2;
 
-    pActwk2 = &actwk[((Uint16 *)pActwk)[23]];
+    pActwk2 = &actwk[pActwk->state.seesaw.parent_slot];
     if (pActwk2->actno != 44)
         frameout(pActwk);
 }

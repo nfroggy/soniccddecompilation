@@ -57,28 +57,28 @@ void egg6boss(sprite_status *pActwk) {
 void egg6_hitchk(sprite_status *pActwk) {
     sprite_status *pActbp;
 
-    if (!(pActwk->actfree[2] & 1))
+    if (!(pActwk->state.egg6.flags & 1))
         return;
 
-    if (pActwk->actfree[13] != 0) {
-        --pActwk->actfree[13];
-        if (pActwk->actfree[13] == 0)
+    if (pActwk->state.egg6.invulnerability != 0) {
+        --pActwk->state.egg6.invulnerability;
+        if (pActwk->state.egg6.invulnerability == 0)
             egg6_coliset(pActwk);
         return;
     }
 
-    pActbp = &actwk[((Uint16 *)pActwk)[25]];
+    pActbp = &actwk[pActwk->state.egg6.linked_slot];
     if (pActwk->colino != 0) {
         if (pActbp->colino != 0)
             return;
     }
 
-    ++pActwk->actfree[15];
+    ++pActwk->state.egg6.hits;
     pActwk->colino = 0;
     pActbp->colino = 0;
     pActwk->mstno.b.h = 1;
     pActwk->patno = 0;
-    pActwk->actfree[13] = 30;
+    pActwk->state.egg6.invulnerability = 30;
 
     soundset(172);
 }
@@ -86,7 +86,7 @@ void egg6_hitchk(sprite_status *pActwk) {
 void egg6_coliset(sprite_status *pActwk) {
     sprite_status *pActbp;
 
-    pActbp = &actwk[((Uint16 *)pActwk)[25]];
+    pActbp = &actwk[pActwk->state.egg6.linked_slot];
     pActwk->colino = 60;
     pActwk->colicnt = 2;
     pActbp->colino = 61;
@@ -122,10 +122,12 @@ void egg6_start(sprite_status *pActwk) {
 void egg6_ini(sprite_status *pActwk) {
     if (!(bossflag & 15)) {
 
+        if (!make_meca(pActwk)) {
+            stbStx = 1;
+            return;
+        }
         colorset(6);
         colorset2(6);
-
-        make_meca(pActwk);
 
         pActwk->actflg |= 4;
         pActwk->sprpri = 4;
@@ -134,7 +136,7 @@ void egg6_ini(sprite_status *pActwk) {
         pActwk->sproffset = 1004;
         pActwk->patbase = egg6_pat;
 
-        pActwk->actfree[2] |= 1;
+        pActwk->state.egg6.flags |= 1;
         egg6_coliset(pActwk);
 
         bossflag &= 240;
@@ -148,15 +150,15 @@ void egg6_ini(sprite_status *pActwk) {
         return;
     }
 
-    ++((Sint16 *)pActwk)[23];
-    if (((Sint16 *)pActwk)[23] != 120)
+    ++pActwk->state.egg6.timer;
+    if (pActwk->state.egg6.timer != 120)
         return;
 
-    ((Sint16 *)pActwk)[23] = 0;
+    pActwk->state.egg6.timer = 0;
     pActwk->r_no0 = 4;
     pActwk->xspeed.w = 0;
     pActwk->yspeed.w = 768;
-    ((Sint16 *)pActwk)[27] = -1;
+    pActwk->state.egg6.acceleration_y = -1;
 
     sub_sync(103);
 }
@@ -169,16 +171,16 @@ void egg6_down(sprite_status *pActwk) {
 
     wD0.w = 0;
     add_spd2(pActwk);
-    wD0.b.l = pActwk->actfree[3];
+    wD0.b.l = pActwk->state.egg6.floor;
     wD0.w = down_pos[wD0.b.l];
     if ((Sint16)wD0.w > pActwk->yposi.w.h)
         return;
 
     pActwk->yposi.w.h = wD0.w;
     pActwk->r_no0 = 6;
-    ((Sint16 *)pActwk)[23] = 0;
-    pActwk->actfree[11] = 1;
-    pActwk->actfree[10] = 1;
+    pActwk->state.egg6.timer = 0;
+    pActwk->state.egg6.rotor_animation = 1;
+    pActwk->state.egg6.rotor_command = 1;
 
     soundset(177);
 }
@@ -187,26 +189,26 @@ void egg6_hover(sprite_status *pActwk) {
     ushort_union wD0;
 
     wD0.w = get_snc_floor();
-    if (wD0.b.l < pActwk->actfree[3]) {
+    if (wD0.b.l < pActwk->state.egg6.floor) {
 
         egg6_event_retry(pActwk);
         return;
     }
     fuwafuwa(pActwk);
-    if (pActwk->actfree[15] == 0) {
-        ++((Sint16 *)pActwk)[23];
-        if (((Sint16 *)pActwk)[23] < 300)
+    if (pActwk->state.egg6.hits == 0) {
+        ++pActwk->state.egg6.timer;
+        if (pActwk->state.egg6.timer < 300)
             return;
     }
 
-    pActwk->actfree[11] = 0;
+    pActwk->state.egg6.rotor_animation = 0;
 
     pActwk->r_no0 = 8;
     pActwk->xspeed.w = 0;
     pActwk->yspeed.w = -256;
-    ((Sint16 *)pActwk)[27] = -16;
+    pActwk->state.egg6.acceleration_y = -16;
 
-    ((Sint16 *)pActwk)[23] = 0;
+    pActwk->state.egg6.timer = 0;
 }
 
 void fuwafuwa(sprite_status *pActwk) {
@@ -214,9 +216,9 @@ void fuwafuwa(sprite_status *pActwk) {
     Sint16 iCos;
     Uint8 bRad;
 
-    if (pActwk->actfree[3] == 3) {
-        ++pActwk->actfree[18];
-        bRad = pActwk->actfree[18];
+    if (pActwk->state.egg6.floor == 3) {
+        ++pActwk->state.egg6.hover_angle;
+        bRad = pActwk->state.egg6.hover_angle;
 
         if ((bRad % 4) == 0)
             stbRad = -stbRad;
@@ -225,13 +227,13 @@ void fuwafuwa(sprite_status *pActwk) {
         return;
     }
 
-    pActwk->yposi.w.h -= ((Sint16 *)pActwk)[31];
+    pActwk->yposi.w.h -= pActwk->state.egg6.hover_offset;
 
-    sinset(pActwk->actfree[18], &iSin, &iCos);
-    pActwk->actfree[18] += 2;
+    sinset(pActwk->state.egg6.hover_angle, &iSin, &iCos);
+    pActwk->state.egg6.hover_angle += 2;
     iSin <<= 2;
     iSin >>= 8;
-    ((Sint16 *)pActwk)[31] = iSin;
+    pActwk->state.egg6.hover_offset = iSin;
     pActwk->yposi.w.h += iSin;
 }
 
@@ -240,22 +242,22 @@ void egg6_up(sprite_status *pActwk) {
     Sint16 up_pos[3] = {1064, 552, 304};
 
     add_spd2(pActwk);
-    wD0.w = pActwk->actfree[3];
+    wD0.w = pActwk->state.egg6.floor;
     if (up_pos[wD0.w] < pActwk->yposi.w.h)
         return;
 
     pActwk->yposi.w.h = up_pos[wD0.w];
-    pActwk->actfree[10] = 0;
+    pActwk->state.egg6.rotor_command = 0;
     pActwk->r_no0 = 10;
-    pActwk->actfree[14] = 240;
-    ++pActwk->actfree[3];
+    pActwk->state.egg6.quake_timer = 240;
+    ++pActwk->state.egg6.floor;
 
-    if (pActwk->actfree[3] != 3) {
-        pActwk->actfree[11] = 1;
+    if (pActwk->state.egg6.floor != 3) {
+        pActwk->state.egg6.rotor_animation = 1;
         soundset(163);
     }
 
-    pActwk->actfree[15] = 0;
+    pActwk->state.egg6.hits = 0;
     pActwk->mstno.b.h = 0;
     pActwk->patno = 0;
 }
@@ -265,8 +267,8 @@ void egg6_event(sprite_status *pActwk) {
 
     fuwafuwa(pActwk);
 
-    ++((Sint16 *)pActwk)[23];
-    wDemoNo = ((Sint16 *)pActwk)[23];
+    ++pActwk->state.egg6.timer;
+    wDemoNo = pActwk->state.egg6.timer;
 
     switch (wDemoNo) {
     case 498:
@@ -281,12 +283,12 @@ void egg6_event(sprite_status *pActwk) {
         rakkabutu(pActwk);
         break;
     case 600:
-        pActwk->actfree[12] = 1;
+        pActwk->state.egg6.lift_platforms = 1;
         rakkabutu(pActwk);
         break;
     case 630:
         bossflag |= 32;
-        pActwk->actfree[12] = 0;
+        pActwk->state.egg6.lift_platforms = 0;
         rakkabutu(pActwk);
         break;
     case 840:
@@ -331,61 +333,61 @@ void beam_start(sprite_status *pActwk) {
 void rakkabutu(sprite_status *pActwk) {
     Uint16 wD0;
     Sint16 iD0;
-    if (((Sint16 *)pActwk)[23] <= 360) {
-        wD0 = ((Sint16 *)pActwk)[23] - 360;
+    if (pActwk->state.egg6.timer <= 360) {
+        wD0 = pActwk->state.egg6.timer - 360;
         make_gareki(pActwk, wD0);
     }
 
-    if (((Sint16 *)pActwk)[23] >= 180) {
-        wD0 = ((Sint16 *)pActwk)[23] - 180;
+    if (pActwk->state.egg6.timer >= 180) {
+        wD0 = pActwk->state.egg6.timer - 180;
         make_yuka(pActwk, wD0);
     }
 
-    if (pActwk->actfree[3] != 3)
+    if (pActwk->state.egg6.floor != 3)
         return;
 
     if (pActwk->colino != 0) {
 
-        if (((Sint16 *)pActwk)[23] > 180)
+        if (pActwk->state.egg6.timer > 180)
             return;
 
-        iD0 = ((Sint16 *)pActwk)[23] - 1;
+        iD0 = pActwk->state.egg6.timer - 1;
         make_toge(pActwk, iD0);
         return;
     }
 
-    pActwk->actfree[2] &= 254;
-    ((Sint16 *)pActwk)[23] = 0;
+    pActwk->state.egg6.flags &= 254;
+    pActwk->state.egg6.timer = 0;
     pActwk->r_no0 = 12;
     soundset(199);
     pActwk->xspeed.w = 768;
     pActwk->yspeed.w = 256;
-    ((Sint16 *)pActwk)[27] = 16;
+    pActwk->state.egg6.acceleration_y = 16;
 
     make_bakuha(pActwk);
     pActwk->mstno.b.h = 2;
     pActwk->patno = 0;
-    pActwk->actfree[11] = 255;
-    pActwk->actfree[10] = 255;
+    pActwk->state.egg6.rotor_animation = 255;
+    pActwk->state.egg6.rotor_command = 255;
 }
 
 void event_end(sprite_status *pActwk) {
 
-    if (pActwk->actfree[3] == 3) {
+    if (pActwk->state.egg6.floor == 3) {
         egg6_event_retry(pActwk);
         return;
     }
 
-    ((Sint16 *)pActwk)[23] = 0;
+    pActwk->state.egg6.timer = 0;
     pActwk->r_no0 = 4;
     pActwk->xspeed.w = 0;
     pActwk->yspeed.w = 768;
-    ((Sint16 *)pActwk)[27] = -1;
+    pActwk->state.egg6.acceleration_y = -1;
 }
 
 void egg6_event_retry(sprite_status *pActwk) {
-    ((Sint16 *)pActwk)[23] = 360;
-    pActwk->actfree[10] = 0;
+    pActwk->state.egg6.timer = 360;
+    pActwk->state.egg6.rotor_command = 0;
     pActwk->r_no0 = 10;
 }
 
@@ -401,21 +403,21 @@ void egg6_dead1(sprite_status *pActwk) {
     pActwk->mstno.b.h = 3;
     pActwk->patno = 0;
     pActwk->yposi.w.h = 672;
-    ((Sint16 *)pActwk)[23] = 0;
+    pActwk->state.egg6.timer = 0;
 }
 
 void egg6_dead2(sprite_status *pActwk) {
     Sint16 sUsr_tm;
-    if (((Sint16 *)pActwk)[23] == 120)
+    if (pActwk->state.egg6.timer == 120)
         bossstart &= 31;
 
-    if (((Sint16 *)pActwk)[23] <= 326)
+    if (pActwk->state.egg6.timer <= 326)
         dead_snc_pos();
     else
         dead_snc_pos2();
 
-    ++((Sint16 *)pActwk)[23];
-    sUsr_tm = ((Sint16 *)pActwk)[23];
+    ++pActwk->state.egg6.timer;
+    sUsr_tm = pActwk->state.egg6.timer;
     if (sUsr_tm == 180) {
         door_open(pActwk);
         return;
@@ -457,21 +459,21 @@ void egg6_dead2(sprite_status *pActwk) {
 void enkei_in(sprite_status *pActwk) {
     Uint8 byTimer, byCnt;
 
-    byTimer = pActwk->actfree[20];
-    byCnt = pActwk->actfree[21];
+    byTimer = pActwk->state.egg6.fade_timer;
+    byCnt = pActwk->state.egg6.fade_index;
     fin_boss6(&byTimer, &byCnt);
-    pActwk->actfree[20] = byTimer;
-    pActwk->actfree[21] = byCnt;
+    pActwk->state.egg6.fade_timer = byTimer;
+    pActwk->state.egg6.fade_index = byCnt;
 }
 
 void enkei_out(sprite_status *pActwk) {
     Uint8 byTimer, byCnt;
 
-    byTimer = pActwk->actfree[20];
-    byCnt = pActwk->actfree[21];
+    byTimer = pActwk->state.egg6.fade_timer;
+    byCnt = pActwk->state.egg6.fade_index;
     fout_boss6(&byTimer, &byCnt);
-    pActwk->actfree[20] = byTimer;
-    pActwk->actfree[21] = byCnt;
+    pActwk->state.egg6.fade_timer = byTimer;
+    pActwk->state.egg6.fade_index = byCnt;
 }
 
 void egg6_flashout(void) {
@@ -493,7 +495,7 @@ void egg6_cgchg(sprite_status *pActwk) {
     pActwk->xposi.w.h = 2864;
     pActwk->yposi.w.h = 648;
 
-    pActbp = &actwk[((Uint16 *)pActwk)[25]];
+    pActbp = &actwk[pActwk->state.egg6.linked_slot];
     pActbp->yposi.w.h += 16;
     pActbp->sprpri = 1;
     pActbp->r_no0 += 2;
@@ -502,12 +504,12 @@ void egg6_cgchg(sprite_status *pActwk) {
 void dead2_end(sprite_status *pActwk) {
     colchg_start();
     pActwk->yspeed.w = 0;
-    ((Sint16 *)pActwk)[27] = 0;
+    pActwk->state.egg6.acceleration_y = 0;
     pActwk->xspeed.w = 256;
-    ((Sint16 *)pActwk)[26] = 12;
+    pActwk->state.egg6.acceleration_x = 12;
 
     pActwk->r_no0 = 16;
-    ((Sint16 *)pActwk)[23] = 0;
+    pActwk->state.egg6.timer = 0;
     scralim_right = scr_dir_tbl[2];
     scralim_n_right = scr_dir_tbl[2];
     if (generate_flag == 0)
@@ -523,7 +525,8 @@ void door_open(sprite_status *pActwk) {
     sprite_status *pActDoor;
 
     do {
-        act_search(62, &byActoff, &pActDoor);
+        if (act_search(62, &byActoff, &pActDoor) != 0)
+            return;
     } while (pActDoor->r_no0 != 4);
 
     pActDoor->r_no0 = 8;
@@ -546,11 +549,11 @@ void egg6_dead4(sprite_status *pActwk) {
 }
 
 void genecolor_setchk(sprite_status *pActwk) {
-    if (pActwk->actfree[2] & 2)
+    if (pActwk->state.egg6.flags & 2)
         return;
 
     if (actwk[0].xposi.w.h >= 3072) {
-        pActwk->actfree[2] |= 2;
+        pActwk->state.egg6.flags |= 2;
         genecolor();
     }
 }
@@ -597,7 +600,7 @@ void egg6meca0_ini(sprite_status *pActwk) {
 void egg6meca0_01(sprite_status *pActwk) {
     sprite_status *pActbp;
 
-    pActbp = &actwk[((Uint16 *)pActwk)[25]];
+    pActbp = &actwk[pActwk->state.egg6.linked_slot];
     pActwk->xposi.w.h = pActbp->xposi.w.h;
     pActwk->yposi.w.h = pActbp->yposi.w.h - 16;
 }
@@ -632,26 +635,26 @@ void egg6meca1_01(sprite_status *pActwk) {
     char egg6meca1_pchg[5] = {0, 2, 1, 3, -1};
     sprite_status *pActbp;
 
-    pActbp = &actwk[((Uint16 *)pActwk)[25]];
+    pActbp = &actwk[pActwk->state.egg6.linked_slot];
     pActwk->xposi.w.h = pActbp->xposi.w.h;
     pActwk->yposi.w.h = pActbp->yposi.w.h;
     pActwk->yposi.w.h -= 64;
 
-    if (((char *)pActbp)[56] == 0)
+    if (pActbp->state.egg6.rotor_command == 0)
         return;
 
-    if (((char *)pActbp)[56] < 0) {
+    if (pActbp->state.egg6.rotor_command < 0) {
 
         stbStx = 1;
         frameout(pActwk);
         return;
     }
-    if (((char *)pActbp)[56] == 1) {
+    if (pActbp->state.egg6.rotor_command == 1) {
 
         pActwk->pattimm = 20;
 
         pActwk->pattim = 2;
-        ++((char *)pActbp)[56];
+        ++pActbp->state.egg6.rotor_command;
         return;
     }
 
@@ -664,7 +667,7 @@ void egg6meca1_01(sprite_status *pActwk) {
     byD0 = pActwk->pattimm;
     byD0 -= 3;
 
-    if ((char)byD0 < 2)
+    if ((Sint8)byD0 < 2)
         byD0 = 2;
     pActwk->pattimm = byD0;
     pActwk->pattim = byD0;
@@ -697,11 +700,11 @@ void egg6meca2_ini(sprite_status *pActwk) {
 void egg6meca2_01(sprite_status *pActwk) {
     sprite_status *pActbp;
 
-    pActbp = &actwk[((Uint16 *)pActwk)[25]];
+    pActbp = &actwk[pActwk->state.egg6.linked_slot];
     pActwk->xposi.w.h = pActbp->xposi.w.h;
     pActwk->yposi.w.h = pActbp->yposi.w.h;
     pActwk->yposi.w.h += 64;
-    pActwk->mstno.b.h = pActbp->actfree[11];
+    pActwk->mstno.b.h = pActbp->state.egg6.rotor_animation;
     if (pActwk->mstno.b.h < 0) {
         stbStx = 1;
         frameout(pActwk);
@@ -739,9 +742,9 @@ void egg6bakuha_ini(sprite_status *pActwk) {
 void egg6bakuha_01(sprite_status *pActwk) {
     sprite_status *pActbp;
 
-    pActbp = &actwk[((Uint16 *)pActwk)[25]];
-    ++((Sint16 *)pActwk)[23];
-    if (((Sint16 *)pActwk)[23] == 420) {
+    pActbp = &actwk[pActwk->state.egg6.linked_slot];
+    ++pActwk->state.egg6.timer;
+    if (pActwk->state.egg6.timer == 420) {
         frameout(pActwk);
         return;
     }
@@ -757,8 +760,8 @@ void egg6bakuha_01(sprite_status *pActwk) {
 }
 
 void egg6bakuha_02(sprite_status *pActwk) {
-    ++((Sint16 *)pActwk)[23];
-    if (((Sint16 *)pActwk)[23] == 24) {
+    ++pActwk->state.egg6.timer;
+    if (pActwk->state.egg6.timer == 24) {
         frameout(pActwk);
         return;
     }
@@ -804,18 +807,18 @@ void egg6toge_01(sprite_status *pActwk) {
 }
 
 void egg6toge_02(sprite_status *pActwk) {
-    ++((char *)pActwk)[47];
-    if (((char *)pActwk)[47] < 5) {
+    ++pActwk->state.egg6.ticks;
+    if (pActwk->state.egg6.ticks < 5) {
         actionsub(pActwk);
         return;
     }
 
-    if (((char *)pActwk)[47] != 10)
+    if (pActwk->state.egg6.ticks != 10)
         return;
 
-    ++((char *)pActwk)[46];
-    if (((char *)pActwk)[46] != 7)
-        ((char *)pActwk)[47] = 0;
+    ++pActwk->state.egg6.cycle;
+    if (pActwk->state.egg6.cycle != 7)
+        pActwk->state.egg6.ticks = 0;
     else
         frameout(pActwk);
 }
@@ -870,8 +873,8 @@ static sprite_pattern **e6beam_tbl[3] = {egg6beam_pat, egg6beam2_pat,
                                          egg6beam3_pat};
 
 void egg6beam_ini(sprite_status *pActwk) {
-    pActwk->actfree[10] = 4;
-    pActwk->actfree[11] = 0;
+    pActwk->state.egg6.rotor_command = 4;
+    pActwk->state.egg6.rotor_animation = 0;
 
     pActwk->r_no0 = 2;
     pActwk->actflg = 4;
@@ -887,19 +890,19 @@ void egg6beam_01(sprite_status *pActwk) {
     Uint8 byD0;
     Uint8 bywk;
 
-    if (--pActwk->actfree[10] == 0) {
+    if (--pActwk->state.egg6.rotor_command == 0) {
 
-        pActwk->actfree[10] = 4;
-        if (++pActwk->actfree[11] > 2)
-            pActwk->actfree[11] = 0;
-        bywk = pActwk->actfree[11];
+        pActwk->state.egg6.rotor_command = 4;
+        if (++pActwk->state.egg6.rotor_animation > 2)
+            pActwk->state.egg6.rotor_animation = 0;
+        bywk = pActwk->state.egg6.rotor_animation;
         pActwk->patbase = e6beam_tbl[bywk];
     }
 
-    ++((char *)pActwk)[47];
-    byD0 = ((char *)pActwk)[47];
+    ++pActwk->state.egg6.ticks;
+    byD0 = pActwk->state.egg6.ticks;
     byD0 -= 30;
-    if ((char)byD0 >= 0) {
+    if ((Sint8)byD0 >= 0) {
         byD0 /= 3;
         if (byD0 == 5) {
             frameout(pActwk);
@@ -939,10 +942,10 @@ void egg6yuka_ini(sprite_status *pActwk) {
     iD0.w = 0;
     iD0.b.l = pActwk->userflag.b.l;
     iD0.w <<= 3;
-    ((Sint16 *)pActwk)[28] = iD0.w;
+    pActwk->state.egg6.limit = iD0.w;
 
     pActwk->yspeed.w = 0;
-    ((Sint16 *)pActwk)[27] = 11;
+    pActwk->state.egg6.acceleration_y = 11;
 }
 
 static Sint16 yuka_tbl[24] = {1680, 1024, -1536, 11, 1680, 1024, -1536, 14,
@@ -954,8 +957,8 @@ void egg6yuka_01(sprite_status *pActwk) {
 
     add_spd2(pActwk);
 
-    iD1 = ((Sint16 *)pActwk)[28];
-    iD1 += ((Sint16 *)pActwk)[30];
+    iD1 = pActwk->state.egg6.limit;
+    iD1 += pActwk->state.egg6.offset_y;
     iD0 = yuka_tbl[iD1];
     if (iD0 > pActwk->yposi.w.h) {
         iD0 = yuka_tbl[iD1 + 1];
@@ -975,8 +978,8 @@ void egg6yuka_02(sprite_status *pActwk) {
     Sint16 iD0, iD1;
     sprite_status *pActbp;
 
-    pActbp = &actwk[((Uint16 *)pActwk)[25]];
-    if (pActbp->actfree[12] == 0)
+    pActbp = &actwk[pActwk->state.egg6.linked_slot];
+    if (pActbp->state.egg6.lift_platforms == 0)
         return;
 
     pActwk->r_no0 = 2;
@@ -985,14 +988,14 @@ void egg6yuka_02(sprite_status *pActwk) {
     if (iD0 < 0)
         iD0 = -iD0;
 
-    ((Uint16 *)pActwk)[30] = 0;
+    pActwk->state.egg6.offset_y = 0;
     if (iD0 < 24)
-        ((Uint16 *)pActwk)[30] = 4;
+        pActwk->state.egg6.offset_y = 4;
 
-    iD1 = ((Uint16 *)pActwk)[28];
-    iD1 += ((Uint16 *)pActwk)[30];
+    iD1 = pActwk->state.egg6.limit;
+    iD1 += pActwk->state.egg6.offset_y;
     pActwk->yspeed.w = yuka_tbl[iD1 + 2];
-    ((Sint16 *)pActwk)[27] = yuka_tbl[iD1 + 3];
+    pActwk->state.egg6.acceleration_y = yuka_tbl[iD1 + 3];
 }
 
 void egg6_yuka_ridechk(sprite_status *pActwk) {
@@ -1000,11 +1003,11 @@ void egg6_yuka_ridechk(sprite_status *pActwk) {
 
     if (pActwk->yspeed.w == 0)
 
-        pActwk->actfree[18] = 0;
+        pActwk->state.egg6.hover_angle = 0;
     else {
-        pActwk->actfree[18] = 4;
+        pActwk->state.egg6.hover_angle = 4;
     }
-    pActwk->sprvsize = pActwk->sprvsize + pActwk->actfree[18];
+    pActwk->sprvsize = pActwk->sprvsize + pActwk->state.egg6.hover_angle;
 
     if (actwk[0].actno != 0) {
         if (egg6_yuka_hasami_chk(pActwk) == 0) {
@@ -1020,7 +1023,7 @@ void egg6_yuka_ridechk(sprite_status *pActwk) {
                 actwk[0].yspeed.w = iSpd_sav;
         }
     }
-    pActwk->sprvsize = pActwk->sprvsize - pActwk->actfree[18];
+    pActwk->sprvsize = pActwk->sprvsize - pActwk->state.egg6.hover_angle;
 }
 
 void egg6_yuka_ride_on(sprite_status *pActwk) {
@@ -1052,7 +1055,7 @@ Sint16 egg6_yuka_hasami_chk(sprite_status *pActwk) {
             return -1;
         }
         if (pActwk->yspeed.w > 0) {
-            iD0 = (char)actwk[0].sprvsize;
+            iD0 = (Sint8)actwk[0].sprvsize;
             iD1 = actwk[0].yposi.w.h - iD0;
 
             iD1 -= pActwk->yposi.w.h;
@@ -1089,8 +1092,8 @@ void egg6door(sprite_status *pActwk) {
     if (pActwk->userflag.b.h >= 0) {
         Sint16 xwk, ywk;
 
-        xwk = ((Sint16 *)pActwk)[29];
-        ywk = ((Sint16 *)pActwk)[30];
+        xwk = pActwk->state.egg6.offset_x;
+        ywk = pActwk->state.egg6.offset_y;
         pActwk->xposi.w.h += xwk;
         pActwk->yposi.w.h += ywk;
         ride_on_chk(pActwk, &actwk[0]);
@@ -1116,9 +1119,9 @@ void egg6door_ini(sprite_status *pActwk) {
             pActwk->yspeed.w = -512;
             pActwk->r_no0 = 4;
 
-            ((Sint16 *)pActwk)[28] = -24576;
-            ((Sint16 *)pActwk)[29] = 20;
-            ((Sint16 *)pActwk)[30] = -26;
+            pActwk->state.egg6.limit = -24576;
+            pActwk->state.egg6.offset_x = 20;
+            pActwk->state.egg6.offset_y = -26;
             pActwk->sprhsize = 8;
             pActwk->sprvsize = 80;
             return;
@@ -1129,9 +1132,9 @@ void egg6door_ini(sprite_status *pActwk) {
         pActwk->yspeed.w = 512;
         pActwk->r_no0 = 2;
 
-        ((Sint16 *)pActwk)[28] = 16384;
-        ((Sint16 *)pActwk)[29] = -20;
-        ((Sint16 *)pActwk)[30] = -10;
+        pActwk->state.egg6.limit = 16384;
+        pActwk->state.egg6.offset_x = -20;
+        pActwk->state.egg6.offset_y = -10;
     } else {
 
         pActwk->sprhsize = 8;
@@ -1158,18 +1161,18 @@ void egg6door_closewait(sprite_status *pActwk) {
 void egg6door_move(sprite_status *pActwk) {
     short_union iD0;
     add_spd(pActwk);
-    ((Sint16 *)pActwk)[23] += pActwk->yspeed.w;
+    pActwk->state.egg6.timer += pActwk->yspeed.w;
 
-    iD0.w = ((Sint16 *)pActwk)[28];
+    iD0.w = pActwk->state.egg6.limit;
     if (iD0.w >= 0) {
 
-        if (iD0.w > ((Sint16 *)pActwk)[23])
+        if (iD0.w > pActwk->state.egg6.timer)
             return;
 
         pActwk->r_no0 = 6;
     } else {
 
-        if (iD0.w < ((Sint16 *)pActwk)[23])
+        if (iD0.w < pActwk->state.egg6.timer)
             return;
 
         pActwk->r_no0 = 10;
@@ -1217,7 +1220,7 @@ void egg6door_beamer(sprite_status *pActwk) {
         if (iD0.w >= 8)
             return;
 
-        if (((Sint16 *)pPlaywk)[26] != 0)
+        if (pPlaywk->player.hurt_timer != 0)
             return;
 
         if (actwk[0].r_no0 != 6 && !(actwk[0].cddat & 128))
@@ -1228,8 +1231,8 @@ void egg6door_beamer(sprite_status *pActwk) {
 void add_spd2(sprite_status *pActwk) {
     int_union lD0;
 
-    pActwk->xspeed.w += ((Sint16 *)pActwk)[26];
-    pActwk->yspeed.w += ((Sint16 *)pActwk)[27];
+    pActwk->xspeed.w += pActwk->state.egg6.acceleration_x;
+    pActwk->yspeed.w += pActwk->state.egg6.acceleration_y;
 
     lD0.l = pActwk->xspeed.w;
     pActwk->xposi.l += lD0.l << 8;
@@ -1262,7 +1265,7 @@ static Sint16 gareki_yini[3] = {1420, 908, 396};
 
 Sint16 get_gareki_y(sprite_status *pActwk) {
     Sint16 iD0;
-    iD0 = pActwk->actfree[3];
+    iD0 = pActwk->state.egg6.floor;
     --iD0;
     return gareki_yini[iD0];
 }
@@ -1279,20 +1282,20 @@ void make_toge(sprite_status *pActwk, Sint16 iD0) {
     if (actwkchk(&pActfree) != 0)
         return;
 
-    ((Uint16 *)pActfree)[25] = pActwk - actwk;
+    pActfree->state.egg6.linked_slot = pActwk - actwk;
     pActfree->actno = 56;
 
     pActfree->yposi.w.h = get_gareki_y(pActwk);
 
     if ((iD2 & 65535) == 0) {
         if (actwk[0].xposi.w.h < 2752)
-            pActwk->actfree[19] = 1;
+            pActwk->state.egg6.drop_side = 1;
         else
-            pActwk->actfree[19] = 0;
+            pActwk->state.egg6.drop_side = 0;
     }
 
     iD1 = 32;
-    if (pActwk->actfree[19] != 0)
+    if (pActwk->state.egg6.drop_side != 0)
         iD0 = 2592;
     else {
         iD1 = -iD1;
@@ -1320,12 +1323,12 @@ void make_yuka(sprite_status *pActwk, Sint16 iD0) {
 
     pActfree->userflag.b.h = (Uint8)iD2;
 
-    ((Uint16 *)pActfree)[25] = pActwk - actwk;
+    pActfree->state.egg6.linked_slot = pActwk - actwk;
     pActfree->actno = 61;
 
     pActfree->yposi.w.h = get_gareki_y(pActwk);
 
-    iD1 = pActwk->actfree[3] - 1;
+    iD1 = pActwk->state.egg6.floor - 1;
     pActfree->userflag.b.l = (Uint8)iD1;
 
     iD1 <<= 2;
@@ -1346,7 +1349,7 @@ void make_gareki(sprite_status *pActwk, Sint16 iD0) {
     if (actwkchk(&pActfree) != 0)
         return;
 
-    ((Uint16 *)pActfree)[25] = pActwk - actwk;
+    pActfree->state.egg6.linked_slot = pActwk - actwk;
     pActfree->actno = 57;
 
     pActfree->yposi.w.h = get_gareki_y(pActwk);
@@ -1363,9 +1366,9 @@ void make_gareki(sprite_status *pActwk, Sint16 iD0) {
 
     pActfree->yspeed.w = 256;
 
-    ((Sint16 *)pActfree)[27] = 8;
+    pActfree->state.egg6.acceleration_y = 8;
     iD0 = lD0.w.l & 15;
-    ((Sint16 *)pActfree)[27] += iD0;
+    pActfree->state.egg6.acceleration_y += iD0;
 }
 
 void make_gareki4(sprite_status *pActwk) {
@@ -1396,8 +1399,8 @@ void make_gareki4(sprite_status *pActwk) {
         pActfree->patno = i;
         pActfree->xspeed.w = para[offs++];
         pActfree->yspeed.w = para[offs++];
-        ((Sint16 *)pActfree)[26] = para[offs++];
-        ((Sint16 *)pActfree)[27] = para[offs++];
+        pActfree->state.egg6.acceleration_x = para[offs++];
+        pActfree->state.egg6.acceleration_y = para[offs++];
     }
 }
 
@@ -1428,7 +1431,7 @@ void make_bakuha(sprite_status *pActwk) {
     soundset(158);
     pActfree->actno = 63;
     pActfree->mstno.b.h = 1;
-    ((Uint16 *)pActfree)[25] = pActwk - actwk;
+    pActfree->state.egg6.linked_slot = pActwk - actwk;
     pActwk->actno = pActwk->actno;
 }
 
@@ -1455,24 +1458,17 @@ void make_bakuha2(sprite_status *pActwk) {
     pActfree->yspeed.w = lD1.l % 1024;
 }
 
-void make_meca(sprite_status *pActwk) {
-    sprite_status *pActfree;
+Sint32 make_meca(sprite_status *pActwk) {
+    sprite_status *parts[3];
+    if (actwk_find_free(parts, 3) != 0)
+        return 0;
 
-    if (actwkchk(&pActfree) != 0)
-        return;
-    ((Uint16 *)pActfree)[25] = pActwk - actwk;
-    pActfree->actno = 53;
-    ((Uint16 *)pActwk)[25] = pActfree - actwk;
-
-    if (actwkchk(&pActfree) != 0)
-        return;
-    ((Uint16 *)pActfree)[25] = pActwk - actwk;
-    pActfree->actno = 54;
-
-    if (actwkchk(&pActfree) != 0)
-        return;
-    ((Uint16 *)pActfree)[25] = pActwk - actwk;
-    pActfree->actno = 55;
+    pActwk->state.egg6.linked_slot = parts[0] - actwk;
+    for (int i = 0; i < 3; ++i) {
+        parts[i]->state.egg6.linked_slot = pActwk - actwk;
+        parts[i]->actno = 53 + i;
+    }
+    return 1;
 }
 
 void frameout_chk(sprite_status *pActwk) {
@@ -1502,9 +1498,9 @@ Sint16 get_beam_pos(void) {
 void egg6_jisin(sprite_status *pActwk) {
     Sint16 iD0;
 
-    if (pActwk->actfree[14] != 0) {
-        --pActwk->actfree[14];
-        if (!(pActwk->actfree[14] & 1))
+    if (pActwk->state.egg6.quake_timer != 0) {
+        --pActwk->state.egg6.quake_timer;
+        if (!(pActwk->state.egg6.quake_timer & 1))
             iD0 = -2;
         else {
             iD0 = -6;

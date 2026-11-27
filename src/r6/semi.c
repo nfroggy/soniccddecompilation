@@ -78,7 +78,7 @@ static void act_init(sprite_status *actionwk) {
     actionwk->sproffset = 42152;
     actionwk->colino = 54;
 
-    actionwk->actfree[8] = actionwk->userflag.b.l;
+    actionwk->state.cicada.timer = (Uint8)actionwk->userflag.b.l;
     if (actionwk->userflag.b.h != 0)
         actionwk->patbase = pat_semi_b;
     else
@@ -86,7 +86,7 @@ static void act_init(sprite_status *actionwk) {
 }
 
 void act_wait(sprite_status *actionwk) {
-    if (--((Sint16 *)actionwk)[27] > 0)
+    if (--actionwk->state.cicada.timer > 0)
         return;
     actionwk->r_no0 += 2;
 }
@@ -104,7 +104,7 @@ static Sint16 act_check(sprite_status *actionwk, sprite_status *pw) {
     d0w -= actionwk->yposi.w.h;
     if (d0w < -96 || d0w > 96)
         return 0;
-    ((Sint16 *)actionwk)[28] = pw->xposi.w.h - actionwk->xposi.w.h;
+    actionwk->state.cicada.player_offset = pw->xposi.w.h - actionwk->xposi.w.h;
 
     d0w = pw->xposi.w.h;
     d0w -= actionwk->xposi.w.h;
@@ -127,20 +127,20 @@ void act_movea(sprite_status *actionwk) {
         d2 = 42;
     }
 
-    if (((Sint16 *)actionwk)[28] >= 0) {
+    if (actionwk->state.cicada.player_offset >= 0) {
         d0 = -d0;
     }
-    *(Sint32 *)&actionwk->actfree[0] = d0;
-    *(Sint32 *)&actionwk->actfree[4] = d1;
-    ((Sint16 *)actionwk)[27] = d2;
+    actionwk->state.cicada.velocity_x = d0;
+    actionwk->state.cicada.velocity_y = d1;
+    actionwk->state.cicada.timer = d2;
 }
 
 void act_movea1(sprite_status *actionwk) {
-    if (--((Sint16 *)actionwk)[27] <= 0)
+    if (--actionwk->state.cicada.timer <= 0)
         actionwk->r_no0 += 2;
 
-    actionwk->xposi.l += *(Sint32 *)&actionwk->actfree[0];
-    actionwk->yposi.l += *(Sint32 *)&actionwk->actfree[4];
+    actionwk->xposi.l += actionwk->state.cicada.velocity_x;
+    actionwk->yposi.l += actionwk->state.cicada.velocity_y;
     patchg(actionwk, (Uint8 **)pchg);
 }
 
@@ -148,23 +148,23 @@ void act_moveb(sprite_status *actionwk) {
     Sint32 d0;
 
     actionwk->r_no0 += 2;
-    ((Sint16 *)actionwk)[27] = 0;
+    actionwk->state.cicada.timer = 0;
     d0 = 65536;
     if (actionwk->userflag.b.h != 0)
         d0 = 49152;
 
-    if (((Sint16 *)actionwk)[28] >= 0) {
+    if (actionwk->state.cicada.player_offset >= 0) {
         d0 = -d0;
     }
-    *(Sint32 *)&actionwk->actfree[0] = d0;
+    actionwk->state.cicada.velocity_x = d0;
 }
 
 void act_moveb1(sprite_status *actionwk) {
     sprite_status *a1;
 
     if (actionwk->userflag.b.h == 0) {
-        ((Sint16 *)actionwk)[27] &= 63;
-        if (((Sint16 *)actionwk)[27] == 0) {
+        actionwk->state.cicada.timer &= 63;
+        if (actionwk->state.cicada.timer == 0) {
             if (act_check(actionwk, &actwk[0]) != 0) {
                 if (actwkchk(&a1) == 0) {
                     a1->actno = actionwk->actno;
@@ -178,10 +178,10 @@ void act_moveb1(sprite_status *actionwk) {
                 }
             }
         }
-        ++((Sint16 *)actionwk)[27];
+        ++actionwk->state.cicada.timer;
     }
 
-    actionwk->xposi.l += *(Sint32 *)&actionwk->actfree[0];
+    actionwk->xposi.l += actionwk->state.cicada.velocity_x;
     patchg(actionwk, (Uint8 **)pchg);
 }
 
@@ -215,38 +215,38 @@ void bomb_init(sprite_status *actionwk) {
     actionwk->sprhsize = 6;
     actionwk->sproffset = 33992;
     actionwk->patbase = pat_bomb;
-    *(Sint32 *)&actionwk->actfree[4] = 32768;
+    actionwk->state.cicada.velocity_y = 32768;
 }
 
 void bomb_fall(sprite_status *actionwk) {
     Sint16 d1;
 
-    actionwk->yposi.l += *(Sint32 *)&actionwk->actfree[4];
-    *(Sint32 *)&actionwk->actfree[4] += 16384;
+    actionwk->yposi.l += actionwk->state.cicada.velocity_y;
+    actionwk->state.cicada.velocity_y += 16384;
     d1 = emycol_d(actionwk);
     if (d1 < 0) {
         actionwk->r_no0 += 2;
         actionwk->yposi.w.h += d1;
-        ((Sint16 *)actionwk)[27] = 120;
+        actionwk->state.cicada.timer = 120;
     }
 }
 
 void bomb_wait(sprite_status *actionwk) {
     Sint16 t;
 
-    --((Sint16 *)actionwk)[27];
-    t = ((Sint16 *)actionwk)[27];
+    --actionwk->state.cicada.timer;
+    t = actionwk->state.cicada.timer;
     if (t < 0) {
         actionwk->r_no0 += 2;
-        ((Sint16 *)actionwk)[27] = 120;
+        actionwk->state.cicada.timer = 120;
     }
 }
 
 void bomb_blink(sprite_status *actionwk) {
     Sint16 t;
 
-    --((Sint16 *)actionwk)[27];
-    t = ((Sint16 *)actionwk)[27];
+    --actionwk->state.cicada.timer;
+    t = actionwk->state.cicada.timer;
     if (t < 0) {
         actionwk->r_no0 += 2;
     }
@@ -258,6 +258,6 @@ void bomb_die(sprite_status *actionwk) {
     actionwk->actno = 24;
     actionwk->r_no0 = 0;
     actionwk->r_no1 = 1;
-    if ((char)actionwk->actflg < 0)
+    if ((Sint8)actionwk->actflg < 0)
         soundset(158);
 }

@@ -259,7 +259,10 @@ struct sprite_status {
             Uint16 restart_timer;
             Uint8 jumping;
             Uint8 ride_slot;
-            Uint16 control_lock_timer;
+            union {
+                Uint16 control_lock_timer;
+                Sint16 orbit_center_x;
+            };
         } player;
         struct {
             Uint8 reserved[6];
@@ -592,6 +595,79 @@ struct sprite_status {
             Uint16 parent_slot, child_slot, belt_slot;
             Uint8 timer, animation_tick, flags, phase, spark_side, flash_timer, palette_phase;
         } egg5;
+        struct {
+            Sint32 velocity_x, velocity_y;
+            Sint16 probe_x, floor_distance, timer;
+            Sint8 jumps_left;
+            Uint8 jump_count, direction;
+        } grasshopper;
+        struct {
+            Sint16 timer, warning_timer;
+            Uint8 phase, flash, color_index, glow_index;
+        } electric_floor;
+        struct {
+            const Sint8 *path;
+            Sint32 velocity_x, velocity_y;
+            Uint16 root_slot, parent_slot, pattern;
+            Sint16 timer, ride_speed;
+            Uint8 ready;
+        } extending_block;
+        struct {
+            const Sint8 *explosions;
+            Sint32 velocity_y;
+            Sint16 floor_y;
+            Uint8 timer;
+        } bomb_machine;
+        struct {
+            Sint32 velocity_x, velocity_y;
+            Sint16 timer, shot_offset, cooldown;
+        } wasp;
+        struct {
+            Sint32 velocity_y;
+            Sint16 timer, origin_y, bottom_y;
+            Uint16 parent_slot;
+        } bagworm;
+        struct {
+            Sint16 origin_x, origin_y;
+            Uint16 parent_slot;
+            Uint8 timer, extension, retracting;
+        } piston;
+        struct {
+            Uint16 upper_slot, lower_slot, parent_slot;
+            Sint16 timer;
+            Uint8 ridden;
+        } seesaw;
+        struct {
+            Sint32 velocity_x, velocity_y;
+            Sint16 timer, player_offset;
+        } cicada;
+        struct {
+            ushort_union contact;
+            Uint8 index;
+        } floor_switch;
+        struct {
+            Sint16 acceleration, saved_speed;
+            Uint8 ride_offset;
+        } launch_platform;
+        struct {
+            Sint16 origin_y, acceleration;
+            Uint8 timer, phase, returning;
+        } transfer_block;
+        struct {
+            sprite_status *parent;
+            Sint16 origin_x;
+            Uint8 timer, lifetime, fragment_type;
+        } carrier;
+        struct {
+            Uint8 timer, remaining;
+        } ring_dispenser;
+        struct {
+            Sint16 timer, acceleration_x, acceleration_y, limit, offset_x, offset_y, hover_offset;
+            Uint16 linked_slot;
+            Sint8 rotor_command;
+            Uint8 rotor_animation, flags, floor, lift_platforms, invulnerability, quake_timer, hits, hover_angle, drop_side, fade_timer, fade_index;
+            Uint8 cycle, ticks;
+        } egg6;
         Sint16 escalator_timer, bar_timer;
         Uint8 gate_final_pattern;
         Uint8 countdown;

@@ -256,7 +256,7 @@ static void z81aline(Sint16 **ppHscw) {
     char z81ascrtbl[17] = {1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 1, 1, 1, 0, 0};
     Sint32 i;
     Sint32 j;
-    int_union radwk;
+    int_union radwk = {0};
     Sint32 lXwk;
 
     lXwk = scra_h_posit.w.h - scrb_h_posit.w.h;

@@ -68,7 +68,7 @@ void optbr6_chk1(sprite_status *pActwk) {
     if (iD0 >= 64)
         goto label1;
 
-    ((Sint16 *)pActwk)[31] = 0;
+    pActwk->state.door4.travel = 0;
     pActwk->r_no0 += 2;
     if (pActwk->actflg & 128)
         soundset(164);
@@ -77,7 +77,7 @@ label1:
 }
 
 void optbr6_mov1(sprite_status *pActwk) {
-    pActwk->actfree[18] = 0;
+    pActwk->state.door4.closing = 0;
     tobira_cnt(pActwk);
     if (pActwk->patno == 3)
         pActwk->r_no0 += 2;
@@ -110,7 +110,7 @@ void optbr6_chk2(sprite_status *pActwk) {
     if (iD0 < 64)
         goto label1;
 
-    ((Sint16 *)pActwk)[31] = 0;
+    pActwk->state.door4.travel = 0;
     pActwk->r_no0 += 2;
     soundset(164);
 label1:
@@ -118,7 +118,7 @@ label1:
 }
 
 void optbr6_mov2(sprite_status *pActwk) {
-    pActwk->actfree[18] = 1;
+    pActwk->state.door4.closing = 1;
     tobira_cnt(pActwk);
     if (pActwk->patno == 0)
         pActwk->r_no0 = 2;
@@ -127,11 +127,11 @@ void optbr6_mov2(sprite_status *pActwk) {
 }
 
 void tobira_cnt(sprite_status *pActwk) {
-    pActwk->actfree[16] += 64;
-    if (((char *)pActwk)[62] >= 0)
+    pActwk->state.door4.travel += 64;
+    if ((Sint8)pActwk->state.door4.travel >= 0)
         return;
 
-    if (pActwk->actfree[18] == 0)
+    if (pActwk->state.door4.closing == 0)
         ++pActwk->patno;
     else {
         if (pActwk->patno > 0)

@@ -29,7 +29,7 @@ Sint16 pcol(sprite_status *pActwk) {
     Sint16 iColino;
     sprite_status *pColliAct;
 
-    if (pActwk->actfree[2] & 64)
+    if (pActwk->player.movement_flags & 64)
         return 0;
 
     iXwork -= 8;
@@ -123,7 +123,7 @@ Sint16 ColliHitChk(sprite_status *pActwk, sprite_status *pColliAct) {
         pcolspecial(pActwk, pColliAct);
         return 1;
     }
-    if ((char)iColino < 0) {
+    if ((Sint8)iColino < 0) {
         pcolplay(pActwk, pColliAct);
         return 1;
     }
@@ -136,7 +136,7 @@ Sint16 pcolitem(sprite_status *pActwk, sprite_status *pColliAct) {
 
     if ((pColliAct->colino & 63) != 6) {
 
-        if (((Uint16 *)pActwk)[26] < 90)
+        if (pActwk->player.hurt_timer < 90)
             pColliAct->r_no0 += 2;
     } else {
 
@@ -187,11 +187,11 @@ Sint16 pcolnomal(sprite_status *pActwk, sprite_status *pColliAct) {
         if ((Uint16)iScoreCntwk >= 6) {
             iScoreCntwk = 6;
         }
-        ((Sint16 *)pColliAct)[33] = iScoreCntwk;
+        pColliAct->explosion.combo = iScoreCntwk;
         iScoreData = escoretbl[iScoreCntwk / 2];
         if (emyscorecnt >= 32) {
             iScoreData = 1000;
-            ((Sint16 *)pColliAct)[33] = 10;
+            pColliAct->explosion.combo = 10;
         }
 
         scoreup(iScoreData);
@@ -213,7 +213,7 @@ Sint16 pcolnomal(sprite_status *pActwk, sprite_status *pColliAct) {
 
 Sint16 pcolplay2(sprite_status *pActwk, sprite_status *pColliAct) {
     pColliAct->cddat |= 128;
-    pcolplay(pActwk, pColliAct);
+    return pcolplay(pActwk, pColliAct);
 }
 
 Sint16 pcolplay(sprite_status *pActwk, sprite_status *pColliAct) {
@@ -226,7 +226,7 @@ Sint16 pcolplay(sprite_status *pActwk, sprite_status *pColliAct) {
 }
 
 Sint16 pcole(sprite_status *pActwk, sprite_status *pColliAct) {
-    if (((Uint16 *)pActwk)[26] != 0)
+    if (pActwk->player.hurt_timer != 0)
         return -1;
     else
         return playdamageset(pActwk, pColliAct);
@@ -255,16 +255,16 @@ void playdamagechk(sprite_status *pActwk, sprite_status *pColliAct) {
 
     pActwk->mspeed.w = 0;
     pActwk->mstno.b.h = 26;
-    ((Sint16 *)pActwk)[26] = 120;
+    pActwk->player.hurt_timer = 120;
 }
 
 Sint16 playdamageset(sprite_status *pActwk, sprite_status *pColliAct) {
     sprite_status *pFreeAct;
     Sint32 iRet;
 
-    pActwk->actfree[0] = 0;
-    pActwk->actfree[2] &= 231;
-    ((Sint16 *)pActwk)[33] = 0;
+    pActwk->player.charge = 0;
+    pActwk->player.movement_flags &= 231;
+    pActwk->player.control_lock_timer = 0;
 
     if (plpower_b != 0) {
         playdamagechk(pActwk, pColliAct);
@@ -286,7 +286,7 @@ Sint16 playdamageset(sprite_status *pActwk, sprite_status *pColliAct) {
         playdamagechk(pActwk, pColliAct);
         return -1;
     }
-    playdieset(pActwk);
+    return playdieset(pActwk);
 }
 
 Sint16 playdieset(sprite_status *pActwk) {
@@ -299,7 +299,8 @@ Sint16 playdieset(sprite_status *pActwk) {
     pActwk->yspeed.w = -1792;
     pActwk->xspeed.w = 0;
     pActwk->mspeed.w = 0;
-    ((Sint16 *)pActwk)[30] = pActwk->yposi.w.h;
+    pActwk->player.stick_to_floor = (Uint8)pActwk->yposi.w.h;
+    pActwk->player.orbit_radius = (Uint16)pActwk->yposi.w.h >> 8;
     pActwk->mstno.b.h = 24;
     pActwk->sproffset |= 32768;
     pActwk->sprpri = 0;

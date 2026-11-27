@@ -48,7 +48,7 @@ void udblk6_init(sprite_status *actionwk) {
     actionwk->patbase = udblk6pat;
     actionwk->sprvsize = 80;
     actionwk->sprhsize = 48;
-    ((Sint16 *)actionwk)[27] = actionwk->yposi.w.h;
+    actionwk->state.transfer_block.origin_y = actionwk->yposi.w.h;
 }
 
 void udblk6_chk1(sprite_status *actionwk) {
@@ -63,8 +63,9 @@ void udblk6_chk1(sprite_status *actionwk) {
         d0 = actionwk->xposi.w.h - actwk[0].xposi.w.h;
         if (d0 >= 0) {
             if (d0 < 136) {
-                actionwk->actfree[18] = 0;
-                ((Sint16 *)actionwk)[31] = 0;
+                actionwk->state.transfer_block.returning = 0;
+                actionwk->state.transfer_block.timer = 0;
+                actionwk->state.transfer_block.phase = 0;
                 actionwk->r_no0 += 2;
             }
         }
@@ -74,9 +75,9 @@ void udblk6_chk1(sprite_status *actionwk) {
 }
 
 void udblk6_mov1(sprite_status *actionwk) {
-    actionwk->actfree[18] = 0;
+    actionwk->state.transfer_block.returning = 0;
     movecnt(actionwk);
-    if (actionwk->actfree[17] == 2)
+    if (actionwk->state.transfer_block.phase == 2)
         actionwk->r_no0 += 2;
 
     udblk6_ridechk(actionwk);
@@ -94,7 +95,8 @@ void udblk6_chk2(sprite_status *actionwk) {
         d0 = actwk[0].xposi.w.h - actionwk->xposi.w.h;
         if (d0 >= 0) {
             if (d0 >= 136) {
-                ((Sint16 *)actionwk)[31] = 0;
+                actionwk->state.transfer_block.timer = 0;
+                actionwk->state.transfer_block.phase = 0;
                 actionwk->r_no0 += 2;
             }
         }
@@ -104,9 +106,9 @@ void udblk6_chk2(sprite_status *actionwk) {
 }
 
 void udblk6_mov2(sprite_status *actionwk) {
-    actionwk->actfree[18] = 1;
+    actionwk->state.transfer_block.returning = 1;
     movecnt(actionwk);
-    if (actionwk->actfree[17] == 2)
+    if (actionwk->state.transfer_block.phase == 2)
         actionwk->r_no0 = 2;
 
     udblk6_ridechk(actionwk);
@@ -121,20 +123,19 @@ void movecnt(sprite_status *actionwk) {
     Sint16 d0;
 
     a2 = mvtbl1;
-    if (actionwk->actfree[18] != 0)
+    if (actionwk->state.transfer_block.returning != 0)
         a2 = mvtbl2;
 
-    if (actionwk->actfree[16] == 0) {
-        d0 = actionwk->actfree[17] * 3;
-        actionwk->actfree[16] = (char)a2[d0];
-        ((Sint16 *)actionwk)[33] = a2[d0 + 1];
-        ((Sint16 *)actionwk)[26] = a2[d0 + 2];
+    if (actionwk->state.transfer_block.timer == 0) {
+        d0 = actionwk->state.transfer_block.phase * 3;
+        actionwk->state.transfer_block.timer = (char)a2[d0];
+        actionwk->state.transfer_block.acceleration = a2[d0 + 1];
     } else {
 
         actionwk->yposi.l += actionwk->yspeed.w << 8;
-        actionwk->yspeed.w += ((Sint16 *)actionwk)[33];
+        actionwk->yspeed.w += actionwk->state.transfer_block.acceleration;
 
-        if (--actionwk->actfree[16] == 0)
-            ++actionwk->actfree[17];
+        if (--actionwk->state.transfer_block.timer == 0)
+            ++actionwk->state.transfer_block.phase;
     }
 }

@@ -23,7 +23,7 @@ void tobira6_init(sprite_status *pActwk) {
     pActwk->actflg |= 4;
     pActwk->sprpri = 3;
     pActwk->patbase = tobira6pat;
-    ((Sint16 *)pActwk)[27] = pActwk->yposi.w.h;
+    pActwk->state.door4.origin_y = pActwk->yposi.w.h;
 
     pActwk->sproffset = 928;
     pActwk->sprvsize = 32;
@@ -34,32 +34,32 @@ void tobira6_init(sprite_status *pActwk) {
         pActwk->patno = 1;
     }
 
-    pActwk->actfree[6] = pActwk->userflag.b.h & 15;
-    ((char *)pActwk)[64] = -1;
+    pActwk->state.door4.switch_id = pActwk->userflag.b.h & 15;
+    pActwk->state.door4.closing = -1;
     tobira6_move(pActwk);
 }
 
 void tobira6_move(sprite_status *pActwk) {
     Uint8 byD0;
 
-    byD0 = pActwk->actfree[6];
+    byD0 = pActwk->state.door4.switch_id;
     if (switchflag[byD0] & 128)
-        pActwk->actfree[18] = 0;
+        pActwk->state.door4.closing = 0;
 
-    ((Sint16 *)pActwk)[30] = actwk[0].xposi.w.h;
-    ((Sint16 *)pActwk)[33] = actwk[0].yposi.w.h;
+    pActwk->state.door4.player_x = actwk[0].xposi.w.h;
+    pActwk->state.door4.player_y = actwk[0].yposi.w.h;
 
     tobira6_cnt(pActwk);
     tobira6_ridechk(pActwk);
 
-    if (pActwk->actfree[16] == 64)
+    if (pActwk->state.door4.travel == 64)
         pActwk->r_no0 += 2;
 }
 
 void tobira6_chek(sprite_status *pActwk) {
     Sint16 iD0;
 
-    iD0 = pActwk->xposi.w.h - ((Sint16 *)pActwk)[30];
+    iD0 = pActwk->xposi.w.h - pActwk->state.door4.player_x;
     if (iD0 < 0) {
 
         iD0 = actwk[0].sprhs;
@@ -89,9 +89,9 @@ void tobira6_chek(sprite_status *pActwk) {
 }
 
 void tobira6_clse(sprite_status *pActwk) {
-    pActwk->actfree[18] = 255;
+    pActwk->state.door4.closing = 255;
     tobira6_cnt(pActwk);
-    if (pActwk->actfree[16] == 0)
+    if (pActwk->state.door4.travel == 0)
         pActwk->r_no0 = 2;
     tobira6_ridechk(pActwk);
 }
@@ -102,24 +102,24 @@ void tobira6_cnt(sprite_status *pActwk) {
 
     wD0.w = 0;
     tobira6_sub(pActwk);
-    wD0.b.l = pActwk->actfree[16];
+    wD0.b.l = pActwk->state.door4.travel;
     iD0 = -wD0.w;
-    iD0 += ((Sint16 *)pActwk)[27];
+    iD0 += pActwk->state.door4.origin_y;
     pActwk->yposi.w.h = iD0;
 }
 
 void tobira6_sub(sprite_status *pActwk) {
-    if (pActwk->actfree[18] != 0) {
-        pActwk->actfree[16] -= 4;
-        if (((char *)pActwk)[62] >= 0)
+    if (pActwk->state.door4.closing != 0) {
+        pActwk->state.door4.travel -= 4;
+        if ((Sint8)pActwk->state.door4.travel >= 0)
             return;
 
-        ((char *)pActwk)[62] = 0;
+        pActwk->state.door4.travel = 0;
         return;
     }
 
-    pActwk->actfree[16] += 4;
-    if (pActwk->actfree[16] >= 64) {
-        pActwk->actfree[16] = 64;
+    pActwk->state.door4.travel += 4;
+    if (pActwk->state.door4.travel >= 64) {
+        pActwk->state.door4.travel = 64;
     }
 }

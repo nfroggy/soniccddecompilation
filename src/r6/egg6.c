@@ -18,10 +18,10 @@ static void bomb_die(sprite_status *bombwk);
 static sprite_pattern egg00 = {1, {{-20, -28, 0, 299}}};
 static sprite_pattern pat00 = {1, {{-16, -20, 0, 0}}};
 sprite_pattern *pat_egg6[2] = {&egg00, &pat00};
-static char tbl0[28] = {1,  0,   0,  5,   -18, -10, 10, -10, 10, 15,
+static const Sint8 tbl0[28] = {1,  0,   0,  5,   -18, -10, 10, -10, 10, 15,
                         0,  -10, 20, -10, -10, 25,  13, -10, 30, -10,
                         20, 35,  13, -10, 40,  -10, 10, -1};
-static char tbl1[21] = {-24, -64, -8, 64, 8,    0,   24, -128, 40,  -128, 56,
+static const Sint8 tbl1[21] = {-24, -64, -8, 64, 8,    0,   24, -128, 40,  -128, 56,
                         64,  72,  64, 88, -128, 104, 64, 120,  -64, -1};
 static Uint8 stack_pointer;
 
@@ -64,7 +64,7 @@ static void act_init(sprite_status *eggwk) {
 
     eggwk->patbase = pat_egg6;
     eggwk->colino = 248;
-    ((char **)eggwk)[12] = tbl0;
+    eggwk->state.bomb_machine.explosions = tbl0;
 }
 
 static void act_check(sprite_status *eggwk) {
@@ -78,22 +78,23 @@ static void act_check(sprite_status *eggwk) {
 }
 
 static void act_make0(sprite_status *eggwk) {
-    char *tbl_address, tbl_data;
+    const Sint8 *tbl_address;
+    Sint8 tbl_data;
     Sint16 position_data_x, position_data_y;
     sprite_status *new_actwk;
 
-    tbl_address = ((char **)eggwk)[12];
+    tbl_address = eggwk->state.bomb_machine.explosions;
     if ((tbl_data = *tbl_address++) < 0) {
         eggwk->r_no0 += 2;
         eggwk->patno = 1;
-        eggwk->actfree[21] = 60;
+        eggwk->state.bomb_machine.timer = 60;
         return;
     }
-    if (tbl_data != ++eggwk->actfree[21])
+    if (tbl_data != ++eggwk->state.bomb_machine.timer)
         return;
     position_data_x = *tbl_address++;
     position_data_y = *tbl_address++;
-    ((char **)eggwk)[12] = tbl_address;
+    eggwk->state.bomb_machine.explosions = tbl_address;
     if (actwkchk(&new_actwk) != 0)
         return;
     new_actwk->actno = 24;
@@ -104,12 +105,12 @@ static void act_make0(sprite_status *eggwk) {
 }
 
 static void act_wait(sprite_status *eggwk) {
-    if (--eggwk->actfree[21] == 0)
+    if (--eggwk->state.bomb_machine.timer == 0)
         eggwk->r_no0 += 2;
 }
 
 static void act_make1(sprite_status *eggwk) {
-    char *tbl_address;
+    const Sint8 *tbl_address;
     Sint16 data_x, data_y;
     sprite_status *new_actwk;
 
@@ -124,7 +125,7 @@ static void act_make1(sprite_status *eggwk) {
         new_actwk->userflag.b.h = -1;
         new_actwk->xposi.w.h = eggwk->xposi.w.h + data_x;
         new_actwk->yposi.w.h = eggwk->yposi.w.h + data_y - 160;
-        ((Sint16 *)new_actwk)[25] = eggwk->yposi.w.h + 38;
+        new_actwk->state.bomb_machine.floor_y = eggwk->yposi.w.h + 38;
     };
     frameout(eggwk);
 }
@@ -144,13 +145,13 @@ static void bomb_init(sprite_status *bombwk) {
 
     bombwk->patbase = pat_bomb;
     bombwk->colino = 183;
-    *(Sint32 *)&bombwk->actfree[0] = 0;
+    bombwk->state.bomb_machine.velocity_y = 0;
 }
 
 static void bomb_fall(sprite_status *bombwk) {
-    bombwk->yposi.l += *(Sint32 *)&bombwk->actfree[0];
-    *(Sint32 *)&bombwk->actfree[0] += 1024;
-    if (bombwk->yposi.w.h >= ((Sint16 *)bombwk)[25])
+    bombwk->yposi.l += bombwk->state.bomb_machine.velocity_y;
+    bombwk->state.bomb_machine.velocity_y += 1024;
+    if (bombwk->yposi.w.h >= bombwk->state.bomb_machine.floor_y)
         bombwk->r_no0 += 2;
     patchg(bombwk, pchg_bomb);
 }

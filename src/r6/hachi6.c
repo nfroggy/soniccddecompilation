@@ -61,14 +61,14 @@ static void act_init(sprite_status *actionwk) {
     actionwk->sprvsize = 12;
     actionwk->sproffset = 42071;
     actionwk->colino = 49;
-    ((Sint16 *)actionwk)[26] = -8;
+    actionwk->state.wasp.shot_offset = -8;
 
     if (actionwk->userflag.b.h == 0) {
         actionwk->patbase = pat_hachi6_e;
-        ((Sint32 *)actionwk)[12] = -65536;
+        actionwk->state.wasp.velocity_x = -65536;
     } else {
         actionwk->patbase = pat_hachi6_b;
-        ((Sint32 *)actionwk)[12] = -32768;
+        actionwk->state.wasp.velocity_x = -32768;
     }
 
     act_move(actionwk);
@@ -77,16 +77,16 @@ static void act_init(sprite_status *actionwk) {
 static void act_move(sprite_status *actionwk) {
     actionwk->r_no0 += 2;
     if (actionwk->userflag.b.h == 0)
-        ((Sint16 *)actionwk)[23] = 512;
+        actionwk->state.wasp.timer = 512;
     else
-        ((Sint16 *)actionwk)[23] = 1024;
+        actionwk->state.wasp.timer = 1024;
 }
 
 void act_move1(sprite_status *actionwk) {
-    actionwk->xposi.l += ((Sint32 *)actionwk)[12];
+    actionwk->xposi.l += actionwk->state.wasp.velocity_x;
     if (actionwk->userflag.b.h == 0) {
-        if (((Sint16 *)actionwk)[27] != 0) {
-            --((Sint16 *)actionwk)[27];
+        if (actionwk->state.wasp.cooldown != 0) {
+            --actionwk->state.wasp.cooldown;
         } else {
 
             if (act_check(actionwk, &actwk[0])) {
@@ -96,7 +96,7 @@ void act_move1(sprite_status *actionwk) {
         }
     }
 
-    if (--((Sint16 *)actionwk)[23] == 0)
+    if (--actionwk->state.wasp.timer == 0)
         actionwk->r_no0 = 6;
 }
 
@@ -124,8 +124,8 @@ static Sint16 act_check(sprite_status *actionwk, sprite_status *pw) {
         d2 = 0;
     d2 ^= d1;
     if (d2 != 0) {
-        ((Sint32 *)actionwk)[12] = -((Sint32 *)actionwk)[12];
-        ((Sint16 *)actionwk)[26] = -((Sint16 *)actionwk)[26];
+        actionwk->state.wasp.velocity_x = -actionwk->state.wasp.velocity_x;
+        actionwk->state.wasp.shot_offset = -actionwk->state.wasp.shot_offset;
         actionwk->actflg ^= 1;
         actionwk->cddat ^= 1;
     }
@@ -134,54 +134,54 @@ static Sint16 act_check(sprite_status *actionwk, sprite_status *pw) {
 
 void act_rev(sprite_status *actionwk) {
     actionwk->r_no0 += 2;
-    ((Sint16 *)actionwk)[23] = 30;
+    actionwk->state.wasp.timer = 30;
 }
 
 void act_rev1(sprite_status *actionwk) {
-    if (--((Sint16 *)actionwk)[23] >= 0)
+    if (--actionwk->state.wasp.timer >= 0)
         return;
     actionwk->r_no0 += 2;
-    ((Sint16 *)actionwk)[23] = 30;
-    ((Sint32 *)actionwk)[12] = -((Sint32 *)actionwk)[12];
-    ((Sint16 *)actionwk)[26] = -((Sint16 *)actionwk)[26];
+    actionwk->state.wasp.timer = 30;
+    actionwk->state.wasp.velocity_x = -actionwk->state.wasp.velocity_x;
+    actionwk->state.wasp.shot_offset = -actionwk->state.wasp.shot_offset;
     actionwk->actflg ^= 1;
     actionwk->cddat ^= 1;
 }
 
 void act_rev2(sprite_status *actionwk) {
-    if (--((Sint16 *)actionwk)[23] >= 0)
+    if (--actionwk->state.wasp.timer >= 0)
         return;
     actionwk->r_no0 = 2;
 }
 
 void act_shot(sprite_status *actionwk) {
     actionwk->r_no0 += 2;
-    ((Sint16 *)actionwk)[23] = 30;
+    actionwk->state.wasp.timer = 30;
     act_shot1(actionwk);
 }
 
 void act_shot1(sprite_status *actionwk) {
-    if (--((Sint16 *)actionwk)[23] >= 0)
+    if (--actionwk->state.wasp.timer >= 0)
         return;
     actionwk->r_no0 += 2;
-    ((Sint16 *)actionwk)[23] = 30;
+    actionwk->state.wasp.timer = 30;
     actionwk->mstno.b.h = 1;
     actionwk->colino = 50;
 
     actionwk->sprvsize = 16;
     actionwk->sprhs = 16;
     actionwk->sprhsize = 16;
-    actionwk->xposi.w.h += ((Sint16 *)actionwk)[26];
+    actionwk->xposi.w.h += actionwk->state.wasp.shot_offset;
     actionwk->yposi.w.h += 4;
 }
 
 void act_shot2(sprite_status *actionwk) {
     sprite_status *a1;
 
-    if (--((Sint16 *)actionwk)[23] >= 0)
+    if (--actionwk->state.wasp.timer >= 0)
         return;
     actionwk->r_no0 += 2;
-    ((Sint16 *)actionwk)[23] = 30;
+    actionwk->state.wasp.timer = 30;
     if (actwkchk(&a1) != 0)
         return;
     a1->actno = actionwk->actno;
@@ -196,25 +196,25 @@ void act_shot2(sprite_status *actionwk) {
     a1->sprhsize = 16;
     a1->colino = 179;
     a1->yposi.w.h = actionwk->yposi.w.h + 23;
-    ((Sint32 *)a1)[13] = 0x20000;
+    a1->state.wasp.velocity_y = 0x20000;
 
     a1->xposi.w.h = actionwk->xposi.w.h;
     if (actionwk->actflg & 1) {
         a1->xposi.w.h += 7;
-        ((Sint32 *)a1)[12] = 0x20000;
+        a1->state.wasp.velocity_x = 0x20000;
     } else {
         a1->xposi.w.h -= 7;
-        ((Sint32 *)a1)[12] = -0x20000;
+        a1->state.wasp.velocity_x = -0x20000;
     }
-    if ((char)actionwk->actflg < 0)
+    if ((Sint8)actionwk->actflg < 0)
         soundset(160);
 }
 
 void act_shot3(sprite_status *actionwk) {
-    if (--((Sint16 *)actionwk)[23] >= 0)
+    if (--actionwk->state.wasp.timer >= 0)
         return;
     actionwk->r_no0 = 2;
-    ((Sint16 *)actionwk)[27] = 60;
+    actionwk->state.wasp.cooldown = 60;
     actionwk->mstno.b.h = 0;
     actionwk->colino = 49;
 
@@ -245,31 +245,31 @@ void tama(sprite_status *actionwk) {
 
 void tam_move(sprite_status *actionwk) {
     actionwk->r_no0 += 2;
-    ((Sint16 *)actionwk)[23] = 3;
+    actionwk->state.wasp.timer = 3;
 }
 
 void tam_move1(sprite_status *actionwk) {
-    if (--((Sint16 *)actionwk)[23] > 0)
+    if (--actionwk->state.wasp.timer > 0)
         return;
     actionwk->r_no0 += 2;
     actionwk->patno = 1;
-    ((Sint16 *)actionwk)[23] = 10;
+    actionwk->state.wasp.timer = 10;
 }
 
 void tam_move2(sprite_status *actionwk) {
-    actionwk->xposi.l += ((Sint32 *)actionwk)[12];
-    actionwk->yposi.l += ((Sint32 *)actionwk)[13];
-    if (--((Sint16 *)actionwk)[23] > 0)
+    actionwk->xposi.l += actionwk->state.wasp.velocity_x;
+    actionwk->yposi.l += actionwk->state.wasp.velocity_y;
+    if (--actionwk->state.wasp.timer > 0)
         return;
     actionwk->r_no0 += 2;
 }
 
 void tam_move3(sprite_status *actionwk) {
-    if ((char)actionwk->actflg >= 0) {
+    if ((Sint8)actionwk->actflg >= 0) {
         frameout(actionwk);
         return;
     }
-    actionwk->xposi.l += ((Sint32 *)actionwk)[12];
-    actionwk->yposi.l += ((Sint32 *)actionwk)[13];
+    actionwk->xposi.l += actionwk->state.wasp.velocity_x;
+    actionwk->yposi.l += actionwk->state.wasp.velocity_y;
     patchg(actionwk, (Uint8 **)pchg_tama);
 }

@@ -67,7 +67,7 @@ void play00(sprite_status *actionwk) {
         return;
     }
 
-    d0 = actwk[0].actfree[0];
+    d0 = actwk[0].player.charge;
     if (d0 != 0) {
         ++d0;
         if (actwk[0].cddat & 4) {
@@ -76,7 +76,7 @@ void play00(sprite_status *actionwk) {
         } else if (d0 >= 30)
             d0 = 30;
 
-        actwk[0].actfree[0] = d0;
+        actwk[0].player.charge = d0;
     }
 
     switch (actwk[0].r_no0) {
@@ -153,7 +153,7 @@ void mizuki_set(void) {
     if (actwk[0].xposi.w.h >= 5568)
         return;
 
-    if (actwk[0].actfree[2] == 0)
+    if (actwk[0].player.movement_flags == 0)
         return;
     if (actwkchk(&new_actwk) != 0)
         return;
@@ -178,20 +178,20 @@ void kuru2(void) {
     Uint16 tmp_xposi;
 
     if (actwk[0].mstno.b.h == 43 || actwk[0].r_no0 >= 4 ||
-        actwk[0].actfree[2] & 8)
+        actwk[0].player.movement_flags & 8)
         return;
 
     if ((scramapad(&actwk[0], actwk[0].xposi.w.h, actwk[0].yposi.w.h) & 2047) !=
         259)
         return;
 
-    actwk[0].actfree[2] |= 8;
+    actwk[0].player.movement_flags |= 8;
     actwk[0].xspeed.w = 0;
     actwk[0].yspeed.w = actwk[0].yspeed.w < 0 ? -512 : 512;
-    actwk[0].actfree[1] = 64;
+    actwk[0].player.orbit_angle = 64;
     tmp_xposi = actwk[0].xposi.w.h;
     tmp_xposi = (tmp_xposi & 65520) + 8;
-    *(Sint16 *)&actwk[0].actfree[20] = actwk[0].xposi.w.h = tmp_xposi;
+    actwk[0].player.orbit_center_x = actwk[0].xposi.w.h = tmp_xposi;
 
     actwk[0].mstno.b.h = 2;
     actwk[0].cddat |= 4;
@@ -202,7 +202,7 @@ void kuru2(void) {
 void bura(void) {
     Uint16 tmp_yposi;
 
-    if (actwk[0].mstno.b.h == 43 || plflag == 2 || actwk[0].actfree[2] & 5)
+    if (actwk[0].mstno.b.h == 43 || plflag == 2 || actwk[0].player.movement_flags & 5)
         return;
 
     if ((scramapad(&actwk[0], actwk[0].xposi.w.h, actwk[0].yposi.w.h - 24) &
@@ -219,7 +219,7 @@ void bura(void) {
     actwk[0].cddat &= 251;
     actwk[0].xspeed.w = actwk[0].yspeed.w = actwk[0].mspeed.w = 0;
     actwk[0].mstno.b.h = 44;
-    actwk[0].actfree[2] |= 4;
+    actwk[0].player.movement_flags |= 4;
     actwk[0].pattimm = 7;
     tmp_yposi = actwk[0].yposi.w.h;
     tmp_yposi = (tmp_yposi - 24 & 65520) + 24;
@@ -232,7 +232,7 @@ void sibi2(void) {
     Sint16 *tbl[3] = {tate, yoko, naname};
 
     if (actwk[0].mstno.b.h == 43 || actwk[0].r_no0 >= 4 || plpower_a != 0 ||
-        plpower_m != 0 || ((Sint16 *)&actwk[0])[26] != 0 || st6clrchg == 0)
+        plpower_m != 0 || actwk[0].player.hurt_timer != 0 || st6clrchg == 0)
         return;
 
     block_tbl = tbl[st6clrchg - 1];
@@ -258,7 +258,7 @@ void sibi(void) {
     if (actwk[0].xposi.w.h >= 2432 && actwk[0].xposi.w.h < 2592)
         return;
 
-    if (bossflag & 128 || ((Sint16 *)&actwk[0])[26])
+    if (bossflag & 128 || actwk[0].player.hurt_timer)
         return;
     if (stageno.b.l == 2) {
         if (actwk[0].xposi.w.h < 2576)
@@ -316,7 +316,7 @@ label1:
     actwk[0].cddat |= 2;
     actwk[0].cddat &= 239;
     actwk[0].cddat &= 223;
-    actwk[0].actfree[18] = 0;
+    actwk[0].player.jumping = 0;
     if (actwk[0].cddat & 4)
         return;
     actwk[0].cddat |= 4;
@@ -342,7 +342,7 @@ void play00move(void) {
     else
         swdata.b.l |= swdata1.b.l & 128;
 
-    if (actwk[0].actfree[2] & 1) {
+    if (actwk[0].player.movement_flags & 1) {
         backto_chk();
     } else {
         switch (actwk[0].cddat & 6) {
@@ -370,11 +370,11 @@ void play00move(void) {
     playpowercnt();
     playposiwkset();
 
-    actwk[0].actfree[12] = dirstk[0];
-    actwk[0].actfree[13] = dirstk[2];
+    actwk[0].player.floor_angle_left = dirstk[0];
+    actwk[0].player.floor_angle_right = dirstk[2];
 
     patchgmain();
-    if ((char)actwk[0].actfree[2] >= 0 && actwk[0].mstno.b.h != 43) {
+    if ((Sint8)actwk[0].player.movement_flags >= 0 && actwk[0].mstno.b.h != 43) {
 
         pcol(&actwk[0]);
     }
@@ -386,25 +386,25 @@ void playpowercnt(void) {
     Uint16 cal;
 
     if (backto_cnt < 157) {
-        d0 = ((Uint16 *)&actwk[0])[26];
+        d0 = actwk[0].player.hurt_timer;
         if (d0 != 0) {
-            --((Uint16 *)&actwk[0])[26];
+            --actwk[0].player.hurt_timer;
             if (d0 & 4) {
                 d0 >>= 3;
-                if (!(actwk[0].actfree[2] & 64))
+                if (!(actwk[0].player.movement_flags & 64))
                     actionsub(&actwk[0]);
             } else
                 d0 >>= 3;
-        } else if (!(actwk[0].actfree[2] & 64)) {
+        } else if (!(actwk[0].player.movement_flags & 64)) {
             actionsub(&actwk[0]);
         }
     }
 
     if (plpower_m != 0) {
-        d0 = ((Uint16 *)&actwk[0])[27];
+        d0 = actwk[0].player.invincible_timer;
         if (d0 != 0) {
             cal = d0 - 1;
-            --((Uint16 *)&actwk[0])[27];
+            --actwk[0].player.invincible_timer;
             if (cal == 0) {
                 if (plpower_s == 0 && boss_sound == 0) {
                     if (time_flag == 0) {
@@ -420,10 +420,10 @@ void playpowercnt(void) {
     }
 
     if (plpower_s != 0) {
-        d0 = ((Uint16 *)&actwk[0])[28];
+        d0 = actwk[0].player.speed_shoes_timer;
         if (d0 != 0) {
             cal = d0 - 1;
-            --((Uint16 *)&actwk[0])[28];
+            --actwk[0].player.speed_shoes_timer;
             if (cal == 0) {
                 plmaxspdwk = 1536;
                 pladdspdwk = 12;
@@ -489,7 +489,7 @@ void backto_chk(void) {
     if (lpKeepWork->TimeWarp == 0)
         return;
 
-    if (actwk[0].actfree[0] != 0)
+    if (actwk[0].player.charge != 0)
         return;
     if (time_item == 0)
         return;
@@ -584,7 +584,7 @@ void play00walk(void) {
 void play00jump(void) {
     if (actwk[0].yspeed.w >= 0 && actwk[0].mstno.b.h != 44)
         actwk[0].mstno.b.h = 0;
-    if (actwk[0].actfree[2] & 4) {
+    if (actwk[0].player.movement_flags & 4) {
         buramove();
         jumpcolchk();
         return;
@@ -611,7 +611,7 @@ void ball00walk(void) {
     keispd2();
     balllmove();
     limitchk();
-    if (actwk[0].actfree[0] == 0)
+    if (actwk[0].player.charge == 0)
         speedset2(&actwk[0]);
 
     fcol(&actwk[0]);
@@ -619,13 +619,13 @@ void ball00walk(void) {
 }
 
 void ball00jump(void) {
-    if (actwk[0].actfree[2] & 8) {
+    if (actwk[0].player.movement_flags & 8) {
         kuru2move();
         backto_chk();
         jumpcolchk();
         return;
     }
-    if (actwk[0].actfree[2] & 4) {
+    if (actwk[0].player.movement_flags & 4) {
         buramove();
         backto_chk();
         jumpcolchk();
@@ -650,30 +650,30 @@ void ball00jump(void) {
 void kuru2move(void) {
     Sint16 tmp_sin, tmp_cos;
 
-    if (actwk[0].actfree[2] & 16) {
-        if ((actwk[0].actfree[1] & 127) == 0) {
-            actwk[0].xspeed.w = (char)actwk[0].actfree[1] < 0 ? -3072 : 3072;
+    if (actwk[0].player.movement_flags & 16) {
+        if ((actwk[0].player.orbit_angle & 127) == 0) {
+            actwk[0].xspeed.w = (Sint8)actwk[0].player.orbit_angle < 0 ? -3072 : 3072;
 
             actwk[0].sproffset &= 32767;
-            actwk[0].actfree[2] &= 231;
-            *(Sint16 *)&actwk[0].actfree[20] = 0;
+            actwk[0].player.movement_flags &= 231;
+            actwk[0].player.orbit_center_x = 0;
             return;
         }
     } else if (swdata.b.l & 112)
-        actwk[0].actfree[2] |= 16;
+        actwk[0].player.movement_flags |= 16;
 
-    if ((char)(actwk[0].actfree[1] += 8) >= 0)
+    if ((Sint8)(actwk[0].player.orbit_angle += 8) >= 0)
         actwk[0].sproffset |= 32768;
     else
         actwk[0].sproffset &= 32767;
 
-    sinset(actwk[0].actfree[1], &tmp_sin, &tmp_cos);
+    sinset(actwk[0].player.orbit_angle, &tmp_sin, &tmp_cos);
     tmp_cos = (tmp_cos * 23) / 256;
-    actwk[0].xposi.w.h = *(Sint16 *)&actwk[0].actfree[20] + tmp_cos;
+    actwk[0].xposi.w.h = actwk[0].player.orbit_center_x + tmp_cos;
 
     actwk[0].yposi.l += actwk[0].yspeed.w << 8;
 
-    if ((scramapad(&actwk[0], *(Sint16 *)&actwk[0].actfree[20],
+    if ((scramapad(&actwk[0], actwk[0].player.orbit_center_x,
                    actwk[0].yposi.w.h) &
          2047) != 259)
         actwk[0].yspeed.w = -actwk[0].yspeed.w;
@@ -684,7 +684,7 @@ void buramove(void) {
          2047) != 345 ||
         (swdata.b.l & 112)) {
 
-        actwk[0].actfree[2] &= 251;
+        actwk[0].player.movement_flags &= 251;
         actwk[0].yposi.w.h += 16;
         actwk[0].sprvsize = 19;
         actwk[0].sprhs = 9;
@@ -701,7 +701,7 @@ void buramove(void) {
         actwk[0].xposi.w.h += 2;
     } else
         return;
-    if ((char)--actwk[0].pattimm >= 0)
+    if ((Sint8)--actwk[0].pattimm >= 0)
         return;
     actwk[0].pattimm = 7;
     if (++actwk[0].patcnt >= 4)
@@ -723,13 +723,13 @@ void chk11(void) {
     mapdata = mapwka[d0 / 128][d0 & 63];
     for (d0 = 0; d0 < 7; ++d0) {
         if (mapdata == chk11tbl[d0]) {
-            actwk[0].actfree[2] |= 2;
+            actwk[0].player.movement_flags |= 2;
             return;
         }
     }
-    if (!(actwk[0].actfree[2] & 2))
+    if (!(actwk[0].player.movement_flags & 2))
         return;
-    actwk[0].actfree[2] &= 253;
+    actwk[0].player.movement_flags &= 253;
     if (actwk[0].yspeed.w >= 0)
         return;
     if ((Uint16)actwk[0].yspeed.w >= 63488)
@@ -752,7 +752,7 @@ void levermove(void) {
 
     if (mizuflag != 0)
         goto label12;
-    if (((Uint16 *)&actwk[0])[33] != 0)
+    if (actwk[0].player.control_lock_timer != 0)
         goto label10;
     if (swdata.b.h & 4)
         plwalk_l();
@@ -761,7 +761,7 @@ void levermove(void) {
 
     if ((Uint8)actwk[0].direc.b.h + 32 & 192)
         goto label10;
-    if (actwk[0].mspeed.w != 0 && actwk[0].actfree[0] == 0)
+    if (actwk[0].mspeed.w != 0 && actwk[0].player.charge == 0)
         goto label10;
 
     if (actwk[0].mspeed.w == 0) {
@@ -771,8 +771,8 @@ void levermove(void) {
     if (!(actwk[0].cddat & 8))
         goto label1;
 
-    ride_number = actwk[0].actfree[19];
-    if ((char)actwk[ride_number].cddat < 0)
+    ride_number = actwk[0].player.ride_slot;
+    if ((Sint8)actwk[ride_number].cddat < 0)
         goto label4;
     if (actwk[ride_number].actno == 30) {
         actwk[0].mstno.b.h = 0;
@@ -792,7 +792,7 @@ label1:
     d1 = emycol_d(&actwk[0]);
     if (d1 < 12)
         goto label4;
-    if (actwk[0].actfree[12] == 3) {
+    if (actwk[0].player.floor_angle_left == 3) {
 
     label2:
         if (actwk[0].cddat & 1)
@@ -802,7 +802,7 @@ label1:
         goto label10;
     }
 
-    if (actwk[0].actfree[13] == 3) {
+    if (actwk[0].player.floor_angle_right == 3) {
 
     label3:
         if (!(actwk[0].cddat & 1))
@@ -834,7 +834,7 @@ label4:
     if (!(swdata.b.h & 1))
         goto label6;
     actwk[0].mstno.b.h = 7;
-    if (actwk[0].actfree[0] == 0)
+    if (actwk[0].player.charge == 0)
         goto label5;
     actwk[0].mstno.b.h = 0;
     d0 = 100;
@@ -863,22 +863,22 @@ label4:
 label5:
     if (!(swdata.b.l & 112))
         goto label11;
-    actwk[0].actfree[0] = 1;
+    actwk[0].player.charge = 1;
     soundset(156);
     WaveClear = 1;
 
     goto label11;
 
 label6:
-    if (actwk[0].actfree[0] != 30) {
+    if (actwk[0].player.charge != 30) {
         soundset(171);
         if (WaveClear != 0)
             WaveAllStop(), WaveClear = 0;
-        actwk[0].actfree[0] = 0;
+        actwk[0].player.charge = 0;
         actwk[0].mspeed.w = 0;
         goto label8;
     }
-    actwk[0].actfree[0] = 0;
+    actwk[0].player.charge = 0;
     soundset(145);
     WaveClear = 0;
     goto label10;
@@ -906,11 +906,11 @@ label8:
     if (!(swdata.b.h & 2))
         goto label10;
     actwk[0].mstno.b.h = 8;
-    if (actwk[0].actfree[0] != 0)
+    if (actwk[0].player.charge != 0)
         goto label11;
     if (!(swdata.b.l & 112))
         goto label11;
-    actwk[0].actfree[0] = 1;
+    actwk[0].player.charge = 1;
     actwk[0].mspeed.w = 22;
     if (actwk[0].cddat & 1)
         actwk[0].mspeed.w = -actwk[0].mspeed.w;
@@ -979,7 +979,7 @@ void lmovecol(void) {
 
     sonic_dir = actwk[0].direc.b.h + add_dir;
     tmp_dir = sonic_dir;
-    if ((add_speed = (char)dircolm(&actwk[0], &tmp_dir)) >= 0)
+    if ((add_speed = (Sint8)dircolm(&actwk[0], &tmp_dir)) >= 0)
         return;
     sonic_dir = tmp_dir;
     if (add_speed & 32768)
@@ -1014,7 +1014,7 @@ void lmovecol(void) {
 void plwalk_l(void) {
     Sint16 cal_speed;
 
-    if (actwk[0].actfree[0] != 0)
+    if (actwk[0].player.charge != 0)
         return;
     cal_speed = actwk[0].mspeed.w;
     if (cal_speed <= 0) {
@@ -1056,7 +1056,7 @@ void plwalk_l(void) {
 void plwalk_r(void) {
     Sint16 cal_speed;
 
-    if (actwk[0].actfree[0] != 0)
+    if (actwk[0].player.charge != 0)
         return;
     cal_speed = actwk[0].mspeed.w;
     if (cal_speed >= 0) {
@@ -1105,14 +1105,14 @@ void balllmove(void) {
 
     if (mizuflag != 0)
         goto label3;
-    if (((Uint16 *)&actwk[0])[33] == 0) {
+    if (actwk[0].player.control_lock_timer == 0) {
         if (swdata.b.h & 4)
             ballwalk_l();
         if (swdata.b.h & 8)
             ballwalk_r();
     }
 
-    if (actwk[0].actfree[0] == 0)
+    if (actwk[0].player.charge == 0)
         goto label1;
     d0 = 50;
     d1 = d2 = plmaxspdwk;
@@ -1137,15 +1137,15 @@ void balllmove(void) {
     if ((swdata.b.h & 2) != 0)
         return;
 
-    if (actwk[0].actfree[0] != 45) {
+    if (actwk[0].player.charge != 45) {
         soundset(171);
         if (WaveClear != 0)
             WaveAllStop(), WaveClear = 0;
-        actwk[0].actfree[0] = 0;
+        actwk[0].player.charge = 0;
         actwk[0].mspeed.w = actwk[0].xspeed.w = actwk[0].yspeed.w = 0;
         goto label2;
     }
-    actwk[0].actfree[0] = 0;
+    actwk[0].player.charge = 0;
     soundset(145);
     WaveClear = 0;
     if (!(actwk[0].cddat & 1))
@@ -1244,12 +1244,12 @@ void jumpmove(void) {
     if (stageno.w == 0) {
 
         if (actwk[0].xposi.w.h < 1736 || actwk[0].xposi.w.h >= 2112) {
-            if (actwk[0].actfree[2] & 2)
+            if (actwk[0].player.movement_flags & 2)
                 goto label2;
             else
                 goto label1;
         } else {
-            if (actwk[0].actfree[2] & 2)
+            if (actwk[0].player.movement_flags & 2)
                 goto label2;
         }
     }
@@ -1387,7 +1387,7 @@ Uint8 jumpchk(void) {
     cal_jump = 0;
     ret_flag = 0;
 
-    if (actwk[0].actfree[0] != 0)
+    if (actwk[0].player.charge != 0)
         return ret_flag;
     if ((swdata.b.h & 3) && actwk[0].mspeed.w == 0)
         return ret_flag;
@@ -1422,8 +1422,8 @@ label1:
     actwk[0].cddat &= 223;
     ret_flag = 255;
 
-    actwk[0].actfree[18] = 1;
-    actwk[0].actfree[14] = 0;
+    actwk[0].player.jumping = 1;
+    actwk[0].player.stick_to_floor = 0;
 
     scr_cnt = 0;
     soundset(146);
@@ -1448,13 +1448,13 @@ label1:
 void jumpchk2(void) {
     Sint16 cal_speed;
 
-    if (actwk[0].actfree[18] != 0) {
+    if (actwk[0].player.jumping != 0) {
         cal_speed = -1024;
         if (actwk[0].cddat & 64)
             cal_speed = -512;
         if (cal_speed > actwk[0].yspeed.w) {
             if (!(swdata.b.h & 112)) {
-                actwk[0].actfree[0] = 0;
+                actwk[0].player.charge = 0;
                 actwk[0].yspeed.w = cal_speed;
             }
         }
@@ -1466,7 +1466,7 @@ void keispd(void) {
     Sint32 sin_data;
     Sint16 sin_tmp, cos_tmp;
 
-    if (actwk[0].actfree[0] != 0)
+    if (actwk[0].player.charge != 0)
         return;
     cal_direc = (Uint8)actwk[0].direc.b.h + 96;
     if (cal_direc >= 192)
@@ -1494,7 +1494,7 @@ void keispd2(void) {
     Sint32 sin_data;
     Sint16 sin_tmp, cos_tmp;
 
-    if (actwk[0].actfree[0] != 0)
+    if (actwk[0].player.charge != 0)
         return;
     cal_direc = (Uint8)actwk[0].direc.b.h + 96;
     if (cal_direc >= 192)
@@ -1518,25 +1518,25 @@ void keispd2(void) {
 }
 
 void fallchk(void) {
-    if (actwk[0].actfree[14] != 0)
+    if (actwk[0].player.stick_to_floor != 0)
         return;
-    if (((Uint16 *)&actwk[0])[33] == 0) {
+    if (actwk[0].player.control_lock_timer == 0) {
         if (!((Uint8)actwk[0].direc.b.h + 32 & 192))
             return;
         if (actwk[0].mspeed.w > 640 || actwk[0].mspeed.w < -640)
             return;
         actwk[0].mspeed.w = 0;
         actwk[0].cddat |= 2;
-        ((Uint16 *)&actwk[0])[33] = 30;
+        actwk[0].player.control_lock_timer = 30;
     } else {
-        --((Uint16 *)&actwk[0])[33];
+        --actwk[0].player.control_lock_timer;
     }
 }
 
 void direcchg(void) {
     char cal_direc;
 
-    if ((actwk[0].actfree[2] & 2) != 0)
+    if ((actwk[0].player.movement_flags & 2) != 0)
         return;
     if ((cal_direc = actwk[0].direc.b.h) == 0)
         return;
@@ -1584,7 +1584,7 @@ void jumpcolchk(void) {
         if (chk_d1 >= 0)
             return;
         chk_d2 = -(actwk[0].yspeed.b.h + 8);
-        if ((char)chk_d1 < chk_d2 && (char)chk_d0 < chk_d2)
+        if ((Sint8)chk_d1 < chk_d2 && (Sint8)chk_d0 < chk_d2)
             return;
 
         actwk[0].yposi.w.h += chk_d1;
@@ -1725,13 +1725,13 @@ void jumpcolsub(void) {
         actwk[0].mstno.b.h = 0;
     }
 
-    actwk[0].actfree[18] = 0;
+    actwk[0].player.jumping = 0;
     emyscorecnt = 0;
 }
 
 void jumpcolsub0(void) {
     actwk[0].cddat &= 205;
-    actwk[0].actfree[18] = 0;
+    actwk[0].player.jumping = 0;
     emyscorecnt = 0;
 }
 
@@ -1758,7 +1758,7 @@ void play00damage_sub(void) {
     actwk[0].yspeed.w = actwk[0].xspeed.w = actwk[0].mspeed.w = 0;
     actwk[0].mstno.b.h = 0;
     actwk[0].r_no0 -= 2;
-    ((Sint16 *)&actwk[0])[26] = 120;
+    actwk[0].player.hurt_timer = 120;
 }
 
 void play00die(void) {
@@ -1778,26 +1778,26 @@ void play00die_sub(void) {
     actwk[0].r_no0 += 2;
     pltime_f = 0;
     ++pl_suu_f;
-    if ((char)--pl_suu < 0)
+    if ((Sint8)--pl_suu < 0)
         pl_suu = 0;
 
     if (actwk[0].mstno.b.h == 43 || ta_flag == 0) {
         actwkchk(&new_actwk);
         new_actwk->actno = 59;
-        ((Sint16 *)&actwk[0])[31] = 480;
+        actwk[0].player.restart_timer = 480;
         if (pl_suu == 0)
             return;
     } else {
         pl_suu = 0;
     }
-    ((Sint16 *)&actwk[0])[31] = 60;
+    actwk[0].player.restart_timer = 60;
 }
 
 void play00erase(void) {
-    if (((Uint16 *)&actwk[0])[31] == 0)
+    if (actwk[0].player.restart_timer == 0)
         return;
-    --((Uint16 *)&actwk[0])[31];
-    if (((Uint16 *)&actwk[0])[31] != 0)
+    --actwk[0].player.restart_timer;
+    if (actwk[0].player.restart_timer != 0)
         return;
     gameflag.w = 1;
 
@@ -1854,7 +1854,7 @@ void patchgmain(void) {
     }
 
     actwk[0].actflg = (actwk[0].actflg & 252) | (actwk[0].cddat & 1);
-    if ((char)--actwk[0].pattim >= 0)
+    if ((Sint8)--actwk[0].pattim >= 0)
         return;
     actwk[0].pattim = *pat_pointer;
     patchgmain2(pat_pointer);
@@ -1891,7 +1891,7 @@ void playrunchg(Uint8 pat_no) {
     Uint8 *pat_pointer;
     Sint16 cal_speed;
 
-    if ((char)--actwk[0].pattim >= 0)
+    if ((Sint8)--actwk[0].pattim >= 0)
         return;
     if (pat_no != 255) {
         playrunchg2(pat_no);
@@ -1907,11 +1907,11 @@ void playrunchg(Uint8 pat_no) {
     chara_data = actwk[0].cddat & 1;
     if (chara_data == 0)
         direction = 255 - direction;
-    if (!(actwk[0].actfree[2] & 2))
+    if (!(actwk[0].player.movement_flags & 2))
         direction += 16;
     else
         direction += 8;
-    if ((char)direction < 0)
+    if ((Sint8)direction < 0)
         cal_data = 3;
 
     actwk[0].actflg &= 252;
@@ -1925,7 +1925,7 @@ void playrunchg(Uint8 pat_no) {
     if ((cal_speed = actwk[0].mspeed.w) < 0)
         cal_speed = -cal_speed;
 
-    if (actwk[0].actfree[2] & 2) {
+    if (actwk[0].player.movement_flags & 2) {
         direction >>= 4, direction &= 15;
         direction <<= 1;
         direction &= 14;
@@ -1966,8 +1966,8 @@ void playrunchg2(Uint8 pat_no) {
     if (chibi_flag != 0)
         pat_pointer = plchg35;
     else {
-        if (actwk[0].actfree[2] & 2) {
-            direction = (char)actwk[0].direc.b.h;
+        if (actwk[0].player.movement_flags & 2) {
+            direction = (Sint8)actwk[0].direc.b.h;
             direction = direction + 16 & 192;
             if (direction != 0)
                 pat_pointer = plchg54;
@@ -2077,7 +2077,7 @@ Uint8 frip_spd(Sint32 *cal_jump, Uint8 *cal_direc) {
     Sint16 cal_x;
     char ride_no;
 
-    ride_no = actwk[0].actfree[19];
+    ride_no = actwk[0].player.ride_slot;
     if (actwk[ride_no].actno != 30)
         return 255;
 

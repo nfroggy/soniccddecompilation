@@ -50,7 +50,7 @@ void tobidai6_init(sprite_status *actionwk) {
 void tobidai6_move0(sprite_status *actionwk) {
     if (yuka_chk() == 0) {
         actionwk->yspeed.w = -1536;
-        ((Sint16 *)actionwk)[33] = 16;
+        actionwk->state.launch_platform.acceleration = 16;
         actionwk->r_no0 += 2;
     }
 
@@ -69,7 +69,7 @@ void tobidai6_move1(sprite_status *actionwk) {
     if (d1 < 0) {
         if (yuka_chk() == 0) {
             actionwk->yspeed.w = -1536;
-            ((Sint16 *)actionwk)[33] = 16;
+            actionwk->state.launch_platform.acceleration = 16;
             if (actionwk->actflg & 128) {
                 soundset(180);
                 goto label1;
@@ -77,7 +77,7 @@ void tobidai6_move1(sprite_status *actionwk) {
         }
 
         actionwk->yspeed.w = -384;
-        ((Sint16 *)actionwk)[33] = 16;
+        actionwk->state.launch_platform.acceleration = 16;
         actionwk->r_no0 += 2;
     }
 label1:
@@ -92,7 +92,7 @@ void tobidai6_move2(sprite_status *actionwk) {
         d1 = emycol_d(actionwk);
         if (d1 < 0) {
             actionwk->yspeed.w = 0;
-            ((Sint16 *)actionwk)[33] = 0;
+            actionwk->state.launch_platform.acceleration = 0;
             actionwk->r_no0 -= 4;
         }
     }
@@ -103,7 +103,7 @@ void tobidai6_move2(sprite_status *actionwk) {
 void tobidai6_speedset(sprite_status *actionwk) {
     Sint16 d0;
 
-    d0 = actionwk->yspeed.w + ((Sint16 *)actionwk)[33];
+    d0 = actionwk->yspeed.w + actionwk->state.launch_platform.acceleration;
     if (d0 >= 0) {
         if (d0 >= 1536)
             d0 = 1536;
@@ -139,17 +139,17 @@ void yuka_ridechk(sprite_status *actionwk) {
 
 label1:
     if (actionwk->yspeed.w == 0)
-        actionwk->actfree[4] = 0;
+        actionwk->state.launch_platform.ride_offset = 0;
     else
-        actionwk->actfree[4] = 4;
+        actionwk->state.launch_platform.ride_offset = 4;
 
-    actionwk->sprvsize += actionwk->actfree[4];
+    actionwk->sprvsize += actionwk->state.launch_platform.ride_offset;
     chk(actionwk, &actwk[0]);
-    actionwk->sprvsize -= actionwk->actfree[4];
+    actionwk->sprvsize -= actionwk->state.launch_platform.ride_offset;
 }
 
 void chk(sprite_status *actionwk, sprite_status *pw) {
-    ((Sint16 *)actionwk)[26] = pw->yspeed.w;
+    actionwk->state.launch_platform.saved_speed = pw->yspeed.w;
     if (pw->cddat & 8) {
         if (!(pw->cddat & 2))
             pw->yspeed.w = 0;
@@ -159,7 +159,7 @@ void chk(sprite_status *actionwk, sprite_status *pw) {
         yuka_ride_on(actionwk, pw);
         return;
     }
-    pw->yspeed.w = ((Sint16 *)actionwk)[26];
+    pw->yspeed.w = actionwk->state.launch_platform.saved_speed;
 }
 
 void yuka_ride_on(sprite_status *actionwk, sprite_status *pw) {

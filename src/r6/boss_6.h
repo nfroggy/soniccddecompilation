@@ -81,7 +81,7 @@ void make_gareki4(sprite_status *pActwk);
 void make_beam(Sint16 iD0);
 void make_bakuha(sprite_status *pActwk);
 void make_bakuha2(sprite_status *pActwk);
-void make_meca(sprite_status *pActwk);
+Sint32 make_meca(sprite_status *pActwk);
 void frameout_chk(sprite_status *pActwk);
 Sint16 get_snc_floor(void);
 Sint16 get_beam_pos(void);

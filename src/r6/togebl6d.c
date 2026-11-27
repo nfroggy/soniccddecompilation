@@ -48,16 +48,16 @@ static void act_init(sprite_status *actionwk) {
     actionwk->sprvsize = 8;
     actionwk->patbase = pat_chg;
     actionwk->sproffset = 1016;
-    ((Sint16 *)actionwk)[24] = 256;
+    actionwk->state.spike_chain.angle_step = 256;
     if (actionwk->userflag.b.h != 0)
-        ((Sint16 *)actionwk)[24] = -((Sint16 *)actionwk)[24];
+        actionwk->state.spike_chain.angle_step = -actionwk->state.spike_chain.angle_step;
 
     if (actwkchk2(actionwk, &a1) != 0) {
         frameout(actionwk);
         return;
     }
-    ((Uint16 *)a1)[33] = actionwk - actwk;
-    ((Uint16 *)actionwk)[25] = a1 - actwk;
+    a1->state.spike_ball.parent_slot = actionwk - actwk;
+    actionwk->state.spike_chain.child_slot[0] = a1 - actwk;
     a1->actno = actionwk->actno;
     a1->userflag.b.h = -1;
     a1->sprhsize = 8;
@@ -67,8 +67,8 @@ static void act_init(sprite_status *actionwk) {
         frameout(actionwk);
         return;
     }
-    ((Uint16 *)a1)[33] = actionwk - actwk;
-    ((Uint16 *)actionwk)[26] = a1 - actwk;
+    a1->state.spike_ball.parent_slot = actionwk - actwk;
+    actionwk->state.spike_chain.child_slot[1] = a1 - actwk;
     a1->actno = actionwk->actno;
     a1->userflag.b.h = -1;
     a1->sprhsize = 8;
@@ -78,8 +78,8 @@ static void act_init(sprite_status *actionwk) {
         frameout(actionwk);
         return;
     }
-    ((Uint16 *)a1)[33] = actionwk - actwk;
-    ((Uint16 *)actionwk)[27] = a1 - actwk;
+    a1->state.spike_ball.parent_slot = actionwk - actwk;
+    actionwk->state.spike_chain.child_slot[2] = a1 - actwk;
     a1->actno = actionwk->actno;
     a1->userflag.b.h = -1;
     a1->sprhsize = 8;
@@ -89,8 +89,8 @@ static void act_init(sprite_status *actionwk) {
         frameout(actionwk);
         return;
     }
-    ((Uint16 *)a1)[33] = actionwk - actwk;
-    ((Uint16 *)actionwk)[28] = a1 - actwk;
+    a1->state.spike_ball.parent_slot = actionwk - actwk;
+    actionwk->state.spike_chain.child_slot[3] = a1 - actwk;
     a1->actno = actionwk->actno;
     a1->userflag.b.h = -1;
     a1->sprhsize = 8;
@@ -100,8 +100,8 @@ static void act_init(sprite_status *actionwk) {
         frameout(actionwk);
         return;
     }
-    ((Uint16 *)a1)[33] = actionwk - actwk;
-    ((Uint16 *)actionwk)[29] = a1 - actwk;
+    a1->state.spike_ball.parent_slot = actionwk - actwk;
+    actionwk->state.spike_chain.child_slot[4] = a1 - actwk;
     a1->actno = actionwk->actno;
     a1->userflag.b.h = -1;
     a1->sprhsize = 8;
@@ -111,8 +111,8 @@ static void act_init(sprite_status *actionwk) {
         frameout(actionwk);
         return;
     }
-    ((Uint16 *)a1)[33] = actionwk - actwk;
-    ((Uint16 *)actionwk)[30] = a1 - actwk;
+    a1->state.spike_ball.parent_slot = actionwk - actwk;
+    actionwk->state.spike_chain.child_slot[5] = a1 - actwk;
     a1->actno = actionwk->actno;
     a1->userflag.b.h = -1;
     a1->sprhsize = 8;
@@ -125,9 +125,9 @@ static void act_move(sprite_status *actionwk) {
     Sint32 d0l, d1l, d2l, d3l, d4l, d5l;
     sprite_status *adr1;
 
-    d0 = ((Sint16 *)actionwk)[24];
-    ((Sint16 *)actionwk)[23] += d0;
-    d0 = ((Sint16 *)actionwk)[23];
+    d0 = actionwk->state.spike_chain.angle_step;
+    actionwk->state.spike_chain.angle += d0;
+    d0 = actionwk->state.spike_chain.angle;
     d0 >>= 8;
 
     sinset(d0, (Sint16 *)&sin, (Sint16 *)&cos);
@@ -144,29 +144,29 @@ static void act_move(sprite_status *actionwk) {
     d3l = d1l;
     d0l >>= 1;
     d1l >>= 1;
-    ano = actionwk->actfree[4];
-    *(Sint32 *)&actwk[ano].actfree[4] = actionwk->yposi.l + d0l;
-    *(Sint32 *)&actwk[ano].actfree[0] = actionwk->xposi.l + d1l;
+    ano = actionwk->state.spike_chain.child_slot[0];
+    actwk[ano].state.spike_ball.target_y.l = actionwk->yposi.l + d0l;
+    actwk[ano].state.spike_ball.target_x.l = actionwk->xposi.l + d1l;
 
-    adr1 = &actwk[((Uint16 *)actionwk)[25]];
-    *(Sint32 *)&adr1->actfree[4] = actionwk->yposi.l + d0l;
-    *(Sint32 *)&adr1->actfree[0] = actionwk->xposi.l + d1l;
-    adr1 = &actwk[((Uint16 *)actionwk)[26]];
-    *(Sint32 *)&adr1->actfree[4] = actionwk->yposi.l + d2l;
-    *(Sint32 *)&adr1->actfree[0] = actionwk->xposi.l + d3l;
-    adr1 = &actwk[((Uint16 *)actionwk)[27]];
-    *(Sint32 *)&adr1->actfree[4] = actionwk->yposi.l + d0l + d2l;
-    *(Sint32 *)&adr1->actfree[0] = actionwk->xposi.l + d1l + d3l;
+    adr1 = &actwk[actionwk->state.spike_chain.child_slot[0]];
+    adr1->state.spike_ball.target_y.l = actionwk->yposi.l + d0l;
+    adr1->state.spike_ball.target_x.l = actionwk->xposi.l + d1l;
+    adr1 = &actwk[actionwk->state.spike_chain.child_slot[1]];
+    adr1->state.spike_ball.target_y.l = actionwk->yposi.l + d2l;
+    adr1->state.spike_ball.target_x.l = actionwk->xposi.l + d3l;
+    adr1 = &actwk[actionwk->state.spike_chain.child_slot[2]];
+    adr1->state.spike_ball.target_y.l = actionwk->yposi.l + d0l + d2l;
+    adr1->state.spike_ball.target_x.l = actionwk->xposi.l + d1l + d3l;
 
-    adr1 = &actwk[((Uint16 *)actionwk)[28]];
-    *(Sint32 *)&adr1->actfree[4] = actionwk->yposi.l + d4l;
-    *(Sint32 *)&adr1->actfree[0] = actionwk->xposi.l + d5l;
-    adr1 = &actwk[((Uint16 *)actionwk)[29]];
-    *(Sint32 *)&adr1->actfree[4] = actionwk->yposi.l + d0l + d4l;
-    *(Sint32 *)&adr1->actfree[0] = actionwk->xposi.l + d1l + d5l;
-    adr1 = &actwk[((Uint16 *)actionwk)[30]];
-    *(Sint32 *)&adr1->actfree[4] = actionwk->yposi.l + d2l + d4l;
-    *(Sint32 *)&adr1->actfree[0] = actionwk->xposi.l + d3l + d5l;
+    adr1 = &actwk[actionwk->state.spike_chain.child_slot[3]];
+    adr1->state.spike_ball.target_y.l = actionwk->yposi.l + d4l;
+    adr1->state.spike_ball.target_x.l = actionwk->xposi.l + d5l;
+    adr1 = &actwk[actionwk->state.spike_chain.child_slot[4]];
+    adr1->state.spike_ball.target_y.l = actionwk->yposi.l + d0l + d4l;
+    adr1->state.spike_ball.target_x.l = actionwk->xposi.l + d1l + d5l;
+    adr1 = &actwk[actionwk->state.spike_chain.child_slot[5]];
+    adr1->state.spike_ball.target_y.l = actionwk->yposi.l + d2l + d4l;
+    adr1->state.spike_ball.target_x.l = actionwk->xposi.l + d3l + d5l;
 }
 
 void togeball_opt(sprite_status *actionwk) {
@@ -179,7 +179,7 @@ void togeball_opt(sprite_status *actionwk) {
         act_move2(actionwk);
         break;
     }
-    ano = actionwk->actfree[20];
+    ano = actionwk->state.spike_ball.parent_slot;
     if (actwk[ano].actno != 45) {
         frameout(actionwk);
         return;
@@ -197,6 +197,6 @@ void act_init2(sprite_status *actionwk) {
 }
 
 void act_move2(sprite_status *actionwk) {
-    actionwk->xposi.w.h = ((Sint16 *)actionwk)[24];
-    actionwk->yposi.w.h = ((Sint16 *)actionwk)[26];
+    actionwk->xposi.w.h = actionwk->state.spike_ball.target_x.w.h;
+    actionwk->yposi.w.h = actionwk->state.spike_ball.target_y.w.h;
 }

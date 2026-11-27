@@ -18,7 +18,7 @@ void dair6(sprite_status *actionwk) {
         break;
     }
     actionsub(actionwk);
-    frameout_s00(actionwk, ((Sint16 *)actionwk)[29]);
+    frameout_s00(actionwk, actionwk->state.platform.origin_x);
 }
 
 void dair6_ridechk(sprite_status *actionwk) { ridechk(actionwk, &actwk[0]); }
@@ -28,8 +28,8 @@ void dair6_init(sprite_status *actionwk) {
     actionwk->sprpri = 1;
     actionwk->sproffset = 17384;
     actionwk->patbase = dair6pat;
-    ((Sint16 *)actionwk)[29] = actionwk->xposi.w.h;
-    ((Sint16 *)actionwk)[27] = actionwk->yposi.w.h;
+    actionwk->state.platform.origin_x = actionwk->xposi.w.h;
+    actionwk->state.platform.origin_y = actionwk->yposi.w.h;
     actionwk->sprvsize = 12;
     actionwk->sprhsize = 24;
     actionwk->r_no0 += 2;
@@ -58,7 +58,7 @@ void mv_up(sprite_status *actionwk) {
 
     d0 = dair6_sub2(actionwk);
     d0 = -d0;
-    actionwk->yposi.w.h = d0 + ((Sint16 *)actionwk)[27];
+    actionwk->yposi.w.h = d0 + actionwk->state.platform.origin_y;
     dair6_ridechk(actionwk);
 }
 
@@ -66,7 +66,7 @@ void mv_down(sprite_status *actionwk) {
     Sint16 d0;
 
     d0 = dair6_sub2(actionwk);
-    actionwk->yposi.w.h = d0 + ((Sint16 *)actionwk)[27];
+    actionwk->yposi.w.h = d0 + actionwk->state.platform.origin_y;
     dair6_ridechk(actionwk);
 }
 
@@ -76,7 +76,7 @@ void mv_right(sprite_status *actionwk) {
 
     wk.l = actionwk->xposi.l;
     d0 = dair6_sub2(actionwk);
-    actionwk->xposi.w.h = d0 + ((Sint16 *)actionwk)[29];
+    actionwk->xposi.w.h = d0 + actionwk->state.platform.origin_x;
     d0l.l = actionwk->xposi.l - wk.l;
     d0l.l >>= 8;
     actionwk->xspeed.w = d0l.w.l;
@@ -90,7 +90,7 @@ void mv_left(sprite_status *actionwk) {
     wk.l = actionwk->xposi.l;
     d0 = dair6_sub2(actionwk);
     d0 = -d0;
-    actionwk->xposi.w.h = d0 + ((Sint16 *)actionwk)[29];
+    actionwk->xposi.w.h = d0 + actionwk->state.platform.origin_x;
     d0l.l = actionwk->xposi.l - wk.l;
     d0l.l >>= 8;
     actionwk->xspeed.w = d0l.w.l;
@@ -102,6 +102,6 @@ Sint16 dair6_sub2(sprite_status *actionwk) {
 
     sinset(gametimer.w & 255, &sin, &cos);
     sin = sin + sin + sin + sin >> 4;
-    ++actionwk->actfree[16];
+    ++actionwk->state.platform.phase;
     return sin;
 }

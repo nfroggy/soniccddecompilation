@@ -35,72 +35,71 @@ void batta_init(sprite_status *pActwk) {
     pActwk->sproffset = 9272;
     pActwk->sprhs = 16;
     pActwk->sprhsize = 16;
-    *(Sint32 *)&pActwk->actfree[4] = 458752;
-    pActwk->actfree[12] = 255;
-    ((Sint16 *)pActwk)[28] = -16;
+    pActwk->state.grasshopper.velocity_y = 458752;
+    pActwk->state.grasshopper.direction = 255;
+    pActwk->state.grasshopper.probe_x = -16;
     pActwk->patno = 1;
 
     batta_patexg(pActwk);
     if (pActwk->userflag.b.h == 0) {
         pActwk->patbase = pat_batta_e;
-        *(Sint32 *)&pActwk->actfree[0] = -40960;
-        pActwk->actfree[8] = 7;
-        pActwk->actfree[9] = 7;
+        pActwk->state.grasshopper.velocity_x = -40960;
+        pActwk->state.grasshopper.jumps_left = 7;
+        pActwk->state.grasshopper.jump_count = 7;
     } else {
         pActwk->patbase = pat_batta_b;
-        *(Sint32 *)&pActwk->actfree[0] = -32768;
-        pActwk->actfree[8] = 3;
-        pActwk->actfree[9] = 3;
+        pActwk->state.grasshopper.velocity_x = -32768;
+        pActwk->state.grasshopper.jumps_left = 3;
+        pActwk->state.grasshopper.jump_count = 3;
     }
 
-    ++pActwk->actfree[8];
+    ++pActwk->state.grasshopper.jumps_left;
 }
 
 Sint16 emylr_jump(sprite_status *pActwk, Uint8 byD3) {
-    if (pActwk->actfree[12] == 255)
-        emycol_r(pActwk, byD3);
-    else
-        emycol_l(pActwk, byD3);
+    if (pActwk->state.grasshopper.direction == 255)
+        return emycol_r(pActwk, byD3);
+    return emycol_l(pActwk, byD3);
 }
 
 void batta_down(sprite_status *pActwk) {
     Sint16 iD1, iD3;
 
-    pActwk->xposi.l += *(Sint32 *)&pActwk->actfree[0];
-    pActwk->yposi.l += *(Sint32 *)&pActwk->actfree[4];
+    pActwk->xposi.l += pActwk->state.grasshopper.velocity_x;
+    pActwk->yposi.l += pActwk->state.grasshopper.velocity_y;
 
     iD1 = emycol_d(pActwk);
-    ((Sint16 *)pActwk)[33] = iD1;
-    iD3 = ((Sint16 *)pActwk)[28];
+    pActwk->state.grasshopper.floor_distance = iD1;
+    iD3 = pActwk->state.grasshopper.probe_x;
     iD1 = emylr_jump(pActwk, iD3);
     if (iD1 < 0) {
-        if (((Sint16 *)pActwk)[33] >= 0) {
+        if (pActwk->state.grasshopper.floor_distance >= 0) {
             batta_wall(pActwk);
             return;
         }
-        if (iD1 <= ((Sint16 *)pActwk)[33])
+        if (iD1 <= pActwk->state.grasshopper.floor_distance)
             batta_wall(pActwk);
         else
             batta_floor(pActwk);
         return;
     }
 
-    if (((Sint16 *)pActwk)[33] < 0) {
+    if (pActwk->state.grasshopper.floor_distance < 0) {
         batta_floor(pActwk);
         return;
     }
-    *(Sint32 *)&pActwk->actfree[4] += 8192;
-    if (*(Sint32 *)&pActwk->actfree[4] >= 458752)
-        *(Sint32 *)&pActwk->actfree[4] = 458752;
+    pActwk->state.grasshopper.velocity_y += 8192;
+    if (pActwk->state.grasshopper.velocity_y >= 458752)
+        pActwk->state.grasshopper.velocity_y = 458752;
 }
 
 void batta_floor(sprite_status *pActwk) {
     pActwk->r_no0 += 2;
-    pActwk->yposi.w.h += ((Sint16 *)pActwk)[33];
+    pActwk->yposi.w.h += pActwk->state.grasshopper.floor_distance;
     if (pActwk->userflag.b.h == 0)
-        ((Sint16 *)pActwk)[31] = 1;
+        pActwk->state.grasshopper.timer = 1;
     else
-        ((Sint16 *)pActwk)[31] = 20;
+        pActwk->state.grasshopper.timer = 20;
 }
 
 void batta_wait(sprite_status *pActwk) {
@@ -108,7 +107,7 @@ void batta_wait(sprite_status *pActwk) {
 
     if (pActwk->userflag.b.h != 0) {
         iD6 = 7;
-        switch (((Sint16 *)pActwk)[31]) {
+        switch (pActwk->state.grasshopper.timer) {
         case 11:
         case 18:
             iD6 = -iD6;
@@ -120,17 +119,17 @@ void batta_wait(sprite_status *pActwk) {
         }
     }
 
-    --((Sint16 *)pActwk)[31];
-    if (((Sint16 *)pActwk)[31] == 0) {
+    --pActwk->state.grasshopper.timer;
+    if (pActwk->state.grasshopper.timer == 0) {
         pActwk->r_no0 += 2;
         pActwk->yposi.w.h -= 7;
         batta_patexg(pActwk);
         if (pActwk->userflag.b.h == 0)
-            *(Sint32 *)&pActwk->actfree[4] = -393216;
+            pActwk->state.grasshopper.velocity_y = -393216;
         else
-            *(Sint32 *)&pActwk->actfree[4] = -327680;
-        --((char *)pActwk)[54];
-        if (((char *)pActwk)[54] < 0)
+            pActwk->state.grasshopper.velocity_y = -327680;
+        --pActwk->state.grasshopper.jumps_left;
+        if (pActwk->state.grasshopper.jumps_left < 0)
             batta_wall(pActwk);
     }
 }
@@ -138,14 +137,15 @@ void batta_wait(sprite_status *pActwk) {
 void batta_up(sprite_status *pActwk) {
     Sint16 iD1, iD3;
 
-    pActwk->xposi.l += *(Sint32 *)&pActwk->actfree[0];
-    pActwk->yposi.l += *(Sint32 *)&pActwk->actfree[4];
+    pActwk->xposi.l += pActwk->state.grasshopper.velocity_x;
+    pActwk->yposi.l += pActwk->state.grasshopper.velocity_y;
     iD1 = emycol_u(pActwk);
-    ((Sint16 *)pActwk)[33] = iD1;
-    iD3 = ((Sint16 *)pActwk)[28];
+    pActwk->state.grasshopper.floor_distance = iD1;
+    iD3 = pActwk->state.grasshopper.probe_x;
     iD1 = emylr_jump(pActwk, iD3);
     if (iD1 < 0) {
-        if (((Sint16 *)pActwk)[33] >= 0 || iD1 <= ((Sint16 *)pActwk)[33]) {
+        if (pActwk->state.grasshopper.floor_distance >= 0 ||
+            iD1 <= pActwk->state.grasshopper.floor_distance) {
 
             batta_wall(pActwk);
         } else
@@ -153,18 +153,18 @@ void batta_up(sprite_status *pActwk) {
         return;
     }
 
-    if (((Sint16 *)pActwk)[33] < 0) {
+    if (pActwk->state.grasshopper.floor_distance < 0) {
         batta_ceiling(pActwk);
         return;
     }
-    *(Sint32 *)&pActwk->actfree[4] += 8192;
-    if (*(Sint32 *)&pActwk->actfree[4] >= 0)
+    pActwk->state.grasshopper.velocity_y += 8192;
+    if (pActwk->state.grasshopper.velocity_y >= 0)
         batta_fall(pActwk);
 }
 
 void batta_ceiling(sprite_status *pActwk) {
-    pActwk->yposi.w.h -= ((Sint16 *)pActwk)[33];
-    *(Sint32 *)&pActwk->actfree[4] = 0;
+    pActwk->yposi.w.h -= pActwk->state.grasshopper.floor_distance;
+    pActwk->state.grasshopper.velocity_y = 0;
     batta_fall(pActwk);
 }
 
@@ -175,15 +175,15 @@ void batta_fall(sprite_status *pActwk) {
 }
 
 void batta_wall(sprite_status *pActwk) {
-    pActwk->actfree[8] = pActwk->actfree[9];
+    pActwk->state.grasshopper.jumps_left = pActwk->state.grasshopper.jump_count;
     pActwk->actflg ^= 1;
     pActwk->cddat ^= 1;
-    *(Sint32 *)&pActwk->actfree[0] = -(*(Sint32 *)&pActwk->actfree[0]);
-    ((Sint16 *)pActwk)[28] = -((Sint16 *)pActwk)[28];
-    if (pActwk->actfree[12] == 255)
-        pActwk->actfree[12] = 1;
+    pActwk->state.grasshopper.velocity_x = -(pActwk->state.grasshopper.velocity_x);
+    pActwk->state.grasshopper.probe_x = -pActwk->state.grasshopper.probe_x;
+    if (pActwk->state.grasshopper.direction == 255)
+        pActwk->state.grasshopper.direction = 1;
     else
-        pActwk->actfree[12] = 255;
+        pActwk->state.grasshopper.direction = 255;
 }
 
 void batta_patexg(sprite_status *pActwk) {

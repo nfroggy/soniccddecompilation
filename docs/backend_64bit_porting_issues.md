@@ -127,6 +127,31 @@ from zero to seven available bridge segments and allocation retries for the
 boss parts. AddressSanitizer also passed the 856 scenarios in R51A, R52B,
 and R53C.
 
+### Wacky Workbench (R61A–D, R62A–D, R63C/D)
+
+The catapult and ice actors keep native parent pointers. Transport tubes,
+extending blocks, and explosion sequences keep native pointers to their
+scripts. Sonic's Round 6 controller and the stage actors now use the same
+named player fields for damage, riding, orbiting, jumping, and control lock.
+The boss waits for all three mechanism slots before enabling collision.
+
+The reference was the pre-port Win32 stage with the Act 3 boss from
+`master`. Both builds use the act and period to index the animal and capsule
+sprite tables, initialize the fractional scroll phase in the two past stages,
+and explicitly return the collision results for the grasshopper, rotating
+platform, and player damage paths.
+
+Converted Win32, Windows x64, native Linux with alignment sanitization, and
+emulated big-endian s390x match the reference across 3,671 scenarios and
+900,454 frames per build. These cover all 2,501 period-specific placements,
+every active dispatch handler, and all 224 visible scroll lines.
+Both Act 3 futures run through four scripted hits,
+the boss escape, generator destruction, and results. Separate comparisons
+exercise catapult launch, ice escape, transport tube release, and jumping off
+the rotating platform. Allocation checks cover zero, one, and two available
+boss-part slots and recovery after three become free. AddressSanitizer passed
+all 999 scenarios in R61A, R62B, and R63C.
+
 ### Remaining actor layout dependencies
 
 On 64-bit, `sprite_pattern **patbase` becomes 8 bytes and requires 8-byte
@@ -134,7 +159,7 @@ alignment. That changes the offsets of the fields that follow it and grows the
 struct. Code like this then stops referring to the intended bytes:
 
 - `src/r7/friend7.c`: `((Sint32 *)pActwk)[12]`
-- `src/r6/boss_6.c`: `((Sint16 *)pActwk)[23]`
+- `src/r7/boss_7.c`: `((Sint16 *)pActwk)[23]`
 
 For example, on the 32-bit layout `((Sint32 *)pActwk)[12]` means byte offset
 `48`, which is inside `actfree`. On a natural 64-bit layout, byte offset `48`
@@ -152,7 +177,7 @@ actor to a pointer array. This only works when a pointer is 4 bytes.
 
 Examples:
 
-- `src/r6/shoot6.c` stores a parent pointer in `((sprite_status **)new_actwk)[12]`.
+- `src/r7/et7.c` stores an explosion script pointer in `((char **)pActwk)[12]`.
 - `src/special/ens.c`: `((Sint16 **)a2)[20] = a1tbl;`
 
 On 32-bit, `((Uint8 ***)pActwk)[13]` writes at byte offset `52`, inside

@@ -19,26 +19,26 @@ static void sub_stop11(sprite_status *blockwk);
 static void sub_die(sprite_status *blockwk);
 static Uint8 set_slave(sprite_status *blockwk);
 
-static char dat00[4] = {0, 0, 0, -1};
-static char dat01[4] = {1, 1, 1, -1};
-static char dat02[4] = {2, 2, 2, -1};
-static char dat03[4] = {3, 3, 3, -1};
-static char *tbl00[4] = {dat00, dat01, dat02, dat03};
-static char *tbl03[4] = {dat03, dat02, dat01, dat00};
-static char tbl01_00[4] = {0, 0, 1, -1};
-static char tbl01_01[4] = {1, 0, 1, -1};
-static char tbl01_02[4] = {2, 2, 1, -1};
-static char tbl01_03[4] = {3, 3, 3, -1};
-static char *tbl01[4] = {tbl01_00, tbl01_01, tbl01_02, tbl01_03};
-static char tbl02_00[3] = {0, 0, -1};
-static char tbl02_01[3] = {2, 2, -1};
-static char *tbl02[4] = {tbl02_00, tbl02_01, tbl02_00, tbl02_01};
-static char tbl04_00[4] = {1, 1, 0, -1};
-static char tbl04_01[4] = {2, 3, 3, -1};
-static char tbl04_02[4] = {3, 0, 3, -1};
-static char tbl04_03[4] = {0, 1, 0, -1};
-static char *tbl04[4] = {tbl04_00, tbl04_01, tbl04_02, tbl04_03};
-static char **tbl0[5] = {tbl00, tbl01, tbl02, tbl03, tbl04};
+static const Sint8 dat00[4] = {0, 0, 0, -1};
+static const Sint8 dat01[4] = {1, 1, 1, -1};
+static const Sint8 dat02[4] = {2, 2, 2, -1};
+static const Sint8 dat03[4] = {3, 3, 3, -1};
+static const Sint8 *tbl00[4] = {dat00, dat01, dat02, dat03};
+static const Sint8 *tbl03[4] = {dat03, dat02, dat01, dat00};
+static const Sint8 tbl01_00[4] = {0, 0, 1, -1};
+static const Sint8 tbl01_01[4] = {1, 0, 1, -1};
+static const Sint8 tbl01_02[4] = {2, 2, 1, -1};
+static const Sint8 tbl01_03[4] = {3, 3, 3, -1};
+static const Sint8 *tbl01[4] = {tbl01_00, tbl01_01, tbl01_02, tbl01_03};
+static const Sint8 tbl02_00[3] = {0, 0, -1};
+static const Sint8 tbl02_01[3] = {2, 2, -1};
+static const Sint8 *tbl02[4] = {tbl02_00, tbl02_01, tbl02_00, tbl02_01};
+static const Sint8 tbl04_00[4] = {1, 1, 0, -1};
+static const Sint8 tbl04_01[4] = {2, 3, 3, -1};
+static const Sint8 tbl04_02[4] = {3, 0, 3, -1};
+static const Sint8 tbl04_03[4] = {0, 1, 0, -1};
+static const Sint8 *tbl04[4] = {tbl04_00, tbl04_01, tbl04_02, tbl04_03};
+static const Sint8 **tbl0[5] = {tbl00, tbl01, tbl02, tbl03, tbl04};
 static sprite_pattern block = {1, {{-16, -16, 0, 298}}};
 sprite_pattern *pat_block6[1] = {&block};
 static char stack_pointer;
@@ -64,20 +64,20 @@ static void main_init(sprite_status *blockwk) {
     blockwk->sprhs = blockwk->sprhsize = blockwk->sprvsize = 16;
 
     blockwk->patbase = pat_block6;
-    ((Uint16 *)blockwk)[23] = blockwk - actwk;
-    blockwk->actfree[10] = 255;
-    ((Uint16 *)blockwk)[27] = 0;
+    blockwk->state.extending_block.root_slot = blockwk - actwk;
+    blockwk->state.extending_block.ready = 255;
+    blockwk->state.extending_block.pattern = 0;
 }
 
 static void main_move(sprite_status *blockwk) {
-    if (blockwk->actfree[10] == 0)
+    if (blockwk->state.extending_block.ready == 0)
         return;
-    blockwk->actfree[10] = 0;
-    ((char **)blockwk)[12] =
-        tbl0[blockwk->userflag.b.h][((Uint16 *)blockwk)[27] / 2];
+    blockwk->state.extending_block.ready = 0;
+    blockwk->state.extending_block.path =
+        tbl0[blockwk->userflag.b.h][blockwk->state.extending_block.pattern / 2];
 
-    if ((((Uint16 *)blockwk)[27] += 2) >= 8)
-        ((Uint16 *)blockwk)[27] = 0;
+    if ((blockwk->state.extending_block.pattern += 2) >= 8)
+        blockwk->state.extending_block.pattern = 0;
     if (set_slave(blockwk) != 0)
         frameout(blockwk);
 }
@@ -88,7 +88,7 @@ static void sub(sprite_status *blockwk) {
         &sub_go,   &sub_go1,   &sub_stop0, &sub_stop01, &sub_stop02,
         &sub_back, &sub_back1, &sub_stop1, &sub_stop11, &sub_die};
 
-    parent_wk = &actwk[((Uint16 *)blockwk)[23]];
+    parent_wk = &actwk[blockwk->state.extending_block.root_slot];
     if (parent_wk->actno != 42) {
         frameout(blockwk);
         return;
@@ -107,65 +107,66 @@ static void sub(sprite_status *blockwk) {
 }
 
 static void sub_go(sprite_status *blockwk) {
-    char *speed_tbl, speed_data;
+    const Sint8 *speed_tbl;
+    Sint8 speed_data;
 
     blockwk->r_no0 += 2;
-    ((Sint16 *)blockwk)[26] = 63;
-    ((Sint32 *)blockwk)[15] = ((Sint32 *)blockwk)[16] = 0;
+    blockwk->state.extending_block.timer = 63;
+    blockwk->state.extending_block.velocity_x = blockwk->state.extending_block.velocity_y = 0;
 
-    speed_tbl = ((char **)blockwk)[12] - 1;
+    speed_tbl = blockwk->state.extending_block.path - 1;
     switch (speed_data = *speed_tbl) {
     case 0:
-        ((Sint32 *)blockwk)[16] = -32768;
+        blockwk->state.extending_block.velocity_y = -32768;
         break;
     case 1:
-        ((Sint32 *)blockwk)[15] = 32768;
+        blockwk->state.extending_block.velocity_x = 32768;
         break;
     case 2:
-        ((Sint32 *)blockwk)[16] = 32768;
+        blockwk->state.extending_block.velocity_y = 32768;
         break;
     case 3:
-        ((Sint32 *)blockwk)[15] = -32768;
+        blockwk->state.extending_block.velocity_x = -32768;
         break;
     }
 
-    if (actwk[((Uint16 *)blockwk)[23]].userflag.b.h == 2) {
-        if (((Sint32 *)blockwk)[16] >= 0)
-            ((Sint16 *)blockwk)[28] = blockwk->yspeed.w = 1;
+    if (actwk[blockwk->state.extending_block.root_slot].userflag.b.h == 2) {
+        if (blockwk->state.extending_block.velocity_y >= 0)
+            blockwk->state.extending_block.ride_speed = blockwk->yspeed.w = 1;
         else
-            ((Sint16 *)blockwk)[28] = blockwk->yspeed.w = -1;
+            blockwk->state.extending_block.ride_speed = blockwk->yspeed.w = -1;
     }
     sub_go1(blockwk);
 }
 
 static void sub_go1(sprite_status *blockwk) {
-    blockwk->xposi.l += ((Sint32 *)blockwk)[15];
-    blockwk->yposi.l += ((Sint32 *)blockwk)[16];
-    if (--((Sint16 *)blockwk)[26] < 0)
+    blockwk->xposi.l += blockwk->state.extending_block.velocity_x;
+    blockwk->yposi.l += blockwk->state.extending_block.velocity_y;
+    if (--blockwk->state.extending_block.timer < 0)
         blockwk->r_no0 += 2;
 }
 
 static void sub_stop0(sprite_status *blockwk) {
     sprite_status *parent_wk;
 
-    parent_wk = &actwk[((Uint16 *)blockwk)[23]];
+    parent_wk = &actwk[blockwk->state.extending_block.root_slot];
 
     blockwk->r_no0 += 2;
     blockwk->yspeed.w = 0;
     if (parent_wk->userflag.b.h != 2)
-        ((Sint16 *)blockwk)[26] = 30;
+        blockwk->state.extending_block.timer = 30;
     else
-        ((Sint16 *)blockwk)[26] = 0;
+        blockwk->state.extending_block.timer = 0;
 }
 
 static void sub_stop01(sprite_status *blockwk) {
-    if (--((Sint16 *)blockwk)[26] >= 0)
+    if (--blockwk->state.extending_block.timer >= 0)
         return;
     blockwk->r_no0 += 2;
     if (set_slave(blockwk) == 0)
         return;
     blockwk->r_no0 += 2;
-    actwk[((Uint16 *)blockwk)[23]].actfree[10] = 255;
+    actwk[blockwk->state.extending_block.root_slot].state.extending_block.ready = 255;
 }
 
 static void sub_stop02(sprite_status *blockwk) {
@@ -174,36 +175,36 @@ static void sub_stop02(sprite_status *blockwk) {
 
 static void sub_back(sprite_status *blockwk) {
     blockwk->r_no0 += 2;
-    ((Sint16 *)blockwk)[26] = 63;
-    blockwk->yspeed.w = -((Sint16 *)blockwk)[28];
+    blockwk->state.extending_block.timer = 63;
+    blockwk->yspeed.w = -blockwk->state.extending_block.ride_speed;
 }
 
 static void sub_back1(sprite_status *blockwk) {
-    blockwk->xposi.l -= ((Sint32 *)blockwk)[15];
-    blockwk->yposi.l -= ((Sint32 *)blockwk)[16];
-    if (--((Sint16 *)blockwk)[26] < 0)
+    blockwk->xposi.l -= blockwk->state.extending_block.velocity_x;
+    blockwk->yposi.l -= blockwk->state.extending_block.velocity_y;
+    if (--blockwk->state.extending_block.timer < 0)
         blockwk->r_no0 += 2;
 }
 
 static void sub_stop1(sprite_status *blockwk) {
     sprite_status *parent_wk;
 
-    parent_wk = &actwk[((Uint16 *)blockwk)[23]];
+    parent_wk = &actwk[blockwk->state.extending_block.root_slot];
 
     blockwk->r_no0 += 2;
     blockwk->yspeed.w = 0;
     if (parent_wk->userflag.b.h != 2)
-        ((Sint16 *)blockwk)[26] = 30;
+        blockwk->state.extending_block.timer = 30;
     else
-        ((Sint16 *)blockwk)[26] = 0;
+        blockwk->state.extending_block.timer = 0;
 }
 
 static void sub_stop11(sprite_status *blockwk) {
     sprite_status *parent_wk;
 
-    if (--((Sint16 *)blockwk)[26] >= 0)
+    if (--blockwk->state.extending_block.timer >= 0)
         return;
-    parent_wk = &actwk[((Uint16 *)blockwk)[29]];
+    parent_wk = &actwk[blockwk->state.extending_block.parent_slot];
     if (parent_wk->userflag.b.h < 0)
         parent_wk->r_no0 += 2;
     blockwk->r_no0 += 2;
@@ -217,10 +218,11 @@ static void sub_die(sprite_status *blockwk) {
 }
 
 static Uint8 set_slave(sprite_status *blockwk) {
-    char *speed_tbl, counter = 0;
+    const Sint8 *speed_tbl;
+    int counter = 0;
     sprite_status *new_actwk;
 
-    speed_tbl = ((char **)blockwk)[12];
+    speed_tbl = blockwk->state.extending_block.path;
     if (speed_tbl[counter++] < 0)
         return 1;
     if (actwkchk(&new_actwk) != 0)
@@ -251,10 +253,10 @@ static Uint8 set_slave(sprite_status *blockwk) {
     new_actwk->r_no1 = blockwk->r_no1;
     new_actwk->direc.w = blockwk->direc.w;
     new_actwk->userflag.w = blockwk->userflag.w;
-    ((Uint16 *)new_actwk)[23] = ((Uint16 *)blockwk)[23];
+    new_actwk->state.extending_block.root_slot = blockwk->state.extending_block.root_slot;
 
     new_actwk->userflag.b.h = -1;
-    ((Uint16 *)new_actwk)[29] = blockwk - actwk;
-    ((char **)new_actwk)[12] = &speed_tbl[counter];
+    new_actwk->state.extending_block.parent_slot = blockwk - actwk;
+    new_actwk->state.extending_block.path = &speed_tbl[counter];
     return 0;
 }
