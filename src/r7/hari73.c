@@ -36,7 +36,7 @@ static void hari73_init(sprite_status *pActwk) {
     pActwk->sprhsize = 16;
     pActwk->sprvsize = 12;
     if (!act_search(&pNewactwk, 47)) {
-        ((Sint16 *)pActwk)[23] = pNewactwk - actwk;
+        pActwk->state.race_spike.metal_slot = pNewactwk - actwk;
 
         if (pActwk->xposi.w.h - (Sint16)pActwk->sprhsize -
                 pNewactwk->xposi.w.h - (Sint16)pNewactwk->sprhsize >=
@@ -53,8 +53,8 @@ static void hari73_move(sprite_status *pActwk) {
     Sint16 wD0;
     sprite_status *pNewactwk;
 
-    if (((Sint16 *)pActwk)[23]) {
-        pNewactwk = &actwk[((Sint16 *)pActwk)[23]];
+    if (pActwk->state.race_spike.metal_slot) {
+        pNewactwk = &actwk[pActwk->state.race_spike.metal_slot];
         wD0 = pActwk->xposi.w.h - pNewactwk->xposi.w.h;
         if (pActwk->xposi.w.h < pNewactwk->xposi.w.h) {
             wD0 *= -1;
@@ -67,13 +67,13 @@ static void hari73_move(sprite_status *pActwk) {
 
     if (hitchk(pActwk, &actwk[0])) {
         actwk[0].colino = 0;
-        pActwk->actfree[11] = 0;
+        pActwk->state.race_spike.ridden = 0;
         if (actwk[0].cddat & 8) {
-            pActwk->actfree[11] = 1;
+            pActwk->state.race_spike.ridden = 1;
 
             if (!plpower_m) {
                 if (actwk[0].r_no0 != 4) {
-                    if (!actwk[0].actfree[6]) {
+                    if (!(Uint8)actwk[0].player.hurt_timer) {
                         actwk[0].yposi.l -= actwk[0].yspeed.w << 8;
                         playdamageset(&actwk[0], pActwk);
                         ride_on_clr(pActwk, &actwk[0]);
@@ -118,12 +118,12 @@ static void msnc_hit(sprite_status *pActwk) {
 
         pNewactwk->xspeed.w = spd_tbl[i];
         pNewactwk->yspeed.w = spd_tbl[i + 1];
-        ((Sint16 *)pNewactwk)[26] = spd_tbl[i + 2];
-        ((Sint16 *)pNewactwk)[27] = spd_tbl[i + 3];
+        pNewactwk->state.race_spike.acceleration_x = spd_tbl[i + 2];
+        pNewactwk->state.race_spike.acceleration_y = spd_tbl[i + 3];
         wD4 += 8;
     }
 
-    if (pActwk->actfree[11]) {
+    if (pActwk->state.race_spike.ridden) {
         ride_on_clr(pActwk, &actwk[0]);
     }
     frameout(pActwk);
@@ -132,9 +132,9 @@ static void msnc_hit(sprite_status *pActwk) {
 static void hari73_tobi(sprite_status *pActwk) {
     hari_spdadd(pActwk);
 
-    ++pActwk->actfree[10];
-    pActwk->actfree[10] &= 3;
-    if (pActwk->actfree[10] & 2) {
+    ++pActwk->state.race_spike.blink_timer;
+    pActwk->state.race_spike.blink_timer &= 3;
+    if (pActwk->state.race_spike.blink_timer & 2) {
         actionsub(pActwk);
     }
     frameout_s(pActwk);

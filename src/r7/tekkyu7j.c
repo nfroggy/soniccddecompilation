@@ -42,14 +42,14 @@ void tekkyu7j(sprite_status *pActwk) {
             pActwk->sproffset = 910;
             pActwk->patbase = pat_tekkyu7j;
             pActwk->patno = pActwk->userflag.b.h;
-            ((Sint16 *)pActwk)[23] = 150;
+            pActwk->state.jumping_spike.spawn_timer = 150;
             pActwk->sprhs = 16;
             pActwk->sprhsize = 16;
             pActwk->sprvsize = 16;
         }
 
-        if (!(--((Sint16 *)pActwk)[23])) {
-            ((Sint16 *)pActwk)[23] = 150;
+        if (!(--pActwk->state.jumping_spike.spawn_timer)) {
+            pActwk->state.jumping_spike.spawn_timer = 150;
             if (actwkchk(&pNewactwk) == 0) {
                 pNewactwk->actno = pActwk->actno;
                 pNewactwk->userflag.b.h = pActwk->userflag.b.h;
@@ -83,44 +83,44 @@ void tekkyu7_init(sprite_status *pActwk) {
     pActwk->sprvsize = 16;
     pActwk->sproffset = 902;
     pActwk->patbase = pat_tekkyu7;
-    ((Sint16 *)pActwk)[25] = 32;
+    pActwk->state.jumping_spike.timer = 32;
 
-    ((Sint32 *)pActwk)[13] = 32768;
-    pActwk->actfree[21] = 0;
+    pActwk->state.jumping_spike.velocity = 32768;
+    pActwk->state.jumping_spike.reversed = 0;
     if (!(pActwk->userflag.b.h & 1)) {
-        pActwk->actfree[21] = 255;
-        ((Sint32 *)pActwk)[13] *= -1;
+        pActwk->state.jumping_spike.reversed = 255;
+        pActwk->state.jumping_spike.velocity *= -1;
     }
-    pActwk->actfree[0] = 0;
+    pActwk->state.jumping_spike.vertical = 0;
     wD0 = pActwk->xposi.w.h;
     if (pActwk->userflag.b.h < 2) {
-        pActwk->actfree[0] = 1;
+        pActwk->state.jumping_spike.vertical = 1;
         wD0 = pActwk->yposi.w.h;
     }
-    ((Sint16 *)pActwk)[24] = wD0;
+    pActwk->state.jumping_spike.boundary = wD0;
 
     tekkyu7_move(pActwk);
 }
 
 void tekkyu7_move(sprite_status *pActwk) {
-    if (pActwk->actfree[0])
-        pActwk->yposi.l += ((Sint32 *)pActwk)[13];
+    if (pActwk->state.jumping_spike.vertical)
+        pActwk->yposi.l += pActwk->state.jumping_spike.velocity;
     else
-        pActwk->xposi.l += ((Sint32 *)pActwk)[13];
-    if (!(--((Sint16 *)pActwk)[25])) {
+        pActwk->xposi.l += pActwk->state.jumping_spike.velocity;
+    if (!(--pActwk->state.jumping_spike.timer)) {
         pActwk->r_no0 += 2;
-        ((Sint16 *)pActwk)[25] = 30;
+        pActwk->state.jumping_spike.timer = 30;
     }
 }
 
 void tekkyu7_stop(sprite_status *pActwk) {
-    if (!(--((Sint16 *)pActwk)[25])) {
+    if (!(--pActwk->state.jumping_spike.timer)) {
         pActwk->r_no0 += 2;
-        ((Sint32 *)pActwk)[13] = 393216;
-        ((Sint32 *)pActwk)[14] = -16384;
+        pActwk->state.jumping_spike.velocity = 393216;
+        pActwk->state.jumping_spike.acceleration = -16384;
         if (!(pActwk->userflag.b.h & 1)) {
-            ((Sint32 *)pActwk)[13] *= -1;
-            ((Sint32 *)pActwk)[14] *= -1;
+            pActwk->state.jumping_spike.velocity *= -1;
+            pActwk->state.jumping_spike.acceleration *= -1;
         }
     }
 }
@@ -129,17 +129,17 @@ void tekkyu7_jump(sprite_status *pActwk) {
     Sint16 wD0;
     Uint8 bD0;
 
-    ((Sint32 *)pActwk)[13] += ((Sint32 *)pActwk)[14];
-    if (pActwk->actfree[0]) {
-        pActwk->yposi.l += ((Sint32 *)pActwk)[13];
+    pActwk->state.jumping_spike.velocity += pActwk->state.jumping_spike.acceleration;
+    if (pActwk->state.jumping_spike.vertical) {
+        pActwk->yposi.l += pActwk->state.jumping_spike.velocity;
         wD0 = pActwk->yposi.w.h;
     } else {
-        pActwk->xposi.l += ((Sint32 *)pActwk)[13];
+        pActwk->xposi.l += pActwk->state.jumping_spike.velocity;
         wD0 = pActwk->xposi.w.h;
     }
     bD0 = 0;
-    if (wD0 < ((Sint16 *)pActwk)[24])
+    if (wD0 < pActwk->state.jumping_spike.boundary)
         bD0 = 255;
-    if (pActwk->actfree[21] != bD0)
+    if (pActwk->state.jumping_spike.reversed != bD0)
         frameout(pActwk);
 }

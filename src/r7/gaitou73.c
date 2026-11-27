@@ -31,8 +31,8 @@ static void gaitou73_ini(sprite_status *pActwk) {
         if (actwkchk2(pActwk, &pNewact) == 0) {
             pNewact->actno = 54;
             pNewact->userflag.b.h = 1;
-            ((Sint16 *)pNewact)[25] = pActwk - actwk;
-            ((Sint16 *)pActwk)[25] = pNewact - actwk;
+            pNewact->state.streetlight.linked_slot = pActwk - actwk;
+            pActwk->state.streetlight.linked_slot = pNewact - actwk;
         }
 
         pActwk->sprhsize = 24;
@@ -47,19 +47,19 @@ static void gaitou73_ini(sprite_status *pActwk) {
 }
 
 static void gaitou73_01(sprite_status *pActwk) {
-    ((Sint16 *)pActwk)[26] = get_x(pActwk);
-    ((Sint16 *)pActwk)[27] = 352 - (scra_v_posit.w.h - 352) / 3;
+    pActwk->state.streetlight.screen_x = get_x(pActwk);
+    pActwk->state.streetlight.screen_y = 352 - (scra_v_posit.w.h - 352) / 3;
 
-    if (((Sint16 *)pActwk)[27] + 12 >= scra_v_posit.w.h) {
+    if (pActwk->state.streetlight.screen_y + 12 >= scra_v_posit.w.h) {
 
-        pActwk->xposi.w.h = ((Sint16 *)pActwk)[26];
-        pActwk->yposi.w.h = ((Sint16 *)pActwk)[27];
+        pActwk->xposi.w.h = pActwk->state.streetlight.screen_x;
+        pActwk->yposi.w.h = pActwk->state.streetlight.screen_y;
         pActwk->patno = 0;
         pActwk->sprhsize = 24;
         pActwk->sprvsize = 12;
     } else {
-        pActwk->xposi.w.h = ((Sint16 *)pActwk)[26];
-        pActwk->yposi.w.h = ((Sint16 *)pActwk)[27];
+        pActwk->xposi.w.h = pActwk->state.streetlight.screen_x;
+        pActwk->yposi.w.h = pActwk->state.streetlight.screen_y;
         pActwk->yposi.w.h += 348;
 
         pActwk->patno = 1;
@@ -87,8 +87,8 @@ static Sint16 get_x(sprite_status *pActwk) {
 static void gaitou73_02(sprite_status *pActwk) {
     sprite_status *pBptr;
 
-    pBptr = &actwk[((Sint16 *)pActwk)[25]];
-    pActwk->xposi.w.h = ((Sint16 *)pBptr)[26];
-    pActwk->yposi.w.h = ((Sint16 *)pBptr)[27];
+    pBptr = &actwk[pActwk->state.streetlight.linked_slot];
+    pActwk->xposi.w.h = pBptr->state.streetlight.screen_x;
+    pActwk->yposi.w.h = pBptr->state.streetlight.screen_y;
     pActwk->yposi.w.h += 124;
 }

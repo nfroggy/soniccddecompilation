@@ -24,7 +24,7 @@ void tekkyu7(sprite_status *pActwk) {
 
     tekkyu7_acttbl[pActwk->r_no0 / 2](pActwk);
     actionsub(pActwk);
-    frameout_s00(pActwk, ((Sint16 *)pActwk)[23]);
+    frameout_s00(pActwk, pActwk->state.moving_spike.origin_x);
 }
 
 void tekkyu7_init(sprite_status *pActwk) {
@@ -33,6 +33,8 @@ void tekkyu7_init(sprite_status *pActwk) {
                                256,  0, 96, 48, 0, 256,  64, 32};
 
     Sint16 tekkyu7_tbl1[3] = {60, 40, 20};
+    Uint8 period = time_flag & 127;
+    const Sint16 *motion = &tekkyu7_tbl0[period * 8 + pActwk->userflag.b.h * 4];
 
     pActwk->r_no0 += 2;
     pActwk->actflg |= 4;
@@ -43,35 +45,31 @@ void tekkyu7_init(sprite_status *pActwk) {
     pActwk->sprvsize = 16;
     pActwk->sproffset = 902;
     pActwk->patbase = pat_tekkyu7;
-    ((Sint16 *)pActwk)[23] = pActwk->xposi.w.h;
-    ((Sint16 *)pActwk)[25] = tekkyu7_tbl1[time_flag];
+    pActwk->state.moving_spike.origin_x = pActwk->xposi.w.h;
+    pActwk->state.moving_spike.wait_time = tekkyu7_tbl1[period];
 
-    *(Sint32 *)&pActwk->actfree[8] =
-        tekkyu7_tbl0[time_flag * 8 + pActwk->userflag.b.h * 4] << 8;
-    *(Sint32 *)&pActwk->actfree[12] =
-        tekkyu7_tbl0[time_flag * 8 + pActwk->userflag.b.h * 4 + 1] << 8;
-    ((Sint16 *)pActwk)[24] =
-        tekkyu7_tbl0[time_flag * 8 + pActwk->userflag.b.h * 4 + 2];
-    ((Sint16 *)pActwk)[26] =
-        tekkyu7_tbl0[time_flag * 8 + pActwk->userflag.b.h * 4 + 3];
+    pActwk->state.moving_spike.velocity_x = motion[0] << 8;
+    pActwk->state.moving_spike.velocity_y = motion[1] << 8;
+    pActwk->state.moving_spike.move_time = motion[2];
+    pActwk->state.moving_spike.timer = motion[3];
 
     tekkyu7_move(pActwk);
 }
 
 void tekkyu7_move(sprite_status *pActwk) {
-    pActwk->xposi.l += *(Sint32 *)&pActwk->actfree[8];
-    pActwk->yposi.l += *(Sint32 *)&pActwk->actfree[12];
-    if (!(--((Sint16 *)pActwk)[26])) {
+    pActwk->xposi.l += pActwk->state.moving_spike.velocity_x;
+    pActwk->yposi.l += pActwk->state.moving_spike.velocity_y;
+    if (!(--pActwk->state.moving_spike.timer)) {
         pActwk->r_no0 += 2;
-        ((Sint16 *)pActwk)[26] = ((Sint16 *)pActwk)[25];
-        *(Sint32 *)&pActwk->actfree[8] *= -1;
-        *(Sint32 *)&pActwk->actfree[12] *= -1;
+        pActwk->state.moving_spike.timer = pActwk->state.moving_spike.wait_time;
+        pActwk->state.moving_spike.velocity_x *= -1;
+        pActwk->state.moving_spike.velocity_y *= -1;
     }
 }
 
 void tekkyu7_stop(sprite_status *pActwk) {
-    if (!(--((Sint16 *)pActwk)[26])) {
+    if (!(--pActwk->state.moving_spike.timer)) {
         pActwk->r_no0 -= 2;
-        ((Sint16 *)pActwk)[26] = ((Sint16 *)pActwk)[24];
+        pActwk->state.moving_spike.timer = pActwk->state.moving_spike.move_time;
     }
 }

@@ -84,7 +84,7 @@ void kabasira(sprite_status *pActwk) {
     if (pActwk->userflag.b.l < 0) {
         if (pActwk->userflag.b.l == -1) {
 
-            pMainact = &actwk[((Sint16 *)pActwk)[33]];
+            pMainact = &actwk[pActwk->state.gnat.parent_slot];
             if (pMainact->actno == 34)
                 goto label1;
 
@@ -92,8 +92,8 @@ void kabasira(sprite_status *pActwk) {
             return;
         }
 
-        pActwk->xposi.l += *(Sint32 *)&pActwk->actfree[0];
-        pActwk->yposi.l += *(Sint32 *)&pActwk->actfree[4];
+        pActwk->xposi.l += pActwk->state.projectile.velocity_x;
+        pActwk->yposi.l += pActwk->state.projectile.velocity_y;
 
         if (pActwk->colicnt) {
             xsv = pActwk->xposi.w.h;
@@ -139,20 +139,20 @@ static void act_init(sprite_status *pActwk) {
     sprite_status *pNewact;
 
     pActwk->colino = 49;
-    ((Sint16 *)pActwk)[24] = pActwk->xposi.w.h;
-    ((Sint16 *)pActwk)[26] = pActwk->yposi.w.h;
-    ((Sint16 *)pActwk)[23] = -32768;
-    ((Sint16 *)pActwk)[25] = -32768;
+    pActwk->state.gnat.center_x.w.h = pActwk->xposi.w.h;
+    pActwk->state.gnat.center_y.w.h = pActwk->yposi.w.h;
+    pActwk->state.gnat.center_x.w.l = -32768;
+    pActwk->state.gnat.center_y.w.l = -32768;
 
     if (!pActwk->userflag.b.h) {
-        ((Sint16 *)pActwk)[29] = 512;
-        ((Sint16 *)pActwk)[30] = 256;
+        pActwk->state.gnat.step_x = 512;
+        pActwk->state.gnat.step_y = 256;
         pActwk->mstno.b.h = 4;
         anglewk1 = 4096;
         anglewk2 = 2048;
     } else {
-        ((Sint16 *)pActwk)[29] = 256;
-        ((Sint16 *)pActwk)[30] = 128;
+        pActwk->state.gnat.step_x = 256;
+        pActwk->state.gnat.step_y = 128;
         pActwk->mstno.b.h = 0;
         anglewk1 = 8192;
         anglewk2 = 4096;
@@ -172,24 +172,24 @@ static void act_init(sprite_status *pActwk) {
             return;
         }
 
-        ((Sint16 *)pNewact)[33] = pActwk - actwk;
+        pNewact->state.gnat.parent_slot = pActwk - actwk;
         ++mstnowk;
         pNewact->mstno.b.h = (Uint8)(mstnowk + pActwk->mstno.b.h);
         xangle -= anglewk1;
         yangle -= anglewk2;
-        ((Sint16 *)pNewact)[27] = xangle;
-        ((Sint16 *)pNewact)[28] = yangle;
+        pNewact->state.gnat.angle_x = xangle;
+        pNewact->state.gnat.angle_y = yangle;
         pNewact->userflag.b.l = -1;
         pNewact->actno = pActwk->actno;
         pNewact->xposi.w.h = pActwk->xposi.w.h;
         pNewact->yposi.w.h = pActwk->yposi.w.h;
-        *(Sint32 *)&pNewact->actfree[0] = *(Sint32 *)&pActwk->actfree[0];
+        pNewact->state.gnat.center_x.l = pActwk->state.gnat.center_x.l;
 
-        *(Sint32 *)&pNewact->actfree[4] = *(Sint32 *)&pActwk->actfree[4];
+        pNewact->state.gnat.center_y.l = pActwk->state.gnat.center_y.l;
 
-        ((Sint16 *)pNewact)[29] = ((Sint16 *)pActwk)[29];
+        pNewact->state.gnat.step_x = pActwk->state.gnat.step_x;
 
-        ((Sint16 *)pNewact)[30] = ((Sint16 *)pActwk)[30];
+        pNewact->state.gnat.step_y = pActwk->state.gnat.step_y;
 
         act_init_sub(pNewact);
     }
@@ -214,12 +214,12 @@ static void act_move(sprite_status *pActwk) {
     sinwk.l = coswk.l = 0;
 
     if (!pActwk->userflag.b.h && pActwk->userflag.b.l >= 0) {
-        if (((Sint16 *)pActwk)[31]) {
-            --((Sint16 *)pActwk)[31];
+        if (pActwk->state.gnat.shot_timer) {
+            --pActwk->state.gnat.shot_timer;
         } else {
             if (kabasira_area(pActwk, &actwk[0], &xlen, &ylen) != 0) {
 
-                ((Sint16 *)pActwk)[31] = 240;
+                pActwk->state.gnat.shot_timer = 240;
                 if (actwkchk(&pTamaact) == 0) {
                     pTamaact->mstno.b.h = 8;
                     pTamaact->userflag.b.l = -2;
@@ -235,8 +235,8 @@ static void act_move(sprite_status *pActwk) {
                         (Uint32)coswk.l >> 16 & 65535 | coswk.l << 16 & -65536;
                     sinwk.l >>= 7;
                     coswk.l >>= 7;
-                    *(Sint32 *)&pTamaact->actfree[4] = sinwk.l;
-                    *(Sint32 *)&pTamaact->actfree[0] = coswk.l;
+                    pTamaact->state.projectile.velocity_y = sinwk.l;
+                    pTamaact->state.projectile.velocity_x = coswk.l;
 
                     if (coswk.l < 0) {
                         pTamaact->actflg ^= 1;
@@ -251,25 +251,25 @@ static void act_move(sprite_status *pActwk) {
         }
     }
 
-    anglewk = ((Sint16 *)pActwk)[27] + ((Sint16 *)pActwk)[29];
+    anglewk = pActwk->state.gnat.angle_x + pActwk->state.gnat.step_x;
 
-    ((Sint16 *)pActwk)[27] = anglewk;
+    pActwk->state.gnat.angle_x = anglewk;
     anglewk = (Uint16)anglewk >> 8;
     sinwk.l = coswk.l = 0;
     sinset(anglewk, &sinwk.w.l, &coswk.w.l);
     sinwk.l = (Uint32)sinwk.l >> 16 & 65535 | sinwk.l << 16 & -65536;
     sinwk.l >>= 4;
-    pActwk->xposi.l = sinwk.l + *(Sint32 *)&pActwk->actfree[0];
+    pActwk->xposi.l = sinwk.l + pActwk->state.gnat.center_x.l;
 
-    anglewk = ((Sint16 *)pActwk)[28] + ((Sint16 *)pActwk)[30];
+    anglewk = pActwk->state.gnat.angle_y + pActwk->state.gnat.step_y;
 
-    ((Sint16 *)pActwk)[28] = anglewk;
+    pActwk->state.gnat.angle_y = anglewk;
     anglewk = (Uint16)anglewk >> 8;
     sinwk.l = coswk.l = 0;
     sinset(anglewk, &sinwk.w.l, &coswk.w.l);
     coswk.l = (Uint32)coswk.l >> 16 & 65535 | coswk.l << 16 & -65536;
     coswk.l >>= 2;
-    pActwk->yposi.l = coswk.l + *(Sint32 *)&pActwk->actfree[4];
+    pActwk->yposi.l = coswk.l + pActwk->state.gnat.center_y.l;
 }
 
 static Uint32 kabasira_area(sprite_status *pActwk, sprite_status *pPlayerwk,

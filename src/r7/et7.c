@@ -27,7 +27,7 @@ sprite_pattern *pat_et[8] = {&et_pat00, &et_pat01, &et_pat02, &et_pat03,
                              &et_pat04, &et_pat05, &et_pat06, &et_pat07};
 static void (*et_jmp_tbl[4])(sprite_status *) = {&m_init, &m_wait, &m_die,
                                                  &m1wait};
-static char tbl0[64] = {
+static const Sint8 tbl0[64] = {
     1,   0,  0,   2,   -40, -20, 3,   28, 10, 4,   18,  -18, 5,   -18, -10, 6,
     8,   -8, 8,   -18, 14,  10,  -10, 10, 12, 30,  -10, 15,  0,   -18, 18,  20,
     -10, 20, -10, 18,  22,  8,   23,  25, 13, -10, 26,  23,  -22, 28,  -3,  -25,
@@ -53,13 +53,13 @@ static void m_init(sprite_status *pActwk) {
     pActwk->sprhs = pActwk->sprhsize = 34;
     pActwk->sprvsize = 32;
 
-    pActwk->sproffset = tbl0sproffset[stageno.b.l][time_flag];
+    pActwk->sproffset = tbl0sproffset[stageno.b.l][time_flag & 127];
 
     pActwk->patbase = pat_et;
-    ((char **)pActwk)[12] = tbl0;
-    ((Sint16 *)pActwk)[26] = pActwk->yposi.w.h;
-    ((Sint16 *)pActwk)[23] = 4;
-    ((Sint16 *)pActwk)[27] = 1;
+    pActwk->state.capsule.explosions = tbl0;
+    pActwk->state.capsule.origin_y = pActwk->yposi.w.h;
+    pActwk->state.capsule.hover_phase = 4;
+    pActwk->state.capsule.hover_step = 1;
 
     patnowk = 0;
 
@@ -86,7 +86,7 @@ static void m_wait(sprite_status *pActwk) {
         a_hover(pActwk);
         if (pActwk->colicnt) {
             pActwk->colino = pActwk->colicnt = 0;
-            ((Sint16 *)pActwk)[23] = 0;
+            pActwk->state.capsule.explosion_timer = 0;
             pActwk->patno = 7;
             pActwk->r_no0 += 2;
             generate_flag = 1;
@@ -103,25 +103,26 @@ static void m_wait(sprite_status *pActwk) {
 }
 
 static void m_die(sprite_status *pActwk) {
-    char *pTbl, timewk;
+    const Sint8 *pTbl;
+    Sint8 timewk;
     Sint16 xwk, ywk;
     sprite_status *pNewact;
 
-    pTbl = ((char **)pActwk)[12];
+    pTbl = pActwk->state.capsule.explosions;
     timewk = *pTbl;
     ++pTbl;
 
     if (timewk < 0) {
 
         pActwk->r_no0 += 2;
-        pActwk->actfree[0] = 8;
+        pActwk->state.capsule.explosion_timer = 8;
     } else {
-        if (++pActwk->actfree[0] == timewk) {
+        if (++pActwk->state.capsule.explosion_timer == timewk) {
             xwk = *pTbl;
             ++pTbl;
             ywk = *pTbl;
             ++pTbl;
-            ((char **)pActwk)[12] = pTbl;
+            pActwk->state.capsule.explosions = pTbl;
 
             if (actwkchk(&pNewact) == 0) {
                 pNewact->actno = 24;
@@ -135,9 +136,9 @@ static void m_die(sprite_status *pActwk) {
 }
 
 static void m1wait(sprite_status *pActwk) {
-    if (--pActwk->actfree[0] == 0) {
+    if (--pActwk->state.capsule.explosion_timer == 0) {
         pActwk->r_no0 -= 6;
-        pActwk->yposi.w.h = ((Sint16 *)pActwk)[26];
+        pActwk->yposi.w.h = pActwk->state.capsule.origin_y;
         soundset(217);
     }
 }
@@ -145,15 +146,15 @@ static void m1wait(sprite_status *pActwk) {
 static void a_hover(sprite_status *pActwk) {
     Sint16 timewk;
 
-    ++((Sint16 *)pActwk)[23];
+    ++pActwk->state.capsule.hover_phase;
 
-    timewk = ((Sint16 *)pActwk)[23];
+    timewk = pActwk->state.capsule.hover_phase;
     if (!(timewk & 7)) {
-        pActwk->yposi.w.h += ((Sint16 *)pActwk)[27];
+        pActwk->yposi.w.h += pActwk->state.capsule.hover_step;
     }
 
-    timewk = ((Sint16 *)pActwk)[23];
+    timewk = pActwk->state.capsule.hover_phase;
     if (!(timewk & 31)) {
-        ((Sint16 *)pActwk)[27] *= -1;
+        pActwk->state.capsule.hover_step *= -1;
     }
 }

@@ -29,7 +29,7 @@ void slight7(sprite_status *pActwk) {
     void (*slight_acttbl[2])(sprite_status *) = {&slight7_init, &slight7_move};
 
     slight_acttbl[pActwk->r_no0 / 2](pActwk);
-    frameout_s00(pActwk, ((Sint16 *)pActwk)[29]);
+    frameout_s00(pActwk, pActwk->state.spotlight.origin_x);
 }
 
 void slight7_init(sprite_status *pActwk) {
@@ -38,9 +38,9 @@ void slight7_init(sprite_status *pActwk) {
     pActwk->patbase = slight7pat;
     pActwk->sprhsize = 127;
     pActwk->sprvsize = 127;
-    ((Sint16 *)pActwk)[29] = pActwk->xposi.w.h;
+    pActwk->state.spotlight.origin_x = pActwk->xposi.w.h;
 
-    pActwk->actfree[6] = pActwk->userflag.b.l & 6;
+    pActwk->state.spotlight.period = pActwk->userflag.b.l & 6;
 
     pActwk->sprpri = 1;
     pActwk->sproffset = 42159;
@@ -69,12 +69,12 @@ void slight7_move(sprite_status *pActwk) {
     bD0 = gametimer.w & 6;
     if (pActwk->userflag.b.l & 4) {
 
-        if (pActwk->actfree[6] == bD0) {
+        if (pActwk->state.spotlight.period == bD0) {
             actionsub(pActwk);
         }
     } else {
 
-        if (pActwk->actfree[6] == (bD0 & 2)) {
+        if (pActwk->state.spotlight.period == (bD0 & 2)) {
             actionsub(pActwk);
         }
     }
@@ -86,19 +86,19 @@ void type0(sprite_status *pActwk) {
                               1,  -4, 1,  20, 0,  12, 3,  20, 0,  0,  1,
                               10, 1,  64, 3,  20, 0,  0,  2,  20, 1,  -16};
 
-    pActwk->actfree[19] = 11;
+    pActwk->state.spotlight.frame_count = 11;
     slight7_pchgsub(pActwk, type0_pchgtbl);
 }
 
 void slight7_pchgsub(sprite_status *pActwk, char *pA2) {
     Uint8 bD1;
 
-    if (!pActwk->actfree[16]) {
-        pA2 += pActwk->actfree[18] << 2;
+    if (!pActwk->state.spotlight.timer) {
+        pA2 += pActwk->state.spotlight.frame << 2;
         pActwk->patno = *pA2++;
-        pActwk->actfree[16] = *pA2++;
+        pActwk->state.spotlight.timer = *pA2++;
         bD1 = *pA2++;
-        pActwk->xposi.w.h = ((Sint16 *)pActwk)[29] + (Sint16)*pA2++;
+        pActwk->xposi.w.h = pActwk->state.spotlight.origin_x + (Sint16)*pA2++;
 
         pActwk->actflg &= 254;
         pActwk->cddat &= 254;
@@ -108,10 +108,10 @@ void slight7_pchgsub(sprite_status *pActwk, char *pA2) {
         }
     }
 
-    if (--pActwk->actfree[16])
+    if (--pActwk->state.spotlight.timer)
         return;
-    if (++pActwk->actfree[18] >= pActwk->actfree[19]) {
-        pActwk->actfree[18] = 0;
+    if (++pActwk->state.spotlight.frame >= pActwk->state.spotlight.frame_count) {
+        pActwk->state.spotlight.frame = 0;
     }
 }
 
@@ -120,7 +120,7 @@ void type1(sprite_status *pActwk) {
                               92, 1,   30, 0,  48, 0,   30, 0,  0, 1,  30,
                               1,  -48, 2,  30, 1,  -92, 1,  30, 1, -48};
 
-    pActwk->actfree[19] = 8;
+    pActwk->state.spotlight.frame_count = 8;
     slight7_pchgsub(pActwk, type1_pchgtbl);
 }
 
@@ -128,7 +128,7 @@ void type2(sprite_status *pActwk) {
     char type2_pchgtbl[16] = {0, 30, 0, 0,  1, 30, 0, 48,
                               2, 30, 0, 92, 1, 30, 0, 48};
 
-    pActwk->actfree[19] = 4;
+    pActwk->state.spotlight.frame_count = 4;
     slight7_pchgsub(pActwk, type2_pchgtbl);
 }
 
@@ -136,7 +136,7 @@ void type3(sprite_status *pActwk) {
     char type3_pchgtbl[16] = {0, 30, 0, 0,   1, 30, 1, -48,
                               2, 30, 1, -92, 1, 30, 1, -48};
 
-    pActwk->actfree[19] = 4;
+    pActwk->state.spotlight.frame_count = 4;
     slight7_pchgsub(pActwk, type3_pchgtbl);
 }
 

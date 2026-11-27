@@ -107,9 +107,6 @@ static void event_timer(sprite_status *pActwk, Sint16 *pTimer,
                         void (**func)(sprite_status *));
 static void make_bara(sprite_status *pActwk);
 static void make_ele(sprite_status *pActwk);
-static void make_msnc(sprite_status *pActwk);
-static void make_jet(sprite_status *pActwk);
-static void make_beam(sprite_status *pActwk);
 static void make_kemuri(sprite_status *pActwk);
 static void make_bakuha(sprite_status *pActwk);
 static void make_hahen(sprite_status *pActwk);
@@ -218,7 +215,7 @@ void msnc(sprite_status *pActwk) {
         &msnc_ini, &msnc_demo1, &msnc_demo2, &msnc_low_move, &msnc_low_move,
         &msnc_atc, &msnc_f_atc, &msnc_b_atc, &msnc_win,      &msnc_lose};
 
-    pEggman = &actwk[((Sint16 *)pActwk)[25]];
+    pEggman = &actwk[pActwk->state.race.linked_slot];
     goal_chk(pActwk);
     msnc_egg_chk(pActwk);
 
@@ -254,14 +251,14 @@ static void msnc_demo1(sprite_status *pActwk) {
         goto label1;
     if (!(pPlayerwk->cddat & 4))
         goto label1;
-    if (pActwk->actfree[3])
+    if (pActwk->state.race.phase)
         return;
-    pActwk->actfree[3] = 1;
+    pActwk->state.race.phase = 1;
     pActwk->mstno.b.h = 1;
     return;
 
 label1:
-    pActwk->actfree[3] = 0;
+    pActwk->state.race.phase = 0;
 }
 
 static void msnc_demo2(sprite_status *pActwk) {
@@ -269,12 +266,12 @@ static void msnc_demo2(sprite_status *pActwk) {
         &msnc_demo2_ini, &kamae_anime, &w_timer, &fire_start,
         &w_timer,        &door_open,   &w_timer, &msnc_demo2_next};
 
-    demo2_jmp[pActwk->actfree[3]](pActwk);
+    demo2_jmp[pActwk->state.race.phase](pActwk);
 }
 
 static void msnc_demo2_ini(sprite_status *pActwk) {
     pActwk->mstno.b.h = 2;
-    ++pActwk->actfree[3];
+    ++pActwk->state.race.phase;
     pActwk->patno = 0;
 
     kamae_anime(pActwk);
@@ -283,41 +280,35 @@ static void msnc_demo2_ini(sprite_status *pActwk) {
 static void kamae_anime(sprite_status *pActwk) {
     if (pActwk->patno == 6) {
         pActwk->mstno.b.h = 3;
-        ++pActwk->actfree[3];
-        ((Sint16 *)pActwk)[23] = 120;
+        ++pActwk->state.race.phase;
+        pActwk->state.race.timer.w = 120;
     }
 }
 
 static void fire_start(sprite_status *pActwk) {
-    ++pActwk->actfree[3];
+    ++pActwk->state.race.phase;
     pActwk->mstno.b.h = 4;
-    ((Sint16 *)pActwk)[23] = 150;
+    pActwk->state.race.timer.w = 150;
 }
 
 static void door_open(sprite_status *pActwk) {
-    Sint16 d0;
-
-    pEggman->actfree[14] = 130;
+    pEggman->state.race.camera_mode = 130;
 
     bossflag |= 128;
-    ++pActwk->actfree[3];
-    ((Sint16 *)pActwk)[23] = 60;
-    d0 = 32;
-    if (generate_flag) {
-        d0 = 31;
-    }
-    sub_sync(d0);
+    ++pActwk->state.race.phase;
+    pActwk->state.race.timer.w = 60;
+    sub_sync(32);
 }
 
 static void msnc_demo2_next(sprite_status *pActwk) {
-    pActwk->actfree[2] |= 32;
+    pActwk->state.race.flags |= 32;
     msnc_low_set(pActwk);
 }
 
 static void msnc_egg_chk(sprite_status *pActwk) {
     Sint16 d0;
 
-    if (!(pActwk->actfree[2] & 32))
+    if (!(pActwk->state.race.flags & 32))
         return;
     d0 = pActwk->xposi.w.h;
     d0 -= pEggman->xposi.w.h;
@@ -326,16 +317,16 @@ static void msnc_egg_chk(sprite_status *pActwk) {
 
     if (pActwk->xposi.w.h >= 13568) {
         pActwk->xspeed.w = pEggman->xspeed.w;
-        ((Sint16 *)pActwk)[26] = 8;
-        ((Sint16 *)pActwk)[28] = 1536;
+        pActwk->state.race.acceleration_x = 8;
+        pActwk->state.race.target_speed = 1536;
         return;
     }
 
     d0 = pActwk->xspeed.w;
     if (d0 < pEggman->xspeed.w) {
         pActwk->xspeed.w = pEggman->xspeed.w;
-        ((Sint16 *)pActwk)[26] = 8;
-        ((Sint16 *)pActwk)[28] = 1536;
+        pActwk->state.race.acceleration_x = 8;
+        pActwk->state.race.target_speed = 1536;
     }
 
     pActwk->r_no0 = 12;
@@ -345,9 +336,9 @@ static void msnc_egg_chk(sprite_status *pActwk) {
 static void goal_chk(sprite_status *pActwk) {
     Sint16 d0;
 
-    if (pEggman->actfree[15] & 128)
+    if (pEggman->state.race.winner & 128)
         return;
-    if (pEggman->actfree[15]) {
+    if (pEggman->state.race.winner) {
         goal_chk_snc_win(pActwk);
         return;
     }
@@ -363,37 +354,37 @@ static void goal_chk(sprite_status *pActwk) {
 }
 
 static void goal_chk_snc_win(sprite_status *pActwk) {
-    if (pEggman->actfree[15] == 0) {
-        pEggman->actfree[15] = 1;
+    if (pEggman->state.race.winner == 0) {
+        pEggman->state.race.winner = 1;
         bossflag |= 128;
         soundset(187);
         loser_posiset(pActwk);
-        ((Sint16 *)pActwk)[28] = 2048;
-        ((Sint16 *)pActwk)[26] = 16;
+        pActwk->state.race.target_speed = 2048;
+        pActwk->state.race.acceleration_x = 16;
     }
     if (pActwk->xposi.w.h >= 15944) {
-        pEggman->actfree[15] |= 128;
-        pActwk->actfree[2] &= 223;
+        pEggman->state.race.winner |= 128;
+        pActwk->state.race.flags &= 223;
         pActwk->r_no0 = 18;
         make_bara(pActwk);
-        ((Sint16 *)pActwk)[23] = 0;
-        pActwk->actfree[3] = 0;
+        pActwk->state.race.timer.w = 0;
+        pActwk->state.race.phase = 0;
     }
 }
 
 static void goal_chk_msnc_win(sprite_status *pActwk) {
     pActwk->xposi.w.h = 16016;
-    pEggman->actfree[15] = 130;
+    pEggman->state.race.winner = 130;
     bossflag |= 128;
 
     soundset(187);
 
     loser_posiset(pPlayerwk);
 
-    pActwk->actfree[2] &= 223;
+    pActwk->state.race.flags &= 223;
     pActwk->r_no0 = 16;
-    ((Sint16 *)pActwk)[23] = 0;
-    pActwk->actfree[3] = 0;
+    pActwk->state.race.timer.w = 0;
+    pActwk->state.race.phase = 0;
 }
 
 static void loser_posiset(sprite_status *pActwk) {
@@ -412,11 +403,11 @@ static void msnc_low_move(sprite_status *pActwk) {
 
     add_spd3(pActwk);
     msnc_hight(pActwk);
-    if (pEggman->actfree[15])
+    if (pEggman->state.race.winner)
         return;
 
-    ++((Sint16 *)pActwk)[30];
-    if (pActwk->actfree[12]) {
+    ++pActwk->state.race.race_timer;
+    if (pActwk->state.race.boost) {
         baisoku_mode(pActwk);
         return;
     }
@@ -425,32 +416,32 @@ static void msnc_low_move(sprite_status *pActwk) {
     GL_d5 -= pActwk->xposi.w.h;
     d4 = GL_d5;
     if (d4 >= 0) {
-        pActwk->actfree[2] |= 64;
+        pActwk->state.race.flags |= 64;
     } else {
-        pActwk->actfree[2] &= 191;
+        pActwk->state.race.flags &= 191;
         d4 *= -1;
     }
 
     if (d4 < 160) {
-        if (((Sint16 *)pActwk)[31] < 0) {
-            ((Sint16 *)pActwk)[31] = 0;
+        if (pActwk->state.race.lead_timer < 0) {
+            pActwk->state.race.lead_timer = 0;
         }
 
-        ++((Sint16 *)pActwk)[31];
+        ++pActwk->state.race.lead_timer;
         if (d4 < 16) {
-            ((Sint16 *)pActwk)[32] = 0;
+            pActwk->state.race.attack_timer = 0;
         } else {
-            ++((Sint16 *)pActwk)[32];
+            ++pActwk->state.race.attack_timer;
         }
     } else {
-        if (((Sint16 *)pActwk)[31] >= 0) {
-            ((Sint16 *)pActwk)[31] = 0;
+        if (pActwk->state.race.lead_timer >= 0) {
+            pActwk->state.race.lead_timer = 0;
         }
 
-        --((Sint16 *)pActwk)[31];
+        --pActwk->state.race.lead_timer;
     }
 
-    if (((Sint16 *)pActwk)[32] >= 50) {
+    if (pActwk->state.race.attack_timer >= 50) {
         msnc_atc_move(pActwk);
     } else {
         msnc_normal_move(pActwk);
@@ -464,29 +455,29 @@ static void msnc_atc_move(sprite_status *pActwk) {
         return;
     }
 
-    if (!(pActwk->actfree[2] & 64)) {
+    if (!(pActwk->state.race.flags & 64)) {
         msnc_wk_clr(pActwk);
-        pActwk->actfree[12] = 2;
+        pActwk->state.race.boost = 2;
 
-        ((Sint16 *)pActwk)[33] = 240;
+        pActwk->state.race.boost_timer = 240;
         msnc_normal_move(pActwk);
     } else {
         msnc_wk_clr(pActwk);
-        pActwk->actfree[12] = 1;
+        pActwk->state.race.boost = 1;
 
-        ((Sint16 *)pActwk)[33] = 240;
+        pActwk->state.race.boost_timer = 240;
         msnc_normal_move(pActwk);
     }
 }
 
 static void baisoku_mode(sprite_status *pActwk) {
 
-    if (((Sint16 *)pActwk)[33] < 2) {
-        --((Sint16 *)pActwk)[33];
-        pActwk->actfree[12] = 0;
-        ((Sint16 *)pActwk)[33] = 0;
+    if (pActwk->state.race.boost_timer < 2) {
+        --pActwk->state.race.boost_timer;
+        pActwk->state.race.boost = 0;
+        pActwk->state.race.boost_timer = 0;
     } else {
-        --((Sint16 *)pActwk)[33];
+        --pActwk->state.race.boost_timer;
     }
 
     msnc_normal_move(pActwk);
@@ -495,9 +486,9 @@ static void baisoku_mode(sprite_status *pActwk) {
 static void msnc_normal_move(sprite_status *pActwk) {
     Sint16 d0;
 
-    if (((Sint16 *)pActwk)[33])
+    if (pActwk->state.race.boost_timer)
         goto label1;
-    if (((Sint16 *)pActwk)[31] > -120)
+    if (pActwk->state.race.lead_timer > -120)
         goto label1;
 
     if (GL_d5 < 0)
@@ -505,7 +496,7 @@ static void msnc_normal_move(sprite_status *pActwk) {
     msnc_atc_move(pActwk);
     return;
 label1:
-    d0 = ((Sint16 *)pActwk)[30];
+    d0 = pActwk->state.race.race_timer;
     d0 = (Uint16)d0 % 60;
     if (d0 >= 30)
         goto label2;
@@ -523,18 +514,18 @@ label2:
 static void msnc_hi_set(sprite_status *pActwk) {
     Sint16 d0;
 
-    if (pActwk->actfree[12] == 1)
+    if (pActwk->state.race.boost == 1)
         d0 = 2048;
-    else if (pActwk->actfree[12] == 2)
+    else if (pActwk->state.race.boost == 2)
         d0 = 682;
     else
         d0 = 1024;
 
-    ((Sint16 *)pActwk)[28] = d0;
+    pActwk->state.race.target_speed = d0;
     if (d0 >= pActwk->xspeed.w) {
         d0 *= -1;
     }
-    ((Sint16 *)pActwk)[26] = d0;
+    pActwk->state.race.acceleration_x = d0;
     pActwk->r_no0 = 8;
     pActwk->mstno.b.h = 6;
     msnc_wk_clr2(pActwk);
@@ -543,31 +534,31 @@ static void msnc_hi_set(sprite_status *pActwk) {
 static void msnc_low_set(sprite_status *pActwk) {
     Sint16 d0;
 
-    if (pActwk->actfree[12] == 1)
+    if (pActwk->state.race.boost == 1)
         d0 = 1280;
-    else if (pActwk->actfree[12] == 2)
+    else if (pActwk->state.race.boost == 2)
         d0 = 426;
     else
         d0 = 640;
 
-    ((Sint16 *)pActwk)[28] = d0;
+    pActwk->state.race.target_speed = d0;
     if (d0 >= pActwk->xspeed.w) {
         d0 *= -1;
     }
-    ((Sint16 *)pActwk)[26] = d0;
+    pActwk->state.race.acceleration_x = d0;
     pActwk->r_no0 = 6;
     pActwk->mstno.b.h = 5;
     msnc_wk_clr2(pActwk);
 }
 
 static void msnc_wk_clr(sprite_status *pActwk) {
-    ((Sint16 *)pActwk)[32] = 0;
+    pActwk->state.race.attack_timer = 0;
     msnc_wk_clr2(pActwk);
 }
 
 static void msnc_wk_clr2(sprite_status *pActwk) {
-    pActwk->actfree[3] = 0;
-    ((Sint16 *)pActwk)[23] = 0;
+    pActwk->state.race.phase = 0;
+    pActwk->state.race.timer.w = 0;
 }
 
 static void msnc_atc(sprite_status *pActwk) {
@@ -590,12 +581,12 @@ static void msnc_act_next(sprite_status *pActwk) {
     GL_d5 = pPlayerwk->xposi.w.h;
     GL_d5 -= pActwk->xposi.w.h;
     if (GL_d5 >= 0) {
-        pActwk->actfree[2] |= 64;
+        pActwk->state.race.flags |= 64;
 
         pActwk->r_no0 = 12;
         msnc_wk_clr(pActwk);
     } else {
-        pActwk->actfree[2] &= 191;
+        pActwk->state.race.flags &= 191;
 
         pActwk->r_no0 = 14;
         msnc_wk_clr(pActwk);
@@ -617,8 +608,8 @@ static void msnc_f_atc_tobi(sprite_status *pActwk) {
         pActwk->xposi.w.h < scra_h_posit.w.h + 320)
         soundset(202);
 
-    ((Sint16 *)pActwk)[26] = 8;
-    ((Sint16 *)pActwk)[28] = 1536;
+    pActwk->state.race.acceleration_x = 8;
+    pActwk->state.race.target_speed = 1536;
     pActwk->mstno.b.h = 8;
 }
 
@@ -652,8 +643,8 @@ static void msnc_b_atc(sprite_status *pActwk) {
 }
 
 static void msnc_b_atc_atack(sprite_status *pActwk) {
-    ((Sint16 *)pActwk)[26] = -8;
-    ((Sint16 *)pActwk)[28] = 512;
+    pActwk->state.race.acceleration_x = -8;
+    pActwk->state.race.target_speed = 512;
     make_ele(pActwk);
     pActwk->mstno.b.h = 10;
 
@@ -674,7 +665,7 @@ static void msnc_b_atc_kill(sprite_status *pActwk) {
 void msnc_ele(sprite_status *pActwk) {
     void (*act_tbl[2])(sprite_status *) = {&msnc_ele_ini, &msnc_ele_01};
 
-    pMsnc = &actwk[((Sint16 *)pActwk)[25]];
+    pMsnc = &actwk[pActwk->state.race.linked_slot];
     act_tbl[pActwk->r_no0 / 2](pActwk);
 }
 
@@ -698,12 +689,12 @@ static void msnc_ele_01(sprite_status *pActwk) {
     pActwk->xposi.w.h = pMsnc->xposi.w.h;
     pActwk->yposi.w.h = pMsnc->yposi.w.h;
 
-    ++pActwk->actfree[1];
-    if (pActwk->actfree[1] != 5) {
+    ++pActwk->state.race.timer.b.h;
+    if (pActwk->state.race.timer.b.h != 5) {
         actionsub(pActwk);
         return;
     }
-    pActwk->actfree[1] = 0;
+    pActwk->state.race.timer.b.h = 0;
     ++pActwk->patno;
     if (pActwk->patno == 2) {
         pActwk->patno = 0;
@@ -716,20 +707,20 @@ static void msnc_win(sprite_status *pActwk) {
 
     loser_posiset(pPlayerwk);
 
-    jmp[pActwk->actfree[3]](pActwk);
+    jmp[pActwk->state.race.phase](pActwk);
 }
 
 static void msnc_win_ini(sprite_status *pActwk) {
     pActwk->mstno.b.h = 11;
     pActwk->xposi.w.h = 16016;
     pActwk->yposi.w.h = 460;
-    ++pActwk->actfree[3];
+    ++pActwk->state.race.phase;
 }
 
 static void msnc_win_wait(sprite_status *pActwk) {
     if (pPlayerwk->xposi.w.h >= 15824) {
-        ++pActwk->actfree[3];
-        pActwk->actfree[1] = 30;
+        ++pActwk->state.race.phase;
+        pActwk->state.race.timer.b.h = 30;
     }
 }
 
@@ -738,24 +729,24 @@ static void msnc_win_timer(sprite_status *pActwk) { b_timer(pActwk); }
 static void msnc_win_chichi(sprite_status *pActwk) { pActwk->mstno.b.h = 12; }
 
 static void msnc_lose(sprite_status *pActwk) {
-    if (pActwk->actfree[3] == 0) {
+    if (pActwk->state.race.phase == 0) {
         scoreup(100);
 
-        pActwk->actfree[3] = 1;
+        pActwk->state.race.phase = 1;
         pActwk->mstno.b.h = 13;
         pActwk->xspeed.w = 0;
-        ((Sint16 *)pActwk)[26] = 0;
+        pActwk->state.race.acceleration_x = 0;
         pActwk->yspeed.w = -1280;
-        ((Sint16 *)pActwk)[27] = 40;
+        pActwk->state.race.acceleration_y = 40;
         make_bakuha(pActwk);
     }
-    if (((Sint16 *)pActwk)[23] == 240) {
+    if (pActwk->state.race.timer.w == 240) {
         QuickReturn = 1;
         frameout(pActwk);
         return;
     }
     add_spd2(pActwk);
-    ++((Sint16 *)pActwk)[23];
+    ++pActwk->state.race.timer.w;
 }
 
 void egg7(sprite_status *pActwk) {
@@ -775,6 +766,18 @@ void egg7(sprite_status *pActwk) {
 }
 
 static void egg7_ini(sprite_status *pActwk) {
+    sprite_status *parts[7], *previous = pActwk;
+    for (int i = 0; i < 7; ++i) {
+        if (actwkchk2(previous, &parts[i]) != 0) {
+            /* Prefer the original update order, but allow the ship to occupy the last slot. */
+            if (actwk_find_free(parts, 7) == 0)
+                break;
+            QuickReturn = 1;
+            return;
+        }
+        previous = parts[i];
+    }
+
     pActwk->actflg = 4;
     pActwk->sprpri = 1;
     pActwk->sprhsize = 36;
@@ -787,11 +790,31 @@ static void egg7_ini(sprite_status *pActwk) {
 
     colorset2(6);
     pActwk->r_no0 = 2;
-    make_jet(pActwk);
-    pActwk->actfree[2] |= 8;
+    for (int i = 0; i < 2; ++i) {
+        parts[i]->actno = 45;
+        parts[i]->state.race.linked_slot = pActwk - actwk;
+        parts[i]->userflag.b.h = parts[i]->mstno.b.h = i;
+    }
+    pActwk->state.race.flags |= 8;
 
-    make_msnc(pActwk);
-    make_beam(pActwk);
+    sprite_status *metal = parts[2];
+    metal->actno = 47;
+    metal->state.race.linked_slot = pActwk - actwk;
+    metal->xposi.w.h = 3120;
+    metal->yposi.w.h = 461;
+    pActwk->state.race.linked_slot = metal - actwk;
+
+    previous = pActwk;
+    for (int i = 3; i < 7; ++i) {
+        sprite_status *beam = parts[i];
+        beam->actno = 46;
+        beam->state.race.linked_slot = previous - actwk;
+        beam->state.race.ship_slot = pActwk - actwk;
+        beam->state.race.offset_x = i == 3 ? 0 : 2;
+        beam->state.race.offset_y = i == 3 ? 52 : 32;
+        beam->userflag.b.l = i == 6;
+        previous = beam;
+    }
 }
 
 static void egg7_demo1(sprite_status *pActwk) {
@@ -800,18 +823,18 @@ static void egg7_demo1(sprite_status *pActwk) {
 
     egg_hight(pActwk);
 
-    demo1_jmp[pActwk->actfree[3]](pActwk);
+    demo1_jmp[pActwk->state.race.phase](pActwk);
 }
 
 static void snc_wait(sprite_status *pActwk) {
     Sint16 d0;
 
-    pActwk->actfree[14] &= 240;
-    ++pActwk->actfree[14];
+    pActwk->state.race.camera_mode &= 240;
+    ++pActwk->state.race.camera_mode;
     if (pPlayerwk->xposi.w.h >= 3040) {
         pActwk->xspeed.w = -1536;
-        ((Sint16 *)pActwk)[26] = 0;
-        ++pActwk->actfree[3];
+        pActwk->state.race.acceleration_x = 0;
+        ++pActwk->state.race.phase;
         pActwk->cddat |= 1;
 
         d0 = 2880;
@@ -842,10 +865,10 @@ static void r_l(sprite_status *pActwk) {
         return;
     pActwk->xposi.w.h = d0;
     pActwk->xspeed.w = 1536;
-    ((Sint16 *)pActwk)[26] = 0;
-    ++pActwk->actfree[3];
+    pActwk->state.race.acceleration_x = 0;
+    ++pActwk->state.race.phase;
     pActwk->cddat &= 254;
-    ((Sint16 *)pActwk)[23] = 120;
+    pActwk->state.race.timer.w = 120;
 }
 
 static void l_r(sprite_status *pActwk) {
@@ -857,10 +880,10 @@ static void l_r(sprite_status *pActwk) {
         return;
     pActwk->xposi.w.h = d0;
     pActwk->xspeed.w = -1536;
-    ((Sint16 *)pActwk)[26] = 0;
+    pActwk->state.race.acceleration_x = 0;
     pActwk->cddat |= 1;
-    ++pActwk->actfree[3];
-    ((Sint16 *)pActwk)[23] = 120;
+    ++pActwk->state.race.phase;
+    pActwk->state.race.timer.w = 120;
 }
 
 static void r_l2(sprite_status *pActwk) {
@@ -872,10 +895,10 @@ static void r_l2(sprite_status *pActwk) {
         return;
     pActwk->xposi.w.h = d0;
     pActwk->xspeed.w = 0;
-    ((Sint16 *)pActwk)[26] = 0;
-    pActwk->actfree[3] = 0;
-    ((Sint16 *)pActwk)[23] = 0;
-    pActwk->actfree[2] &= 247;
+    pActwk->state.race.acceleration_x = 0;
+    pActwk->state.race.phase = 0;
+    pActwk->state.race.timer.w = 0;
+    pActwk->state.race.flags &= 247;
     pActwk->r_no0 = 4;
 }
 
@@ -901,48 +924,48 @@ static void egg7_demo2(sprite_status *pActwk) {
 static void msnc_turn(sprite_status *pActwk) {
     sprite_status *a2;
 
-    a2 = &actwk[((Sint16 *)pActwk)[25]];
+    a2 = &actwk[pActwk->state.race.linked_slot];
     a2->r_no0 = 4;
-    ((Sint16 *)a2)[23] = 0;
-    a2->actfree[3] = 0;
+    a2->state.race.timer.w = 0;
+    a2->state.race.phase = 0;
 }
 
 static void beam_on(sprite_status *pActwk) {
-    pActwk->actfree[2] |= 64;
-    pActwk->actfree[2] |= 32;
+    pActwk->state.race.flags |= 64;
+    pActwk->state.race.flags |= 32;
 }
 
 static void beam_on2(sprite_status *pActwk) {
-    pActwk->actfree[2] |= 64;
-    pActwk->actfree[2] &= 223;
+    pActwk->state.race.flags |= 64;
+    pActwk->state.race.flags &= 223;
 }
 
 static void beam_off(sprite_status *pActwk) {
-    pActwk->actfree[2] &= 191;
-    pActwk->actfree[2] &= 223;
+    pActwk->state.race.flags &= 191;
+    pActwk->state.race.flags &= 223;
 }
 
 static void move_start(sprite_status *pActwk) {
-    pActwk->actfree[2] |= 8;
+    pActwk->state.race.flags |= 8;
     pActwk->xspeed.w = -512;
-    ((Sint16 *)pActwk)[26] = 0;
+    pActwk->state.race.acceleration_x = 0;
 }
 
 static void beam_next(sprite_status *pActwk) {
     beam_on2(pActwk);
 
     pActwk->r_no0 = 6;
-    pActwk->actfree[2] |= 16;
+    pActwk->state.race.flags |= 16;
 
     pActwk->xspeed.w = 512;
-    ((Sint16 *)pActwk)[28] = 512;
-    ((Sint16 *)pActwk)[26] = 2;
+    pActwk->state.race.target_speed = 512;
+    pActwk->state.race.acceleration_x = 2;
     pActwk->xspeed.w = 0;
-    ((Sint16 *)pActwk)[27] = 0;
+    pActwk->state.race.acceleration_y = 0;
 
     pActwk->cddat &= 254;
-    pActwk->actfree[3] = 0;
-    ((Sint16 *)pActwk)[23] = 0;
+    pActwk->state.race.phase = 0;
+    pActwk->state.race.timer.w = 0;
 }
 
 static void egg7_move(sprite_status *pActwk) {
@@ -956,7 +979,7 @@ static void egg7_move(sprite_status *pActwk) {
     } else {
         pActwk->xposi.w.h = d0;
         pActwk->r_no0 = 8;
-        pActwk->actfree[3] = 0;
+        pActwk->state.race.phase = 0;
         pActwk->xspeed.w = 0;
         pActwk->yspeed.w = 0;
     }
@@ -968,13 +991,13 @@ static void egg7_goal(sprite_status *pActwk) {
         &w_timer,       &egg7_goal1,         &w_timer, &egg7_goal2,
         &w_timer,       &egg7_goal3};
 
-    jmp[pActwk->actfree[3]](pActwk);
+    jmp[pActwk->state.race.phase](pActwk);
 }
 
 static void egg7_goal_ini(sprite_status *pActwk) {
     Uint8 d0;
 
-    d0 = pActwk->actfree[15];
+    d0 = pActwk->state.race.winner;
     d0 &= 15;
     if (d0 == 1) {
         egg7_goal_snc_win(pActwk);
@@ -986,32 +1009,32 @@ static void egg7_goal_ini(sprite_status *pActwk) {
 }
 
 static void egg7_goal_msnc_win(sprite_status *pActwk) {
-    pActwk->actfree[3] = 1;
+    pActwk->state.race.phase = 1;
 }
 
 static void egg7_goal_snc_win(sprite_status *pActwk) {
-    pActwk->actfree[2] &= 223;
-    pActwk->actfree[2] &= 239;
-    pActwk->actfree[14] &= 15;
+    pActwk->state.race.flags &= 223;
+    pActwk->state.race.flags &= 239;
+    pActwk->state.race.camera_mode &= 15;
 
-    pActwk->actfree[3] = 2;
-    ((Sint16 *)pActwk)[23] = 30;
+    pActwk->state.race.phase = 2;
+    pActwk->state.race.timer.w = 30;
 }
 
 static void egg7_goal0(sprite_status *pActwk) {
     Sint16 d0;
 
-    ++((Sint16 *)pActwk)[23];
-    if (((Sint16 *)pActwk)[23] < 120) {
-        d0 = ((Sint16 *)pActwk)[23];
+    ++pActwk->state.race.timer.w;
+    if (pActwk->state.race.timer.w < 120) {
+        d0 = pActwk->state.race.timer.w;
         d0 = (Uint16)d0 % 20;
         if (d0 == 0) {
-            pActwk->actfree[2] ^= 64;
+            pActwk->state.race.flags ^= 64;
         }
     } else {
-        pActwk->actfree[2] &= 191;
-        ++pActwk->actfree[3];
-        ((Sint16 *)pActwk)[23] = 30;
+        pActwk->state.race.flags &= 191;
+        ++pActwk->state.race.phase;
+        pActwk->state.race.timer.w = 30;
         pActwk->xspeed.w = 0;
         pActwk->yspeed.w = 512;
     }
@@ -1022,16 +1045,16 @@ static void egg7_goal1(sprite_status *pActwk) {
     if (pActwk->yposi.w.h >= 400) {
         pActwk->xspeed.w = 1536;
         pActwk->yspeed.w = 0;
-        ++pActwk->actfree[3];
-        ((Sint16 *)pActwk)[23] = 60;
+        ++pActwk->state.race.phase;
+        pActwk->state.race.timer.w = 60;
     }
 }
 
 static void egg7_goal2(sprite_status *pActwk) {
     add_spd(pActwk);
     if (pActwk->xposi.w.h >= 16224) {
-        ++pActwk->actfree[3];
-        ((Sint16 *)pActwk)[23] = 60;
+        ++pActwk->state.race.phase;
+        pActwk->state.race.timer.w = 60;
     }
 }
 
@@ -1044,7 +1067,7 @@ static void egg7_goal3(sprite_status *pActwk) {
     }
     sub_sync(d0);
 
-    pActwk->actfree[14] = 3;
+    pActwk->state.race.camera_mode = 3;
     egg7_hscr(pActwk);
 
     genecolor();
@@ -1086,23 +1109,23 @@ static void egg7_spdset(sprite_status *pActwk) {
     d1 += d0;
     if (d1 < 0) {
 
-        ++((Sint16 *)pActwk)[32];
+        ++pActwk->state.race.attack_timer;
         egg7_maxspdset(pActwk, d1);
-        if (((Sint16 *)pActwk)[31]) {
-            --((Sint16 *)pActwk)[31];
+        if (pActwk->state.race.lead_timer) {
+            --pActwk->state.race.lead_timer;
             return;
         }
 
-        pActwk->actfree[2] &= 251;
+        pActwk->state.race.flags &= 251;
 
     } else {
-        ((Sint16 *)pActwk)[32] = 0;
+        pActwk->state.race.attack_timer = 0;
 
         egg7_maxspdset(pActwk, d1);
 
-        if (!(pActwk->actfree[2] & 4)) {
-            pActwk->actfree[2] |= 4;
-            ((Sint16 *)pActwk)[31] = 240;
+        if (!(pActwk->state.race.flags & 4)) {
+            pActwk->state.race.flags |= 4;
+            pActwk->state.race.lead_timer = 240;
 
             d1 = 256;
             d0 = pPlayerwk->xspeed.w;
@@ -1111,7 +1134,7 @@ static void egg7_spdset(sprite_status *pActwk) {
             }
             pActwk->xspeed.w = d0;
         } else {
-            pActwk->actfree[2] |= 4;
+            pActwk->state.race.flags |= 4;
         }
     }
 }
@@ -1133,15 +1156,15 @@ static void egg7_maxspdset(sprite_status *pActwk, Sint16 d1) {
         d0 = 12;
     }
 
-    ((Sint16 *)pActwk)[28] = spd_tbl[d0 / 2];
-    ((Sint16 *)pActwk)[26] = spd_tbl[d0 / 2 + 1];
+    pActwk->state.race.target_speed = spd_tbl[d0 / 2];
+    pActwk->state.race.acceleration_x = spd_tbl[d0 / 2 + 1];
 }
 
 static void egg_beamchk(sprite_status *pActwk) {
     sprite_status *a0;
     Sint16 d0;
 
-    if (!(pActwk->actfree[2] & 16))
+    if (!(pActwk->state.race.flags & 16))
         return;
     if (pPlayerwk->actno == 0)
         return;
@@ -1161,7 +1184,7 @@ static void egg7_hscr(sprite_status *pActwk) {
                                    &egg7_hscr_pat2, &egg7_hscr_pat3};
     Sint16 d0;
 
-    if (pActwk->actfree[14] & 128) {
+    if (pActwk->state.race.camera_mode & 128) {
         d0 = pActwk->xposi.w.h;
         d0 -= 8;
         if (d0 > 15776) {
@@ -1179,7 +1202,7 @@ static void egg7_hscr(sprite_status *pActwk) {
             scra_hline = d0;
         }
     }
-    rlim_jmpd0[pActwk->actfree[14] & 15]();
+    rlim_jmpd0[pActwk->state.race.camera_mode & 15]();
 }
 
 static void egg7_hscr_pat0(void) {}
@@ -1293,7 +1316,7 @@ void egg7beam(sprite_status *pActwk) {
         &egg7beam_ini, &egg7beam_01, &egg7beam_kemuri1, &egg7beam_kemuri2};
     sprite_status *a2;
 
-    a2 = &actwk[((Sint16 *)pActwk)[25]];
+    a2 = &actwk[pActwk->state.race.linked_slot];
     if (a2->actno == 0) {
         frameout(pActwk);
         return;
@@ -1321,11 +1344,11 @@ static void egg7beam_ini(sprite_status *pActwk, sprite_status *a2) {
         if (pActwk->userflag.b.h != 2) {
             pActwk->r_no0 = 4;
 
-            pActwk->actfree[1] = 15;
+            pActwk->state.race.timer.b.h = 15;
         } else {
             pActwk->r_no0 = 6;
 
-            pActwk->actfree[1] = 30;
+            pActwk->state.race.timer.b.h = 30;
         }
     }
 }
@@ -1333,33 +1356,33 @@ static void egg7beam_ini(sprite_status *pActwk, sprite_status *a2) {
 static void egg7beam_01(sprite_status *pActwk, sprite_status *a2) {
     pActwk->colino = 0;
     pActwk->colicnt = 0;
-    if (a2->actfree[2] & 32) {
+    if (a2->state.race.flags & 32) {
         pActwk->colino = 190;
         pActwk->colicnt = 2;
     }
     if (beam_posi(pActwk, a2)) {
         if (pActwk->userflag.b.l) {
-            if (pActwk->actfree[1] <= 0) {
-                --pActwk->actfree[1];
+            if (pActwk->state.race.timer.b.h <= 0) {
+                --pActwk->state.race.timer.b.h;
                 make_kemuri(pActwk);
-                pActwk->actfree[1] = 10;
+                pActwk->state.race.timer.b.h = 10;
             } else {
-                --pActwk->actfree[1];
+                --pActwk->state.race.timer.b.h;
             }
 
-            if (pActwk->actfree[0] <= 0) {
-                --pActwk->actfree[0];
+            if (pActwk->state.race.timer.b.l <= 0) {
+                --pActwk->state.race.timer.b.l;
                 make_hahen(pActwk);
-                pActwk->actfree[0] = 9;
+                pActwk->state.race.timer.b.l = 9;
             } else {
-                --pActwk->actfree[0];
+                --pActwk->state.race.timer.b.l;
             }
         }
 
         patchg(pActwk, egg7beam_pchg);
         actionsub(pActwk);
     } else {
-        ((Sint16 *)pActwk)[23] = 0;
+        pActwk->state.race.timer.w = 0;
     }
 }
 
@@ -1368,8 +1391,8 @@ static Sint16 beam_posi(sprite_status *pActwk, sprite_status *a2) {
 
     pActwk->xposi.w.h = a2->xposi.w.h;
     pActwk->yposi.w.h = a2->yposi.w.h;
-    d0 = ((Sint16 *)pActwk)[29];
-    d1 = ((Sint16 *)pActwk)[30];
+    d0 = pActwk->state.race.offset_x;
+    d1 = pActwk->state.race.offset_y;
     pActwk->yposi.w.h += d1;
 
     if (!(a2->cddat & 1)) {
@@ -1380,17 +1403,17 @@ static Sint16 beam_posi(sprite_status *pActwk, sprite_status *a2) {
         pActwk->xposi.w.h -= d0;
     }
 
-    pActwk->actfree[2] &= 223;
+    pActwk->state.race.flags &= 223;
 
-    if (a2->actfree[2] & 32) {
-        pActwk->actfree[2] |= 32;
+    if (a2->state.race.flags & 32) {
+        pActwk->state.race.flags |= 32;
     }
-    if (a2->actfree[2] & 64) {
-        pActwk->actfree[2] |= 64;
+    if (a2->state.race.flags & 64) {
+        pActwk->state.race.flags |= 64;
         return -1;
     }
 
-    pActwk->actfree[2] &= 191;
+    pActwk->state.race.flags &= 191;
     return 0;
 }
 
@@ -1398,18 +1421,18 @@ static void egg7beam_kemuri1(sprite_status *pActwk, sprite_status *a2) {
     beam_posi(pActwk, a2);
 
     b_timer(pActwk);
-    if (pActwk->actfree[3]) {
-        pActwk->actfree[3] = 0;
+    if (pActwk->state.race.phase) {
+        pActwk->state.race.phase = 0;
         pActwk->r_no0 = 6;
 
-        pActwk->actfree[1] = 15;
+        pActwk->state.race.timer.b.h = 15;
     }
     kemuri_disp(pActwk);
 }
 
 static void egg7beam_kemuri2(sprite_status *pActwk, sprite_status *a2) {
     b_timer(pActwk);
-    if (pActwk->actfree[3] == 0)
+    if (pActwk->state.race.phase == 0)
         kemuri_disp(pActwk);
     else
         frameout(pActwk);
@@ -1449,10 +1472,10 @@ void hahen73(sprite_status *pActwk) {
 
         pActwk->yspeed.w = -384;
 
-        ((Sint16 *)pActwk)[27] = 16;
+        pActwk->state.race.acceleration_y = 16;
         ld1.w.l = ld0.w.l;
         ld1.w.l &= 15;
-        ((Sint16 *)pActwk)[27] += ld1.w.l;
+        pActwk->state.race.acceleration_y += ld1.w.l;
 
         ld0.w.l &= 3;
         pActwk->patno = ld0.w.l;
@@ -1488,11 +1511,11 @@ static void egg7jet_ini(sprite_status *pActwk) {
     pActwk->patbase = egg7jet_pat;
 
     if (pActwk->userflag.b.h == 0) {
-        ((Sint16 *)pActwk)[29] = -51;
-        ((Sint16 *)pActwk)[30] = 26;
+        pActwk->state.race.offset_x = -51;
+        pActwk->state.race.offset_y = 26;
     } else {
-        ((Sint16 *)pActwk)[29] = -48;
-        ((Sint16 *)pActwk)[30] = -14;
+        pActwk->state.race.offset_x = -48;
+        pActwk->state.race.offset_y = -14;
     }
     pActwk->r_no0 += 2;
 
@@ -1503,24 +1526,24 @@ static void egg7jet_01(sprite_status *pActwk) {
     sprite_status *a2;
     Sint16 d0;
 
-    a2 = &actwk[((Sint16 *)pActwk)[25]];
+    a2 = &actwk[pActwk->state.race.linked_slot];
     if (a2->actno == 0) {
         frameout(pActwk);
         return;
     }
-    if (!(a2->actfree[2] & 8))
+    if (!(a2->state.race.flags & 8))
         return;
 
     pActwk->cddat = a2->cddat;
     pActwk->xposi.w.h = a2->xposi.w.h;
     pActwk->yposi.w.h = a2->yposi.w.h;
 
-    d0 = ((Sint16 *)pActwk)[29];
+    d0 = pActwk->state.race.offset_x;
     if (pActwk->cddat & 1) {
         d0 *= -1;
     }
     pActwk->xposi.w.h += d0;
-    d0 = ((Sint16 *)pActwk)[30];
+    d0 = pActwk->state.race.offset_y;
     pActwk->yposi.w.h += d0;
     patchg(pActwk, egg7jet_pchg);
     actionsub(pActwk);
@@ -1559,24 +1582,24 @@ static void msnc_bara_01(sprite_status *pActwk) {
 static void add_spd3(sprite_status *pActwk) {
     Sint16 d0;
 
-    d0 = ((Sint16 *)pActwk)[27];
+    d0 = pActwk->state.race.acceleration_y;
     pActwk->yspeed.w += d0;
 
-    d0 = ((Sint16 *)pActwk)[26];
+    d0 = pActwk->state.race.acceleration_x;
     pActwk->xspeed.w += d0;
 
-    if (((Sint16 *)pActwk)[26] == 0) {
+    if (pActwk->state.race.acceleration_x == 0) {
         add_spd(pActwk);
         return;
     }
-    if (((Sint16 *)pActwk)[26] >= 0) {
-        d0 = ((Sint16 *)pActwk)[28];
+    if (pActwk->state.race.acceleration_x >= 0) {
+        d0 = pActwk->state.race.target_speed;
         if (d0 <= pActwk->xspeed.w) {
             pActwk->xspeed.w = d0;
         }
         add_spd(pActwk);
     } else {
-        d0 = ((Sint16 *)pActwk)[28];
+        d0 = pActwk->state.race.target_speed;
         if (d0 >= pActwk->xspeed.w) {
             pActwk->xspeed.w = d0;
         }
@@ -1584,14 +1607,18 @@ static void add_spd3(sprite_status *pActwk) {
     }
 }
 
-void hari_spdadd(sprite_status *pActwk) { add_spd2(pActwk); }
+void hari_spdadd(sprite_status *pActwk) {
+    pActwk->xspeed.w += pActwk->state.race_spike.acceleration_x;
+    pActwk->yspeed.w += pActwk->state.race_spike.acceleration_y;
+    add_spd(pActwk);
+}
 
 static void add_spd2(sprite_status *pActwk) {
     Sint16 d0;
 
-    d0 = ((Sint16 *)pActwk)[26];
+    d0 = pActwk->state.race.acceleration_x;
     pActwk->xspeed.w += d0;
-    d0 = ((Sint16 *)pActwk)[27];
+    d0 = pActwk->state.race.acceleration_y;
     pActwk->yspeed.w += d0;
 
     add_spd(pActwk);
@@ -1609,16 +1636,16 @@ static void add_spd(sprite_status *pActwk) {
 }
 
 static void w_timer(sprite_status *pActwk) {
-    --((Sint16 *)pActwk)[23];
-    if (((Sint16 *)pActwk)[23] == 0) {
-        ++pActwk->actfree[3];
+    --pActwk->state.race.timer.w;
+    if (pActwk->state.race.timer.w == 0) {
+        ++pActwk->state.race.phase;
     }
 }
 
 static void b_timer(sprite_status *pActwk) {
-    --pActwk->actfree[1];
-    if (pActwk->actfree[1] == 0) {
-        ++pActwk->actfree[3];
+    --pActwk->state.race.timer.b.h;
+    if (pActwk->state.race.timer.b.h == 0) {
+        ++pActwk->state.race.phase;
     }
 }
 
@@ -1626,15 +1653,15 @@ static void event_timer(sprite_status *pActwk, Sint16 *pTimer,
                         void (**func)(sprite_status *)) {
     Sint16 d0;
 
-    d0 = (Uint16)pActwk->actfree[3];
+    d0 = (Uint16)pActwk->state.race.phase;
     d0 = pTimer[d0];
-    if (d0 != ((Sint16 *)pActwk)[23]) {
-        ++((Sint16 *)pActwk)[23];
+    if (d0 != pActwk->state.race.timer.w) {
+        ++pActwk->state.race.timer.w;
     } else {
-        ++((Sint16 *)pActwk)[23];
+        ++pActwk->state.race.timer.w;
 
-        d0 = (Uint16)pActwk->actfree[3];
-        ++pActwk->actfree[3];
+        d0 = (Uint16)pActwk->state.race.phase;
+        ++pActwk->state.race.phase;
         func[d0](pActwk);
     }
 }
@@ -1652,7 +1679,7 @@ static void make_bara(sprite_status *pActwk) {
         d0 = d0 % 5;
         pNewActwk->patno = (Uint16)d0;
 
-        ((Sint16 *)pNewActwk)[25] = (Uint16)(pActwk - actwk);
+        pNewActwk->state.race.linked_slot = (Uint16)(pActwk - actwk);
         pNewActwk->actno = 49;
         pNewActwk->xposi.w.h = pActwk->xposi.w.h;
         pNewActwk->yposi.w.h = pActwk->yposi.w.h;
@@ -1667,10 +1694,10 @@ static void make_bara(sprite_status *pActwk) {
 
         pNewActwk->yspeed.w = -512;
 
-        ((Sint16 *)pNewActwk)[27] = 12;
+        pNewActwk->state.race.acceleration_y = 12;
         ld1.w.l = ld0.w.l;
         ld1.w.l &= 15;
-        ((Sint16 *)pNewActwk)[27] += ld1.w.l;
+        pNewActwk->state.race.acceleration_y += ld1.w.l;
     } while (d3--);
 }
 
@@ -1678,79 +1705,20 @@ static void make_ele(sprite_status *pActwk) {
     sprite_status *pNewActwk;
 
     if (actwkchk2(pActwk, &pNewActwk) == 0) {
-        ((Sint16 *)pNewActwk)[25] = (Uint16)(pActwk - actwk);
+        pNewActwk->state.race.linked_slot = (Uint16)(pActwk - actwk);
         pNewActwk->actno = 48;
     }
-}
-
-static void make_msnc(sprite_status *pActwk) {
-    sprite_status *pNewActwk;
-
-    if (actwkchk2(pActwk, &pNewActwk) == 0) {
-        ((Sint16 *)pNewActwk)[25] = (Uint16)(pActwk - actwk);
-        ((Sint16 *)pActwk)[25] = (Uint16)(pNewActwk - actwk);
-        pNewActwk->actno = 47;
-        pNewActwk->xposi.w.h = 3120;
-        pNewActwk->yposi.w.h = 461;
-    }
-}
-
-static void make_jet(sprite_status *pActwk) {
-    sprite_status *pNewActwk;
-
-    if (actwkchk2(pActwk, &pNewActwk) == 0) {
-        ((Sint16 *)pNewActwk)[25] = (Uint16)(pActwk - actwk);
-        pNewActwk->actno = 45;
-        pNewActwk->userflag.b.h = 0;
-        pNewActwk->mstno.b.h = 0;
-        if (actwkchk2(pActwk, &pNewActwk) == 0) {
-            ((Sint16 *)pNewActwk)[25] = (Uint16)(pActwk - actwk);
-            pNewActwk->actno = 45;
-            pNewActwk->userflag.b.h = 1;
-            pNewActwk->mstno.b.h = 1;
-        }
-    }
-}
-
-static void make_beam(sprite_status *pActwk) {
-    sprite_status *pNewActwk;
-    sprite_status *a3;
-    Sint16 d2;
-
-    d2 = 3;
-    a3 = pActwk;
-    do {
-        if (actwkchk2(pActwk, &pNewActwk) != 0)
-            break;
-        ((Sint16 *)pNewActwk)[25] = (Uint16)(a3 - actwk);
-        ((Sint16 *)pNewActwk)[31] = (Uint16)(pActwk - actwk);
-
-        pNewActwk->actno = 46;
-        a3 = pNewActwk;
-        if (d2 == 3)
-            goto label1;
-        if (d2 == 0) {
-
-            pNewActwk->userflag.b.l = 1;
-        }
-        ((Sint16 *)pNewActwk)[29] = 2;
-        ((Sint16 *)pNewActwk)[30] = 32;
-        continue;
-    label1:
-        ((Sint16 *)pNewActwk)[29] = 0;
-        ((Sint16 *)pNewActwk)[30] = 52;
-    } while (d2--);
 }
 
 static void make_kemuri(sprite_status *pActwk) {
     sprite_status *pNewActwk;
 
     if (actwkchk2(pActwk, &pNewActwk) == 0) {
-        ((Sint16 *)pNewActwk)[25] = (Uint16)(pActwk - actwk);
+        pNewActwk->state.race.linked_slot = (Uint16)(pActwk - actwk);
         pNewActwk->actno = 46;
         pNewActwk->userflag.b.h = 1;
-        ((Sint16 *)pNewActwk)[29] = 2;
-        ((Sint16 *)pNewActwk)[30] = 16;
+        pNewActwk->state.race.offset_x = 2;
+        pNewActwk->state.race.offset_y = 16;
     }
 }
 
@@ -1758,7 +1726,7 @@ static void make_bakuha(sprite_status *pActwk) {
     sprite_status *pNewActwk;
 
     if (actwkchk2(pActwk, &pNewActwk) == 0) {
-        ((Sint16 *)pNewActwk)[25] = (Uint16)(pActwk - actwk);
+        pNewActwk->state.race.linked_slot = (Uint16)(pActwk - actwk);
         pNewActwk->actno = 46;
         pNewActwk->userflag.b.h = 2;
         pNewActwk->xposi.w.h = pActwk->xposi.w.h;
@@ -1778,7 +1746,7 @@ static void make_hahen(sprite_status *pActwk) {
         pNewActwk->yposi.w.h = pActwk->yposi.w.h;
         pNewActwk->xposi.w.h += 2;
         pNewActwk->yposi.w.h += 16;
-        a2 = &actwk[((Sint16 *)pActwk)[31]];
+        a2 = &actwk[pActwk->state.race.ship_slot];
         pNewActwk->xspeed.w = a2->xspeed.w;
     }
 }

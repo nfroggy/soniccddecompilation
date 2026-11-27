@@ -40,7 +40,7 @@ static Sint16 move_blk(sprite_status *pActwk) {
 
     if (!(bossflag & 128))
         return 0;
-    if (!((Sint16 *)pActwk)[23]) {
+    if (!pActwk->state.race_wall_target_y) {
 
         wD0 = 32;
         wD1 = 512;
@@ -50,15 +50,15 @@ static Sint16 move_blk(sprite_status *pActwk) {
         }
 
         pActwk->yspeed.w = wD1;
-        ((Sint16 *)pActwk)[23] = pActwk->yposi.w.h + wD0;
+        pActwk->state.race_wall_target_y = pActwk->yposi.w.h + wD0;
     }
 
     pActwk->yposi.l += pActwk->yspeed.w << 8;
 
-    if (((Sint16 *)pActwk)[23] != pActwk->yposi.w.h) {
+    if (pActwk->state.race_wall_target_y != pActwk->yposi.w.h) {
         return 0;
     }
-    ((Sint16 *)pActwk)[23] = 0;
+    pActwk->state.race_wall_target_y = 0;
 
     bD0 = (pActwk->userflag.b.l & 15) - 1;
     if (!bD0) {

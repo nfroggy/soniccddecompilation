@@ -28,11 +28,11 @@ void chgwall7(sprite_status *pActwk) {
     if (prio_flag) {
 
         if (hitchk(pActwk, &actwk[0])) {
-            pActwk->actfree[0] = 1;
+            pActwk->state.priority_wall_ridden = 1;
         }
     } else {
-        if (pActwk->actfree[0]) {
-            pActwk->actfree[0] = 0;
+        if (pActwk->state.priority_wall_ridden) {
+            pActwk->state.priority_wall_ridden = 0;
             ride_on_clr(pActwk, &actwk[0]);
         }
     }

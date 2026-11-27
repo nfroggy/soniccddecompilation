@@ -175,8 +175,8 @@ static void chgban_init(sprite_status *pActwk) {
 static void chgban_move0(sprite_status *pActwk) {
     Sint16 xsz, xdst, ysz, ydst;
 
-    if (pActwk->actfree[0]) {
-        --pActwk->actfree[0];
+    if (pActwk->state.countdown) {
+        --pActwk->state.countdown;
         return;
     }
 
@@ -191,11 +191,11 @@ static void chgban_move0(sprite_status *pActwk) {
         ydst >= ysz * 2) {
         if (((pActwk->sproffset & 32768) && prio_flag) ||
             (!(pActwk->sproffset & 32768) && !prio_flag)) {
-            pActwk->actfree[0] = 60;
+            pActwk->state.countdown = 60;
             pActwk->r_no0 += 2;
         }
     } else {
-        pActwk->actfree[0] = 60;
+        pActwk->state.countdown = 60;
         pActwk->r_no0 += 2;
         prio_flag ^= 1;
     }
@@ -219,7 +219,7 @@ static void chgban_move2(sprite_status *pActwk) {
 void spring_r(sprite_status *pActwk) {
     Sint32 mstwkno, gawa0wkno, gawa1wkno;
 
-    if (pActwk->r_no0 >= 4 && pActwk->actfree[20]) {
+    if (pActwk->r_no0 >= 4 && pActwk->state.rotating_spring.remove) {
         frameout(pActwk);
         return;
     }
@@ -238,15 +238,15 @@ void spring_r(sprite_status *pActwk) {
     if (pActwk->r_no0 != 2)
         return;
 
-    mstwkno = *(Sint32 *)&pActwk->actfree[0];
-    gawa0wkno = *(Sint32 *)&pActwk->actfree[12];
-    gawa1wkno = *(Sint32 *)&pActwk->actfree[16];
+    mstwkno = pActwk->state.rotating_spring.linked_slot;
+    gawa0wkno = pActwk->state.rotating_spring.side_slot[0];
+    gawa1wkno = pActwk->state.rotating_spring.side_slot[1];
 
-    if (frameout_s00(pActwk, ((Sint16 *)pActwk)[28]) != 0) {
+    if (frameout_s00(pActwk, pActwk->state.rotating_spring.origin_x) != 0) {
 
-        actwk[mstwkno].actfree[20] = 1;
-        actwk[gawa0wkno].actfree[20] = 1;
-        actwk[gawa1wkno].actfree[20] = 1;
+        actwk[mstwkno].state.rotating_spring.remove = 1;
+        actwk[gawa0wkno].state.rotating_spring.remove = 1;
+        actwk[gawa1wkno].state.rotating_spring.remove = 1;
     }
 }
 
@@ -256,7 +256,7 @@ static void spr_r_init(sprite_status *pActwk) {
     Uint8 r_nowk;
 
     pActwk->r_no0 += 2;
-    ((Sint16 *)pActwk)[28] = pActwk->xposi.w.h;
+    pActwk->state.rotating_spring.origin_x = pActwk->xposi.w.h;
     pActwk->actflg |= 4;
     pActwk->sproffset = 768;
     pActwk->patbase = spr_rpat;
@@ -288,14 +288,14 @@ static void spr_r_init(sprite_status *pActwk) {
         pNewact->actno = 30;
         pNewact->actflg |= 4;
         pNewact->xposi.w.h = pActwk->xposi.w.h;
-        ((Sint16 *)pNewact)[28] = pActwk->xposi.w.h;
+        pNewact->state.rotating_spring.origin_x = pActwk->xposi.w.h;
         pNewact->yposi.w.h = pActwk->yposi.w.h;
 
         if (i == 2) {
             pNewact->sproffset = 1312;
             pNewact->patbase = spring90pat2;
             pNewact->sprpri = 5;
-            *(Sint32 *)&pActwk->actfree[0] = pNewact - actwk;
+            pActwk->state.rotating_spring.linked_slot = pNewact - actwk;
         } else {
             pNewact->sproffset = 768;
             pNewact->patbase = spr_rpat;
@@ -303,14 +303,14 @@ static void spr_r_init(sprite_status *pActwk) {
             pNewact->sprvsize = 32;
 
             if (i == 1) {
-                *(Sint32 *)&pActwk->actfree[12] = pNewact - actwk;
+                pActwk->state.rotating_spring.side_slot[0] = pNewact - actwk;
             } else {
-                *(Sint32 *)&pActwk->actfree[16] = pNewact - actwk;
+                pActwk->state.rotating_spring.side_slot[1] = pNewact - actwk;
             }
         }
 
         pNewact->userflag.b.h = pActwk->userflag.b.h;
-        *(Sint32 *)&pNewact->actfree[0] = pActwk - actwk;
+        pNewact->state.rotating_spring.linked_slot = pActwk - actwk;
         pNewact->r_no0 = r_nowk;
 
         if (i == 2) {
@@ -327,7 +327,7 @@ static void spr_r_move0(sprite_status *pActwk) {
     sprite_status *pMstwk;
 
     if (!pActwk->userflag.b.l) {
-        pMstwk = &actwk[*(Sint32 *)&pActwk->actfree[0]];
+        pMstwk = &actwk[pActwk->state.rotating_spring.linked_slot];
 
         if (pMstwk->r_no0 < 6 || pMstwk->userflag.b.l == 2) {
 
@@ -346,7 +346,7 @@ static void spr_r_move1(sprite_status *pActwk) {
 static void spr_r_move2(sprite_status *pActwk) {
     sprite_status *pMstadr, *pPlayerwk;
 
-    pPlayerwk = &actwk[*(Sint32 *)&pActwk->actfree[4]];
+    pPlayerwk = &actwk[pActwk->state.rotating_spring.player_slot];
 
     if (pActwk->userflag.b.h) {
 
@@ -360,10 +360,10 @@ static void spr_r_move2(sprite_status *pActwk) {
             spr_r_set(pActwk);
         } else {
             pActwk->userflag.b.l = 4;
-            pMstadr = &actwk[*(Sint32 *)&pActwk->actfree[0]];
+            pMstadr = &actwk[pActwk->state.rotating_spring.linked_slot];
             plspdset(pActwk, pPlayerwk, pMstadr->patcnt);
 
-            actwk[0].actfree[2] &= 254;
+            actwk[0].player.movement_flags &= 254;
             soundset(206);
 
             patchg(pActwk, springchg);
@@ -371,16 +371,16 @@ static void spr_r_move2(sprite_status *pActwk) {
             spr_r_set(pActwk);
         }
     } else {
-        if (!pActwk->actfree[8]) {
+        if (!pActwk->state.rotating_spring.timer) {
 
             patchg(pActwk, springchg);
 
             spr_r_set(pActwk);
-        } else if (--pActwk->actfree[8] != 0) {
+        } else if (--pActwk->state.rotating_spring.timer != 0) {
 
             spr_r_set(pActwk);
         } else {
-            actwk[0].actfree[2] &= 254;
+            actwk[0].player.movement_flags &= 254;
             soundset(206);
 
             patchg(pActwk, springchg);
@@ -400,10 +400,10 @@ static void spr_r_move3(sprite_status *pActwk) {
 
     if (pActwk->userflag.b.h) {
 
-        pMstwk = &actwk[*(Sint32 *)&pActwk->actfree[0]];
-        pGawawk = &actwk[*(Sint32 *)&pMstwk->actfree[12]];
+        pMstwk = &actwk[pActwk->state.rotating_spring.linked_slot];
+        pGawawk = &actwk[pMstwk->state.rotating_spring.side_slot[0]];
         pGawawk->userflag.b.l = 0;
-        pGawawk = &actwk[*(Sint32 *)&pMstwk->actfree[16]];
+        pGawawk = &actwk[pMstwk->state.rotating_spring.side_slot[1]];
         pGawawk->userflag.b.l = 0;
         pActwk->userflag.b.l = 0;
     }
@@ -454,9 +454,9 @@ static void spr_r_move5(sprite_status *pActwk) {
 static void spr_r_move6(sprite_status *pActwk) {
     sprite_status *pMstwk;
 
-    if (!(--pActwk->actfree[8])) {
-        pMstwk = &actwk[*(Sint32 *)&pActwk->actfree[0]];
-        pMstwk = &actwk[*(Sint32 *)&pMstwk->actfree[0]];
+    if (!(--pActwk->state.rotating_spring.timer)) {
+        pMstwk = &actwk[pActwk->state.rotating_spring.linked_slot];
+        pMstwk = &actwk[pMstwk->state.rotating_spring.linked_slot];
         pMstwk->userflag.b.l = 2;
         pActwk->r_no0 = pActwk->r_no1;
         soundset(192);
@@ -497,17 +497,17 @@ static void gun7_init(sprite_status *pActwk) {
 static void gun7_move0(sprite_status *pActwk) { gun7_coli(pActwk); }
 
 static void gun7_move1(sprite_status *pActwk) {
-    if (pActwk->actfree[0]) {
+    if (pActwk->state.launcher.timer) {
         speedset2(pActwk);
 
-        if (--pActwk->actfree[0])
+        if (--pActwk->state.launcher.timer)
             return;
         pActwk->xspeed.w *= -1;
 
     } else {
         speedset2(pActwk);
 
-        if (pActwk->xposi.w.h == ((Sint16 *)pActwk)[24]) {
+        if (pActwk->xposi.w.h == pActwk->state.launcher.origin_x) {
             pActwk->r_no0 -= 2;
         }
     }
@@ -563,7 +563,7 @@ static void spr_r_set(sprite_status *pActwk) {
     }
 
     pActwk->sproffset = 1312;
-    pMstwk = &actwk[*(Sint32 *)&pActwk->actfree[0]];
+    pMstwk = &actwk[pActwk->state.rotating_spring.linked_slot];
     patcntwk = pMstwk->patcnt;
 
     if (!(patcntwk & 1)) {
@@ -592,7 +592,7 @@ static Uint32 coli0(sprite_status *pActwk, sprite_status *pPlayerwk,
 
     if (pPlayerwk->r_no0 == 4) {
         pPlayerwk->r_no0 -= 2;
-        ((Sint16 *)pPlayerwk)[26] = 120;
+        pPlayerwk->player.hurt_timer = 120;
     }
 
     if (pPlayerwk->mstno.b.h == 43 || pPlayerwk->r_no0 >= 6) {
@@ -620,8 +620,8 @@ static void playset(sprite_status *pActwk, sprite_status *pPlayerwk) {
     sprite_status *pMstwk;
     Sint16 cntwk;
 
-    pPlayerwk->actfree[18] = 0;
-    pPlayerwk->actfree[2] |= 1;
+    pPlayerwk->player.jumping = 0;
+    pPlayerwk->player.movement_flags |= 1;
     pPlayerwk->cddat |= 4;
     pPlayerwk->sprvsize = 14;
     pPlayerwk->sprhs = 7;
@@ -630,11 +630,11 @@ static void playset(sprite_status *pActwk, sprite_status *pPlayerwk) {
     prio_sav = (pPlayerwk->sproffset & 32768) >> 8;
     pPlayerwk->sproffset &= 32767;
 
-    *(Sint32 *)&pActwk->actfree[4] = pPlayerwk - actwk;
-    pActwk->actfree[8] = 60;
+    pActwk->state.rotating_spring.player_slot = pPlayerwk - actwk;
+    pActwk->state.rotating_spring.timer = 60;
     pActwk->r_no0 += 2;
 
-    pMstwk = &actwk[*(Sint32 *)&pActwk->actfree[0]];
+    pMstwk = &actwk[pActwk->state.rotating_spring.linked_slot];
     cntwk = pposiset(pActwk, pMstwk, pPlayerwk, ppositbl0);
 
     plspdset(pActwk, pPlayerwk, cntwk);
@@ -656,17 +656,13 @@ static Sint16 pposiset(sprite_status *pActwk, sprite_status *pMstwk,
 
 static void plspdset(sprite_status *pActwk, sprite_status *pPlayerwk,
                      Sint16 patcnt) {
-    int_union sinwk, coswk;
+    Sint16 sine, cosine;
 
     if (!(patcnt & 1)) {
 
-        sinset(224, &sinwk.w.l, &coswk.w.l);
-        sinwk.l <<= 12;
-        coswk.l <<= 12;
-        sinwk.l = (Uint32)sinwk.l >> 8;
-        coswk.l = (Uint32)coswk.l >> 8;
-        pPlayerwk->yspeed.w = sinwk.w.l;
-        pPlayerwk->xspeed.w = coswk.w.l;
+        sinset(224, &sine, &cosine);
+        pPlayerwk->yspeed.w = sine * 16;
+        pPlayerwk->xspeed.w = cosine * 16;
 
         if (pActwk->actflg & 2) {
             pPlayerwk->yspeed.w *= -1;
@@ -706,7 +702,7 @@ static void g_move0(sprite_status *pActwk, Uint8 *pPatTbl, Uint8 *pRevTbl,
     sprite_status *pMstwk, *pMstwk2, *pPlayerwk;
     Uint8 cntwk;
 
-    pMstwk = &actwk[*(Sint32 *)&pActwk->actfree[0]];
+    pMstwk = &actwk[pActwk->state.rotating_spring.linked_slot];
     cntwk = pMstwk->patcnt;
 
     pActwk->patno = pPatTbl[cntwk];
@@ -719,12 +715,12 @@ static void g_move0(sprite_status *pActwk, Uint8 *pPatTbl, Uint8 *pRevTbl,
 
     if (pActwk->userflag.b.h) {
 
-        pMstwk2 = &actwk[*(Sint32 *)&pActwk->actfree[0]];
-        pMstwk2 = &actwk[*(Sint32 *)&pMstwk2->actfree[0]];
+        pMstwk2 = &actwk[pActwk->state.rotating_spring.linked_slot];
+        pMstwk2 = &actwk[pMstwk2->state.rotating_spring.linked_slot];
 
         if (pMstwk2->userflag.b.l) {
             if (pMstwk2->userflag.b.l == 2 && !pActwk->userflag.b.l) {
-                pPlayerwk = &actwk[*(Sint32 *)&pMstwk2->actfree[4]];
+                pPlayerwk = &actwk[pMstwk2->state.rotating_spring.player_slot];
                 pposiset(pMstwk2, pMstwk, pPlayerwk, (char *)pPposiTbl);
             }
         } else {
@@ -743,32 +739,32 @@ static void playset_g(sprite_status *pActwk, sprite_status *pMstadr,
                       sprite_status *pPlayerwk, Uint8 *pPposiTbl) {
     sprite_status *pMstwk, *pGawaadr, *pMstsv;
 
-    pPlayerwk->actfree[18] = 0;
-    pPlayerwk->actfree[2] |= 1;
+    pPlayerwk->player.jumping = 0;
+    pPlayerwk->player.movement_flags |= 1;
     pPlayerwk->cddat |= 4;
     pPlayerwk->sprvsize = 14;
     pPlayerwk->sprhs = 7;
     pPlayerwk->mstno.b.h = 2;
 
-    pMstwk = &actwk[*(Sint32 *)&pActwk->actfree[0]];
-    pMstwk = &actwk[*(Sint32 *)&pMstwk->actfree[0]];
+    pMstwk = &actwk[pActwk->state.rotating_spring.linked_slot];
+    pMstwk = &actwk[pMstwk->state.rotating_spring.linked_slot];
     pMstwk->r_no0 += 2;
     pMstwk->userflag.b.l = 1;
-    *(Sint32 *)&pMstwk->actfree[4] = pPlayerwk - actwk;
+    pMstwk->state.rotating_spring.player_slot = pPlayerwk - actwk;
     pposiset(pMstwk, pMstadr, pPlayerwk, (char *)pPposiTbl);
 
-    pMstwk = &actwk[*(Sint32 *)&pActwk->actfree[0]];
+    pMstwk = &actwk[pActwk->state.rotating_spring.linked_slot];
 
     if (pActwk->r_no0 == 10) {
-        pGawaadr = &actwk[*(Sint32 *)&pMstwk->actfree[16]];
+        pGawaadr = &actwk[pMstwk->state.rotating_spring.side_slot[1]];
     } else {
-        pGawaadr = &actwk[*(Sint32 *)&pMstwk->actfree[12]];
+        pGawaadr = &actwk[pMstwk->state.rotating_spring.side_slot[0]];
     }
 
     pGawaadr->r_no1 = pGawaadr->r_no0;
     pMstsv = pMstadr;
-    pMstadr = &actwk[*(Sint32 *)&pActwk->actfree[0]];
-    pMstadr = &actwk[*(Sint32 *)&pMstadr->actfree[0]];
+    pMstadr = &actwk[pActwk->state.rotating_spring.linked_slot];
+    pMstadr = &actwk[pMstadr->state.rotating_spring.linked_slot];
 
     if (pGawaadr->r_no0 == 10) {
         pMstadr->userflag.b.h = 2;
@@ -798,7 +794,7 @@ static void gspdset(sprite_status *pMstadr, sprite_status *pGawaadr) {
     cntwk *= 2;
     pGawaadr->xspeed.w = pGspdTbl[cntwk];
     pGawaadr->yspeed.w = pGspdTbl[cntwk + 1];
-    pGawaadr->actfree[8] = 26;
+    pGawaadr->state.rotating_spring.timer = 26;
 }
 
 static void gun7_coli(sprite_status *pActwk) {
@@ -814,7 +810,7 @@ static void gun7_coli(sprite_status *pActwk) {
 static void gun7set(sprite_status *pActwk) {
     sprite_status *pNewact, *pGunact;
 
-    actwk[0].actfree[2] = 0;
+    actwk[0].player.movement_flags = 0;
     pNewact = pGunact = 0;
 
     if (actwkchk(&pNewact) == 0) {
@@ -834,8 +830,8 @@ static void gun7set(sprite_status *pActwk) {
     soundset(206);
 
     pActwk->r_no0 += 2;
-    ((Sint16 *)pActwk)[24] = pActwk->xposi.w.h;
-    pActwk->actfree[0] = 6;
+    pActwk->state.launcher.origin_x = pActwk->xposi.w.h;
+    pActwk->state.launcher.timer = 6;
 
     if (pActwk->xposi.w.h < actwk[0].xposi.w.h) {
 

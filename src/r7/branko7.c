@@ -31,7 +31,7 @@ static void (*branko7_act_tbl[2])(sprite_status *) = {&branko7_init,
 void branko7(sprite_status *pActwk) {
     branko7_act_tbl[pActwk->r_no0 / 2](pActwk);
     actionsub(pActwk);
-    frameout_s00(pActwk, ((Sint16 *)pActwk)[29]);
+    frameout_s00(pActwk, pActwk->state.swing.pivot_x);
 }
 
 void branko7_ridechk(sprite_status *pActwk) {
@@ -68,28 +68,28 @@ void branko7_init(sprite_status *pActwk) {
     pActwk->sprhsize = 32;
     pActwk->sprvsize = 8;
 
-    if (!pActwk->actfree[18]) {
-        ((Sint16 *)pActwk)[29] = pActwk->xposi.w.h;
-        ((Sint16 *)pActwk)[27] = pActwk->yposi.w.h;
+    if (!pActwk->state.swing.link_index) {
+        pActwk->state.swing.pivot_x = pActwk->xposi.w.h;
+        pActwk->state.swing.pivot_y = pActwk->yposi.w.h;
 
         flagwk = flagcnt = 0;
         flagwk = pActwk->userflag.b.h & 15;
-        pActwk->actfree[5] = flagwk;
+        pActwk->state.swing.link_count = flagwk;
 
         for (flagcnt = flagwk - 1; flagcnt >= 0; --flagcnt, --flagwk) {
 
             if (actwkchk(&pNewact) == 0) {
                 pNewact->actno = 32;
-                ((Sint16 *)pNewact)[29] = ((Sint16 *)pActwk)[29];
+                pNewact->state.swing.pivot_x = pActwk->state.swing.pivot_x;
 
-                ((Sint16 *)pNewact)[27] = ((Sint16 *)pActwk)[27];
+                pNewact->state.swing.pivot_y = pActwk->state.swing.pivot_y;
 
                 pNewact->userflag.b.h = pActwk->userflag.b.h;
-                pNewact->actfree[5] = pActwk->actfree[5];
-                pNewact->actfree[18] = flagwk;
+                pNewact->state.swing.link_count = pActwk->state.swing.link_count;
+                pNewact->state.swing.link_index = flagwk;
                 pNewact->patno = 2;
 
-                if (pActwk->actfree[5] == flagwk) {
+                if (pActwk->state.swing.link_count == flagwk) {
                     pNewact->patno = 1;
                     pNewact->colino = 169;
                 }
@@ -100,10 +100,10 @@ void branko7_init(sprite_status *pActwk) {
     flagwk = pActwk->userflag.b.h & 240;
     flagwk >>= 1;
     pIniTbl = &branko7_initbl[flagwk / 2];
-    ((Sint16 *)pActwk)[31] = *pIniTbl++;
-    ((Sint16 *)pActwk)[33] = *pIniTbl++;
-    ((Sint16 *)pActwk)[28] = *pIniTbl++;
-    ((Sint16 *)pActwk)[30] = *pIniTbl++;
+    pActwk->state.swing.angle = *pIniTbl++;
+    pActwk->state.swing.acceleration = *pIniTbl++;
+    pActwk->state.swing.forward_limit = *pIniTbl++;
+    pActwk->state.swing.return_limit = *pIniTbl++;
 
     branko7_move(pActwk);
 }
@@ -116,7 +116,7 @@ void branko7_move(sprite_status *pActwk) {
 
     branko7_posiset(pActwk);
 
-    if (pActwk->actfree[5] == pActwk->actfree[18]) {
+    if (pActwk->state.swing.link_count == pActwk->state.swing.link_index) {
         pActwk->xspeed.w = pActwk->xposi.l - lXpos >> 8;
         pActwk->yspeed.w = pActwk->yposi.l - lYpos >> 8;
         branko7_ridechk(pActwk);
@@ -126,25 +126,25 @@ void branko7_move(sprite_status *pActwk) {
 void branko7_posiset(sprite_status *pActwk) {
     Sint16 spdwk;
 
-    if (!pActwk->actfree[19]) {
-        spdwk = ((Sint16 *)pActwk)[26] + ((Sint16 *)pActwk)[33];
+    if (!pActwk->state.swing.returning) {
+        spdwk = pActwk->state.swing.angular_speed + pActwk->state.swing.acceleration;
 
-        ((Sint16 *)pActwk)[26] = spdwk;
-        ((Sint16 *)pActwk)[31] += spdwk;
-        if (spdwk == ((Sint16 *)pActwk)[28]) {
-            pActwk->actfree[19] = 1;
+        pActwk->state.swing.angular_speed = spdwk;
+        pActwk->state.swing.angle += spdwk;
+        if (spdwk == pActwk->state.swing.forward_limit) {
+            pActwk->state.swing.returning = 1;
         }
     } else {
-        spdwk = ((Sint16 *)pActwk)[26] - ((Sint16 *)pActwk)[33];
+        spdwk = pActwk->state.swing.angular_speed - pActwk->state.swing.acceleration;
 
-        ((Sint16 *)pActwk)[26] = spdwk;
-        ((Sint16 *)pActwk)[31] += spdwk;
-        if (spdwk == ((Sint16 *)pActwk)[30]) {
-            pActwk->actfree[19] = 0;
+        pActwk->state.swing.angular_speed = spdwk;
+        pActwk->state.swing.angle += spdwk;
+        if (spdwk == pActwk->state.swing.return_limit) {
+            pActwk->state.swing.returning = 0;
         }
     }
 
-    branko7_posiset2(pActwk, ((char *)pActwk)[63]);
+    branko7_posiset2(pActwk, pActwk->state.swing.angle >> 8);
 }
 
 void branko7_posiset2(sprite_status *pActwk, Uint8 dirwk) {
@@ -153,7 +153,7 @@ void branko7_posiset2(sprite_status *pActwk, Uint8 dirwk) {
 
     sinwk.l = coswk.l = 0;
     sinset(dirwk, &sinwk.w.l, &coswk.w.l);
-    usrwk = ((char *)pActwk)[64];
+    usrwk = pActwk->state.swing.link_index;
     usrwk <<= 4;
     sinwk.l *= usrwk;
     coswk.l *= usrwk;
@@ -162,6 +162,6 @@ void branko7_posiset2(sprite_status *pActwk, Uint8 dirwk) {
     sinwk.w.l >>= 4;
     coswk.l >>= 4;
     coswk.w.l >>= 4;
-    pActwk->yposi.w.h = coswk.w.l + ((Sint16 *)pActwk)[27];
-    pActwk->xposi.w.h = sinwk.w.l + ((Sint16 *)pActwk)[29];
+    pActwk->yposi.w.h = coswk.w.l + pActwk->state.swing.pivot_y;
+    pActwk->xposi.w.h = sinwk.w.l + pActwk->state.swing.pivot_x;
 }

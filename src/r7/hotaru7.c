@@ -74,8 +74,8 @@ void hotaru7(sprite_status *pActwk) {
         sprite_status *pBact2;
 
     case -1:
-        pMainact = &actwk[((Sint16 *)pActwk)[23]];
-        if (pMainact->actno != 35 || pMainact->cdsts != pActwk->actfree[12])
+        pMainact = &actwk[pActwk->state.firefly.linked_slot];
+        if (pMainact->actno != 35 || pMainact->cdsts != pActwk->state.firefly.parent_placement)
 
             frameout(pActwk);
         else {
@@ -87,8 +87,8 @@ void hotaru7(sprite_status *pActwk) {
         break;
 
     case -2:
-        pBact1 = &actwk[((Sint16 *)pActwk)[24]];
-        pBact2 = &actwk[((Sint16 *)pActwk)[23]];
+        pBact1 = &actwk[pActwk->state.firefly.other_slot];
+        pBact2 = &actwk[pActwk->state.firefly.linked_slot];
 
         if (pBact1->actno != 35 || pBact2->actno != 35 || pBact1->r_no0 != 16 ||
             pBact2->r_no0 != 16)
@@ -107,17 +107,15 @@ void hotaru7(sprite_status *pActwk) {
 
 void a_init(sprite_status *pActwk) {
     Uint16 flagwk;
-    Uint8 *pFlagwork;
     Sint32 idx;
 
     pActwk->r_no0 += 2;
     flagwk = pActwk->cdsts;
-    idx = time_flag + flagwk * 3;
-    pFlagwork = &flagwork[idx];
-    *(Uint8 **)&pActwk->actfree[0] = &flagwork[idx];
+    idx = (time_flag & 127) + flagwk * 3;
+    pActwk->state.firefly.flags = &flagwork[idx];
 
     idx = pActwk->userflag.b.h & 12;
-    *(Sint16 **)&pActwk->actfree[4] = &tbl_hotaru7[idx / 2];
+    pActwk->state.firefly.formation = &tbl_hotaru7[idx / 2];
 
     if (pActwk->userflag.b.h & 1) {
         pActwk->userflag.b.h = 1;
@@ -149,7 +147,7 @@ void a_make(sprite_status *pActwk) {
     Sint16 *pTbl;
 
     pActwk->r_no0 += 2;
-    pFlagWork = *(Uint8 **)&pActwk->actfree[0];
+    pFlagWork = pActwk->state.firefly.flags;
 
     if (!(*pFlagWork & 1)) {
         if (actwkchk2(pActwk, &pNewact) != 0) {
@@ -157,10 +155,10 @@ void a_make(sprite_status *pActwk) {
             return;
         }
 
-        ((Sint16 *)pActwk)[28] = pNewact - actwk;
+        pActwk->state.firefly.child_slot[0] = pNewact - actwk;
 
         ini_b(pActwk, pNewact);
-        pTbl = *(Sint16 **)&pActwk->actfree[4];
+        pTbl = pActwk->state.firefly.formation;
         pNewact->xposi.w.h += *pTbl++;
         pNewact->yposi.w.h += *pTbl;
     }
@@ -171,24 +169,24 @@ void a_make(sprite_status *pActwk) {
             return;
         }
 
-        ((Sint16 *)pActwk)[27] = pNewact - actwk;
+        pActwk->state.firefly.child_slot[1] = pNewact - actwk;
 
         ini_b(pActwk, pNewact);
-        pTbl = *(Sint16 **)&pActwk->actfree[4];
+        pTbl = pActwk->state.firefly.formation;
         pNewact->xposi.w.h -= *pTbl++;
         pNewact->yposi.w.h -= *pTbl;
     }
 }
 
 void ini_b(sprite_status *pActwk, sprite_status *pNewact) {
-    ((Sint16 *)pNewact)[23] = pActwk - actwk;
+    pNewact->state.firefly.linked_slot = pActwk - actwk;
     pNewact->actno = pActwk->actno;
     pNewact->userflag.b.h = pActwk->userflag.b.h;
     pNewact->userflag.b.l = -1;
     pNewact->xposi.w.h = pActwk->xposi.w.h;
     pNewact->yposi.w.h = pActwk->yposi.w.h;
     pNewact->sproffset = pActwk->sproffset;
-    pNewact->actfree[12] = pActwk->cdsts;
+    pNewact->state.firefly.parent_placement = pActwk->cdsts;
 }
 
 void a_move(sprite_status *pActwk) {
@@ -196,28 +194,28 @@ void a_move(sprite_status *pActwk) {
     sprite_status *pChildact;
     Sint16 idx;
 
-    pFlagWork = *(Uint8 **)&pActwk->actfree[0];
+    pFlagWork = pActwk->state.firefly.flags;
 
     if (!(*pFlagWork & 1)) {
-        idx = ((Sint16 *)pActwk)[28];
+        idx = pActwk->state.firefly.child_slot[0];
         if (idx) {
             pChildact = &actwk[idx];
             if (pChildact->actno != pActwk->actno) {
 
                 *pFlagWork |= 1;
-                ((Sint16 *)pActwk)[28] = 0;
+                pActwk->state.firefly.child_slot[0] = 0;
             }
         }
     }
 
     if (!(*pFlagWork & 2)) {
-        idx = ((Sint16 *)pActwk)[27];
+        idx = pActwk->state.firefly.child_slot[1];
         if (idx) {
             pChildact = &actwk[idx];
             if (pChildact->actno != pActwk->actno) {
 
                 *pFlagWork |= 2;
-                ((Sint16 *)pActwk)[27] = 0;
+                pActwk->state.firefly.child_slot[1] = 0;
             }
         }
     }
@@ -225,7 +223,7 @@ void a_move(sprite_status *pActwk) {
     if (*pFlagWork == 131)
         frameout(pActwk);
     else {
-        if (*(Sint32 *)&pActwk->actfree[8] == 0)
+        if (!pActwk->state.firefly.child_slot[0] && !pActwk->state.firefly.child_slot[1])
             frameout_s0(pActwk);
     }
 }
@@ -237,21 +235,21 @@ void b_init(sprite_status *pActwk) {
     pActwk->sprhs = pActwk->sprhsize = 20;
     pActwk->sprvsize = 12;
     pActwk->colino = 50;
-    ((Sint16 *)pActwk)[24] = pActwk->xposi.w.h;
+    pActwk->state.firefly.origin_x = pActwk->xposi.w.h;
 
     if (!pActwk->userflag.b.h) {
 
         pActwk->patbase = pat_hotaru7_e;
-        *(Uint8 ***)&pActwk->actfree[8] = pchg_hotaru7_e;
-        *(Sint32 *)&pActwk->actfree[4] = -65536;
+        pActwk->state.firefly.animation = pchg_hotaru7_e;
+        pActwk->state.firefly.velocity_x = -65536;
     } else {
         pActwk->patbase = pat_hotaru7_b;
-        *(Uint8 ***)&pActwk->actfree[8] = pchg_hotaru7_b;
-        *(Sint32 *)&pActwk->actfree[4] = -32768;
+        pActwk->state.firefly.animation = pchg_hotaru7_b;
+        pActwk->state.firefly.velocity_x = -32768;
     }
 
     if (actwk[0].xposi.w.h >= pActwk->xposi.w.h) {
-        *(Sint32 *)&pActwk->actfree[4] *= -1;
+        pActwk->state.firefly.velocity_x *= -1;
         pActwk->actflg ^= 1;
         pActwk->cddat ^= 1;
     }
@@ -261,31 +259,31 @@ void b_fly(sprite_status *pActwk) {
     Sint16 xPos, idx;
     sprite_status *pMainwk, *pSubwk;
 
-    pActwk->xposi.l += *(Sint32 *)&pActwk->actfree[4];
+    pActwk->xposi.l += pActwk->state.firefly.velocity_x;
 
-    xPos = pActwk->xposi.w.h - ((Sint16 *)pActwk)[24];
+    xPos = pActwk->xposi.w.h - pActwk->state.firefly.origin_x;
     if (xPos < 0) {
         xPos *= -1;
     }
 
     if ((Sint32)xPos >= 80) {
-        pActwk->xposi.l -= *(Sint32 *)&pActwk->actfree[4];
-        *(Sint32 *)&pActwk->actfree[4] *= -1;
+        pActwk->xposi.l -= pActwk->state.firefly.velocity_x;
+        pActwk->state.firefly.velocity_x *= -1;
         pActwk->actflg ^= 1;
         pActwk->cddat ^= 1;
     }
 
     if (area(pActwk, &actwk[0], 65480, 112, 65456, 160) != 0) {
 
-        pMainwk = &actwk[((Sint16 *)pActwk)[23]];
+        pMainwk = &actwk[pActwk->state.firefly.linked_slot];
 
-        idx = ((Sint16 *)pMainwk)[28];
+        idx = pMainwk->state.firefly.child_slot[0];
         if (idx) {
             pSubwk = &actwk[idx];
             pSubwk->r_no0 = 4;
         }
 
-        idx = ((Sint16 *)pMainwk)[27];
+        idx = pMainwk->state.firefly.child_slot[1];
         if (idx) {
             pSubwk = &actwk[idx];
             pSubwk->r_no0 = 4;
@@ -301,13 +299,13 @@ void b_near(sprite_status *pActwk) {
     Uint32 flag1, flag2;
     Sint32 speedwk;
 
-    idx = ((Sint16 *)pActwk)[23];
+    idx = pActwk->state.firefly.linked_slot;
     pMainwk = &actwk[idx];
 
-    if ((idx = ((Sint16 *)pMainwk)[28]) != 0) {
+    if ((idx = pMainwk->state.firefly.child_slot[0]) != 0) {
         pSubwk1 = &actwk[idx];
 
-        if ((idx = ((Sint16 *)pMainwk)[27]) != 0) {
+        if ((idx = pMainwk->state.firefly.child_slot[1]) != 0) {
             pSubwk2 = &actwk[idx];
             flag1 = 0;
 
@@ -321,7 +319,7 @@ void b_near(sprite_status *pActwk) {
                 pSubwk1->cddat |= 1;
                 pSubwk2->cddat |= 1;
 
-                if ((speedwk = *(Sint32 *)&pActwk->actfree[4]) < 0) {
+                if ((speedwk = pActwk->state.firefly.velocity_x) < 0) {
                     speedwk = -speedwk;
                 }
 
@@ -334,7 +332,7 @@ void b_near(sprite_status *pActwk) {
                 pSubwk1->cddat &= 254;
                 pSubwk2->cddat &= 254;
 
-                if ((speedwk = *(Sint32 *)&pActwk->actfree[4]) < 0) {
+                if ((speedwk = pActwk->state.firefly.velocity_x) < 0) {
                     speedwk = -speedwk;
                 }
 
@@ -351,7 +349,7 @@ void b_near(sprite_status *pActwk) {
 
             if (ywk < 104) {
 
-                if ((speedwk = *(Sint32 *)&pActwk->actfree[4]) < 0) {
+                if ((speedwk = pActwk->state.firefly.velocity_x) < 0) {
                     speedwk = -speedwk;
                 }
 
@@ -359,7 +357,7 @@ void b_near(sprite_status *pActwk) {
                 pSubwk2->yposi.l += speedwk;
             } else if (ywk > 120) {
 
-                if ((speedwk = *(Sint32 *)&pActwk->actfree[4]) < 0) {
+                if ((speedwk = pActwk->state.firefly.velocity_x) < 0) {
                     speedwk = -speedwk;
                 }
 
@@ -401,7 +399,7 @@ void b_fix(sprite_status *pActwk) {
 }
 
 void b_fix1(sprite_status *pActwk) {
-    patchg(pActwk, *(Uint8 ***)&pActwk->actfree[8]);
+    patchg(pActwk, pActwk->state.firefly.animation);
     actionsub(pActwk);
 }
 
@@ -423,7 +421,7 @@ void b_start(sprite_status *pActwk) {
 }
 
 void b_com(sprite_status *pActwk) {
-    patchg(pActwk, *(Uint8 ***)&pActwk->actfree[8]);
+    patchg(pActwk, pActwk->state.firefly.animation);
     b_com1(pActwk);
 }
 
@@ -431,7 +429,7 @@ void b_com1(sprite_status *pActwk) {
     sprite_status *pMainwk;
 
     actionsub(pActwk);
-    pMainwk = &actwk[((Sint16 *)pActwk)[23]];
+    pMainwk = &actwk[pActwk->state.firefly.linked_slot];
     frameout_s(pActwk);
 
     if (!pActwk->actno) {
@@ -442,7 +440,7 @@ void b_com1(sprite_status *pActwk) {
 void b_kill_v(sprite_status *pActwk) {
     sprite_status *pMainwk;
 
-    pMainwk = &actwk[((Sint16 *)pActwk)[23]];
+    pMainwk = &actwk[pActwk->state.firefly.linked_slot];
     frameout(pActwk);
     b_die_v(pActwk, pMainwk);
 }
@@ -450,11 +448,11 @@ void b_kill_v(sprite_status *pActwk) {
 void b_die_v(sprite_status *pActwk, sprite_status *pMainwk) {
     Sint16 idx;
 
-    idx = ((Sint16 *)pMainwk)[28];
+    idx = pMainwk->state.firefly.child_slot[0];
     if (idx == (Sint16)(pActwk - actwk)) {
-        ((Sint16 *)pMainwk)[28] = 0;
+        pMainwk->state.firefly.child_slot[0] = 0;
     } else {
-        ((Sint16 *)pMainwk)[27] = 0;
+        pMainwk->state.firefly.child_slot[1] = 0;
     }
 }
 
@@ -491,9 +489,9 @@ void b_make_c(sprite_status *pActwk) {
     sprite_status *pMainwk, *pSubwk1, *pSubwk2, *pNewact;
     Sint32 i;
 
-    pMainwk = &actwk[((Sint16 *)pActwk)[23]];
-    idx1 = ((Sint16 *)pMainwk)[28];
-    idx2 = ((Sint16 *)pMainwk)[27];
+    pMainwk = &actwk[pActwk->state.firefly.linked_slot];
+    idx1 = pMainwk->state.firefly.child_slot[0];
+    idx2 = pMainwk->state.firefly.child_slot[1];
     if (!idx1 || !idx2) {
 
         return;
@@ -519,9 +517,9 @@ void b_make_c(sprite_status *pActwk) {
             if (actwkchk(&pNewact) != 0)
                 return;
 
-            ((Sint16 *)pNewact)[24] = pSubwk1 - actwk;
+            pNewact->state.firefly.other_slot = pSubwk1 - actwk;
 
-            ((Sint16 *)pNewact)[23] = pSubwk2 - actwk;
+            pNewact->state.firefly.linked_slot = pSubwk2 - actwk;
 
             pNewact->actno = pSubwk1->actno;
             pNewact->userflag.b.h = pSubwk1->userflag.b.h;

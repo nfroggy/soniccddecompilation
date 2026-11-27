@@ -38,7 +38,7 @@ sprite_pattern spr_movie5 = {1, {{-20, -24, 0, SPRITE_MOVIE7_BASE + 4}}};
 sprite_pattern spr_movie0 = {0, {{-20, -24, 0, SPRITE_MOVIE7_BASE + 4}}};
 sprite_pattern *pat_movie[6] = {&spr_movie1, &spr_movie0, &spr_movie2,
                                 &spr_movie3, &spr_movie4, &spr_movie5};
-char tbl0[37] = {1,   0,  0,   5, -18, -10, 10,  -10, 10,  15, 0,   -18, 20,
+static const Sint8 tbl0[37] = {1,   0,  0,   5, -18, -10, 10,  -10, 10,  15, 0,   -18, 20,
                  -10, 18, 22,  8, 23,  25,  13,  -10, 28,  -3, -25, 30,  10,
                  20,  32, -10, 2, 35,  13,  -10, 40,  -10, 10, -1};
 
@@ -75,7 +75,7 @@ void m_init(sprite_status *pActwk) {
     pActwk->colino = 251;
     pActwk->sproffset = 1199;
     pActwk->patbase = pat_movie;
-    ((char **)pActwk)[12] = tbl0;
+    pActwk->state.projector.explosions = tbl0;
 
     if (actwkchk(&subactwk) != 0) {
         die(pActwk);
@@ -85,7 +85,7 @@ void m_init(sprite_status *pActwk) {
     subactwk->xposi.w.h = pActwk->xposi.w.h - 21;
     subactwk->yposi.w.h = pActwk->yposi.w.h - 7;
     subactwk->userflag.b.h = -1;
-    ((Sint16 *)subactwk)[33] = (Uint16)(Uint8)(pActwk - actwk);
+    subactwk->movie_child.parent_slot = (Uint16)(Uint8)(pActwk - actwk);
 
     if (actwkchk(&subactwk) != 0) {
         die(pActwk);
@@ -95,7 +95,7 @@ void m_init(sprite_status *pActwk) {
     subactwk->xposi.w.h = pActwk->xposi.w.h - 88;
     subactwk->yposi.w.h = pActwk->yposi.w.h - 4;
     subactwk->userflag.b.h = 1;
-    ((Sint16 *)subactwk)[33] = (Uint16)(Uint8)(pActwk - actwk);
+    subactwk->movie_child.parent_slot = (Uint16)(Uint8)(pActwk - actwk);
 
     if (actwkchk(&subactwk) != 0) {
         die(pActwk);
@@ -105,7 +105,7 @@ void m_init(sprite_status *pActwk) {
     subactwk->xposi.w.h = pActwk->xposi.w.h - 88;
     subactwk->yposi.w.h = pActwk->yposi.w.h - 24;
     subactwk->userflag.b.h = -128;
-    ((Sint16 *)subactwk)[33] = (Uint16)(Uint8)(pActwk - actwk);
+    subactwk->movie_child.parent_slot = (Uint16)(Uint8)(pActwk - actwk);
 
     if (actwkchk(&subactwk) != 0) {
         die(pActwk);
@@ -115,7 +115,7 @@ void m_init(sprite_status *pActwk) {
     subactwk->xposi.w.h = pActwk->xposi.w.h - 98;
     subactwk->yposi.w.h = (Sint32)pActwk->yposi.w.h;
     subactwk->userflag.b.h = -127;
-    ((Sint16 *)subactwk)[33] = (Uint16)(Uint8)(pActwk - actwk);
+    subactwk->movie_child.parent_slot = (Uint16)(Uint8)(pActwk - actwk);
 }
 
 void m_wait(sprite_status *pActwk) {
@@ -130,28 +130,28 @@ void m_wait(sprite_status *pActwk) {
 void m_die(sprite_status *pActwk) {
     pActwk->r_no0 += 2;
     pActwk->patno = 1;
-    pActwk->actfree[21] = 255;
+    pActwk->movie_parent.destroyed = 255;
     if (hitchk(pActwk, &actwk[0]))
         ride_on_clr(pActwk, &actwk[0]);
 }
 
 void m_baku(sprite_status *pActwk) {
-    char *temp;
+    const Sint8 *temp;
     Uint8 timeb;
-    char xx, yy;
+    Sint8 xx, yy;
     sprite_status *subactwk;
 
-    temp = ((char **)pActwk)[12];
+    temp = pActwk->state.projector.explosions;
     if (*temp >= 0) {
-        ((Uint16 *)pActwk)[23] += 256;
-        timeb = ((Uint16 *)pActwk)[23] >> 8;
+        pActwk->state.projector.timer += 256;
+        timeb = pActwk->state.projector.timer >> 8;
         if (timeb == *temp) {
             ++temp;
             xx = *temp;
             ++temp;
             yy = *temp;
             ++temp;
-            ((char **)pActwk)[12] = temp;
+            pActwk->state.projector.explosions = temp;
             if (actwkchk(&subactwk) == 0) {
                 subactwk->actno = 24;
                 subactwk->r_no1 = 1;
@@ -164,13 +164,13 @@ void m_baku(sprite_status *pActwk) {
         }
     } else {
         pActwk->r_no0 += 2;
-        ((Uint16 *)pActwk)[23] = 60;
+        pActwk->state.projector.timer = 60;
     }
 }
 
 void m1wait(sprite_status *pActwk) {
-    --((Uint16 *)pActwk)[23];
-    if (!((Uint16 *)pActwk)[23]) {
+    --pActwk->state.projector.timer;
+    if (!pActwk->state.projector.timer) {
         projector_flag = 255;
         die(pActwk);
     }
@@ -179,12 +179,12 @@ void m1wait(sprite_status *pActwk) {
 void sub(sprite_status *pActwk) {
     Sint16 subact;
 
-    subact = ((Sint16 *)pActwk)[33];
+    subact = pActwk->movie_child.parent_slot;
     if (actwk[subact].actno != 39) {
         die(pActwk);
         return;
     }
-    if (actwk[subact].actfree[21]) {
+    if (actwk[subact].movie_parent.destroyed) {
         die(pActwk);
         return;
     }

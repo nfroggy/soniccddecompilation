@@ -55,53 +55,53 @@ void kanabun(sprite_status *pActwk) {
         pActwk->sprhs = 16;
         pActwk->sprhsize = 16;
         pActwk->sprvsize = 16;
-        ((Sint16 *)pActwk)[31] = pActwk->xposi.w.h;
-        ((Sint16 *)pActwk)[26] = pActwk->yposi.w.h;
-        ((Sint16 *)pActwk)[25] = -32768;
+        pActwk->state.beetle.origin_x = pActwk->xposi.w.h;
+        pActwk->state.beetle.center_y.w.h = pActwk->yposi.w.h;
+        pActwk->state.beetle.center_y.w.l = -32768;
 
         if (!pActwk->userflag.b.h) {
             pActwk->patbase = pat_kanabun_e;
-            *(Uint8 ***)&pActwk->actfree[12] = pchg_e;
-            ((Sint16 *)pActwk)[28] = -512;
-            ((Sint32 *)pActwk)[16] = -16384;
+            pActwk->state.beetle.animation = pchg_e;
+            pActwk->state.beetle.phase_step = -512;
+            pActwk->state.beetle.velocity_x = -16384;
         } else {
             pActwk->patbase = pat_kanabun_b;
-            *(Uint8 ***)&pActwk->actfree[12] = pchg_b;
-            ((Sint16 *)pActwk)[28] = -256;
-            ((Sint32 *)pActwk)[16] = -16384;
+            pActwk->state.beetle.animation = pchg_b;
+            pActwk->state.beetle.phase_step = -256;
+            pActwk->state.beetle.velocity_x = -16384;
         }
     }
 
-    poswk.l = spdwk = pActwk->xposi.l + ((Sint32 *)pActwk)[16];
+    poswk.l = spdwk = pActwk->xposi.l + pActwk->state.beetle.velocity_x;
     poswk.l = (Uint32)poswk.l >> 16 & 65535 | poswk.l << 16 & -65536;
 
-    if ((poswk.w.l -= ((Sint16 *)pActwk)[31]) < 0) {
+    if ((poswk.w.l -= pActwk->state.beetle.origin_x) < 0) {
         poswk.w.l *= -1;
     }
 
     if (poswk.w.l > 64) {
-        ((Sint32 *)pActwk)[16] *= -1;
-        spdwk += ((Sint32 *)pActwk)[16];
+        pActwk->state.beetle.velocity_x *= -1;
+        spdwk += pActwk->state.beetle.velocity_x;
         pActwk->actflg ^= 1;
         pActwk->cddat ^= 1;
-        ((Sint16 *)pActwk)[27] = 0;
+        pActwk->state.beetle.phase = 0;
         pActwk->mstno.w = 255;
     }
 
     pActwk->xposi.l = spdwk;
-    poswk.w.l = ((Sint16 *)pActwk)[27] + ((Sint16 *)pActwk)[28];
+    poswk.w.l = pActwk->state.beetle.phase + pActwk->state.beetle.phase_step;
 
-    ((Sint16 *)pActwk)[27] = poswk.w.l;
+    pActwk->state.beetle.phase = poswk.w.l;
     poswk.w.l = (Uint16)poswk.w.l >> 8;
     sinset(poswk.w.l, &sinwk, &coswk);
     poswk.w.l = sinwk;
     poswk.l = (Uint32)poswk.l >> 16 & 65535 | poswk.l << 16 & -65536;
     poswk.l >>= 2;
-    poswk.l += *(Sint32 *)&pActwk->actfree[4];
+    poswk.l += pActwk->state.beetle.center_y.l;
     pActwk->yposi.l = poswk.l;
 
-    patchg(pActwk, *(Uint8 ***)&pActwk->actfree[12]);
+    patchg(pActwk, pActwk->state.beetle.animation);
     pActwk->colino = tbl0[pActwk->patno >> 1];
     actionsub(pActwk);
-    frameout_s00(pActwk, ((Sint16 *)pActwk)[31]);
+    frameout_s00(pActwk, pActwk->state.beetle.origin_x);
 }

@@ -152,14 +152,37 @@ the rotating platform. Allocation checks cover zero, one, and two available
 boss-part slots and recovery after three become free. AddressSanitizer passed
 all 999 scenarios in R61A, R62B, and R63C.
 
+### Stardust Speedway (R71A–D, R72A–D, R73C/D)
+
+The firefly controller keeps native pointers to its placement flags and
+formation table. The flying enemies keep native animation pointers, and the
+projector and capsule keep pointers to their explosion scripts. The rotating
+spring links its head, sides, and rider by actor slot. It preserves the
+original launch speed at each angle.
+
+Eggman reserves space for both jets, Metal Sonic, and the four beam segments
+before starting the race. He prefers slots after his own to preserve update
+order and can use earlier slots when necessary. The allocation checks cover
+zero through six free slots, recovery when a seventh becomes available, and
+a ship in the last slot with free slots scattered earlier in the pool.
+
+The pre-port Win32 stages supplied the reference, with the Act 3 boss from
+`master`. The converted Win32 and Windows x64 builds, native Linux with
+alignment sanitization, and emulated big-endian s390x matched across 5,355
+scenarios and 1,117,903 frames per build. They cover all 4,309 period-specific
+placements, every active dispatch handler, and all 224 visible scroll lines.
+The scripted races exercise both winners in both futures. Sonic's winning
+runs continue through Eggman's departure, Amy's rescue, and the results
+screen. AddressSanitizer passed all 1,424 scenarios in R71A, R72B, and R73C.
+
 ### Remaining actor layout dependencies
 
 On 64-bit, `sprite_pattern **patbase` becomes 8 bytes and requires 8-byte
 alignment. That changes the offsets of the fields that follow it and grows the
 struct. Code like this then stops referring to the intended bytes:
 
-- `src/r7/friend7.c`: `((Sint32 *)pActwk)[12]`
-- `src/r7/boss_7.c`: `((Sint16 *)pActwk)[23]`
+- `src/r8/bigbom8.c` uses `((Sint32 *)pActwk)[12]`.
+- `src/r8/boss_8.c` uses `((Sint16 *)pActwk)[23]`.
 
 For example, on the 32-bit layout `((Sint32 *)pActwk)[12]` means byte offset
 `48`, which is inside `actfree`. On a natural 64-bit layout, byte offset `48`
@@ -177,7 +200,7 @@ actor to a pointer array. This only works when a pointer is 4 bytes.
 
 Examples:
 
-- `src/r7/et7.c` stores an explosion script pointer in `((char **)pActwk)[12]`.
+- `src/r8/scarab.c` stores an animation table pointer in `((Uint8 ***)pActwk)[15]`.
 - `src/special/ens.c`: `((Sint16 **)a2)[20] = a1tbl;`
 
 On 32-bit, `((Uint8 ***)pActwk)[13]` writes at byte offset `52`, inside

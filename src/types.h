@@ -668,6 +668,77 @@ struct sprite_status {
             Uint8 rotor_animation, flags, floor, lift_platforms, invulnerability, quake_timer, hits, hover_angle, drop_side, fade_timer, fade_index;
             Uint8 cycle, ticks;
         } egg6;
+        struct {
+            Uint16 linked_slot, player_slot, side_slot[2];
+            Sint16 origin_x;
+            Uint8 timer, remove;
+        } rotating_spring;
+        struct {
+            Sint16 origin_x;
+            Uint8 timer;
+        } launcher;
+        struct {
+            Sint32 velocity_x;
+            Uint8 variant;
+        } pillbug;
+        struct {
+            Uint8 goal_countdown;
+            Sint16 origin_x, rescue_timer;
+            Uint8 phase, heart_phase, flags, approach_delay;
+            Sint8 landed, finished;
+        } race_amy;
+        struct {
+            Uint16 linked_slot;
+            Sint16 screen_x, screen_y;
+        } streetlight;
+        struct {
+            Uint16 metal_slot;
+            Sint16 acceleration_x, acceleration_y;
+            Uint8 blink_timer, ridden;
+        } race_spike;
+        struct {
+            Uint8 *flags;
+            Sint16 *formation;
+            Uint8 **animation;
+            Sint32 velocity_x;
+            Uint16 linked_slot, other_slot, child_slot[2];
+            Sint16 origin_x;
+            Uint8 parent_placement;
+        } firefly;
+        struct {
+            int_union center_x, center_y;
+            Sint16 angle_x, angle_y, step_x, step_y, shot_timer;
+            Uint16 parent_slot;
+        } gnat;
+        struct {
+            Uint8 **animation;
+            int_union center_y;
+            Sint32 velocity_x;
+            Sint16 origin_x, phase_step;
+            Uint16 phase;
+        } beetle;
+        struct {
+            Sint16 origin_x;
+            Uint8 period, timer, frame, frame_count;
+        } spotlight;
+        struct {
+            Sint32 velocity_x, velocity_y;
+            Sint16 origin_x, move_time, wait_time, timer;
+        } moving_spike;
+        struct {
+            Sint32 velocity, acceleration;
+            Sint16 boundary, timer, spawn_timer;
+            Uint8 vertical, reversed;
+        } jumping_spike;
+        struct {
+            ushort_union timer;
+            Uint16 linked_slot, ship_slot;
+            Sint16 race_timer;
+            Sint16 acceleration_x, acceleration_y, target_speed, offset_x, offset_y, lead_timer, attack_timer, boost_timer;
+            Uint8 flags, phase, boost, camera_mode, winner;
+        } race;
+        Sint16 race_wall_target_y;
+        Uint8 priority_wall_ridden;
         Sint16 escalator_timer, bar_timer;
         Uint8 gate_final_pattern;
         Uint8 countdown;
