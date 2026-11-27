@@ -324,6 +324,7 @@ struct sprite_status {
             Sint16 origin_x, origin_y;
         } jumping_enemy;
         struct {
+            const Sint8 *explosions;
             Uint16 hover_phase;
             Sint16 explosion_index, origin_y, hover_step;
             Uint8 explosion_timer;
@@ -383,7 +384,7 @@ struct sprite_status {
             Uint8 can_shoot;
         } moth;
         struct {
-            Uint16 angle, child_slot[4];
+            Uint16 angle, child_slot[6];
             Sint16 angle_step;
         } spike_chain;
         struct {
@@ -424,6 +425,114 @@ struct sprite_status {
             short_union speed;
             Uint8 timer, phase;
         } drum;
+        struct {
+            Sint32 velocity_x, acceleration, deceleration;
+            Sint16 timer, shot_timer, origin_x;
+            Uint8 fires_shots;
+        } strider;
+        struct {
+            short_union burst;
+            Sint16 origin_x, timer, spawn_timer;
+            Uint16 drown_timer;
+            Uint8 breathable, group_count, group_period, remaining, pattern_offset;
+        } air_bubble;
+        struct {
+            Sint16 origin_x, origin_y, motion_speed, motion_origin;
+            Uint16 linked_slot, switch_slot;
+            Sint8 offset_x, offset_y;
+            Uint8 phase, step, part, subtype, travel;
+        } block4;
+        struct {
+            Sint16 origin_y;
+            Sint32 velocity_y;
+        } sinking_platform;
+        struct {
+            Sint32 velocity_x, phase_step;
+            int_union phase;
+            Sint16 origin_x, origin_y;
+        } water_animal;
+        struct {
+            Sint32 velocity, remaining_distance, acceleration;
+            Sint16 timer;
+            Uint16 child_slot, parent_slot;
+        } sliding_spike;
+        struct {
+            int_union velocity_x, velocity_y;
+        } breakable_block;
+        struct {
+            Sint16 timer, step_x;
+            Sint32 velocity_y;
+        } crumbling_floor;
+        struct {
+            Sint32 velocity_x;
+            Sint16 timer, outlet_x;
+        } water_jet;
+        struct {
+            Uint16 rider_slot, linked_slot;
+            Sint16 origin_x;
+            Uint8 timer, step, part, pattern, pressed, latched;
+        } rotating_block;
+        struct {
+            Sint16 origin_x, origin_y, speed;
+            ushort_union angle;
+            Uint8 part, pressed;
+        } linked_platform;
+        struct {
+            Uint16 parent_slot;
+            Uint8 parent_type, latched, spinning;
+        } screw;
+        struct {
+            Sint16 origin_x, origin_y, speed;
+            Uint16 owner_slot, switch_slot;
+            Uint8 part, action, active, timer, pressed, previously_pressed, count, delay, lifetime, release_delay;
+        } switch_gun;
+        struct {
+            Sint32 velocity_x, velocity_y, acceleration_x, acceleration_y;
+            Sint16 timer, period, origin_x;
+            Uint16 spike_slot[3], parent_slot;
+            Uint8 placement;
+        } water_bug;
+        struct {
+            Sint16 origin_x, origin_y, center_x, angle_step;
+            Uint16 angle, shift, parent_slot;
+        } orbiting_spike;
+        struct {
+            Sint16 origin_x, origin_y, player_x, player_y;
+            Uint8 switch_id, direction, travel, limit, closing;
+        } door4;
+        struct {
+            Uint8 *flag;
+            Sint32 velocity;
+            Sint16 timer;
+        } switch_wall;
+        struct {
+            Sint32 origin_y, velocity_x;
+            ushort_union angle;
+            Sint16 origin_x, step, timer, period;
+        } dragonfly;
+        struct {
+            Sint16 timer;
+            Uint16 flag_index;
+            Uint8 triggered;
+        } boss_gate;
+        struct {
+            Sint32 velocity_x;
+            Sint16 timer, origin_x, pattern_offset;
+            Uint16 parent_slot;
+            Uint8 child_slot[8];
+        } wall_parts;
+        struct {
+            Sint32 coast_timer, velocity_x, jet_x, jet_y;
+            Sint16 timer, origin_x;
+        } water_skimmer;
+        struct {
+            int_union motion, offset;
+            ushort_union angle, counters;
+            Sint16 angle_step;
+            Uint16 parent_slot, child_slot, gate_slot[2];
+            Uint8 flags, bubbles, wobble_angle, next_bubble, formation, flight_flags, speed_timer, flash_timer;
+        } egg4;
+        Sint16 escalator_timer, bar_timer;
         Uint8 gate_final_pattern;
         Uint8 countdown;
         Uint8 trail_offset;

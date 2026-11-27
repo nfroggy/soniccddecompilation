@@ -35,25 +35,25 @@ void osumizu(sprite_status *pActwk) {
                 pActwk->actflg |= 1;
                 pActwk->cddat |= 1;
 
-                ((Sint32 *)pActwk)[12] = 196608;
-                ((Sint16 *)pActwk)[26] = -32;
+                pActwk->state.water_jet.velocity_x = 196608;
+                pActwk->state.water_jet.outlet_x = -32;
             } else {
-                ((Sint32 *)pActwk)[12] = -196608;
-                ((Sint16 *)pActwk)[26] = 32;
+                pActwk->state.water_jet.velocity_x = -196608;
+                pActwk->state.water_jet.outlet_x = 32;
             }
-            ((Sint16 *)pActwk)[26] += pActwk->xposi.w.h;
+            pActwk->state.water_jet.outlet_x += pActwk->xposi.w.h;
         }
 
-        if (--((Sint16 *)pActwk)[23] < 0) {
-            ((Sint16 *)pActwk)[23] = 30;
+        if (--pActwk->state.water_jet.timer < 0) {
+            pActwk->state.water_jet.timer = 30;
 
             if (actwkchk(&pNewactwk) == 0) {
 
                 pNewactwk->actno = pActwk->actno;
                 pNewactwk->userflag.b.h = -1;
-                pNewactwk->xposi.w.h = ((Sint16 *)pActwk)[26];
+                pNewactwk->xposi.w.h = pActwk->state.water_jet.outlet_x;
                 pNewactwk->yposi.w.h = pActwk->yposi.w.h + 4;
-                ((Sint32 *)pNewactwk)[12] = ((Sint32 *)pActwk)[12];
+                pNewactwk->state.water_jet.velocity_x = pActwk->state.water_jet.velocity_x;
                 pNewactwk->actflg = pActwk->actflg;
                 pNewactwk->sprpri = pActwk->sprpri + 1;
                 pNewactwk->sprhsize = 32;
@@ -69,10 +69,10 @@ void osumizu(sprite_status *pActwk) {
 
         if ((Uint16)(actwk[0].yposi.w.h - pActwk->yposi.w.h + 12) < 24) {
             if ((Uint16)(actwk[0].xposi.w.h - pActwk->xposi.w.h + 20) < 40) {
-                actwk[0].mspeed.w = ((Sint32 *)pActwk)[12] >> 8;
+                actwk[0].mspeed.w = pActwk->state.water_jet.velocity_x >> 8;
             }
         }
-        pActwk->xposi.l += ((Sint32 *)pActwk)[12];
+        pActwk->xposi.l += pActwk->state.water_jet.velocity_x;
 
         patchg(pActwk, osumizu_chg);
         actionsub(pActwk);

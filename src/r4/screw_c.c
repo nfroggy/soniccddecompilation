@@ -22,8 +22,8 @@ void screw(sprite_status *pActwk) {
 
     if (!pActwk->r_no0) {
 
-        pCallactwk = &actwk[((Sint16 *)pActwk)[23]];
-        pActwk->actfree[2] = pCallactwk->actno;
+        pCallactwk = &actwk[pActwk->state.screw.parent_slot];
+        pActwk->state.screw.parent_type = pCallactwk->actno;
         pActwk->r_no0 += 2;
         pActwk->actflg |= 4;
         pActwk->sprpri = 3;
@@ -46,13 +46,13 @@ void screw(sprite_status *pActwk) {
         }
     }
 
-    pCallactwk = &actwk[((Sint16 *)pActwk)[23]];
+    pCallactwk = &actwk[pActwk->state.screw.parent_slot];
 
-    if (pActwk->actfree[2] == pCallactwk->actno) {
+    if (pActwk->state.screw.parent_type == pCallactwk->actno) {
         if (!(pActwk->userflag.b.l & 128)) {
-            if (!pActwk->actfree[20]) {
+            if (!pActwk->state.screw.latched) {
                 if (switchflag[pActwk->userflag.b.l]) {
-                    pActwk->actfree[20] = 255;
+                    pActwk->state.screw.latched = 255;
                     pActwk->patno ^= 1;
                 }
             }

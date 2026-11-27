@@ -22,8 +22,8 @@ void baneiwa(sprite_status *pActwk) {
 
     tbl[pActwk->r_no0 / 2](pActwk);
     actionsub(pActwk);
-    if (pActwk->actfree[18]) {
-        pRideAct = &actwk[((Sint16 *)pActwk)[28]];
+    if (pActwk->state.block4.part) {
+        pRideAct = &actwk[pActwk->state.block4.linked_slot];
         if (pRideAct->actno != 72) {
             frameout(pActwk);
         }
@@ -43,14 +43,14 @@ static void baneiwa_init(sprite_status *pActwk) {
     pActwk->sprhsize = 16;
     pActwk->sprvsize = 32;
 
-    if (pActwk->actfree[18] == 0) {
+    if (pActwk->state.block4.part == 0) {
         if (actwkchk(&pNewActwk) == 0) {
             pNewActwk->actno = 72;
             pNewActwk->xposi.w.h = pActwk->xposi.w.h + 32;
             pNewActwk->yposi.w.h = pActwk->yposi.w.h;
-            pNewActwk->actfree[18] = 1;
+            pNewActwk->state.block4.part = 1;
 
-            ((Sint16 *)pNewActwk)[28] = (Uint16)(pActwk - actwk);
+            pNewActwk->state.block4.linked_slot = (Uint16)(pActwk - actwk);
         }
     }
 }
@@ -67,30 +67,30 @@ static void baneiwa_move(sprite_status *pActwk) {
 
         ride_on_chk(pActwk, &actwk[0]);
     }
-    if (pActwk->actfree[16]) {
+    if (pActwk->state.block4.phase) {
         pActwk->yposi.l += pActwk->yspeed.w << 8;
-        pActwk->yspeed.w += ((Sint16 *)pActwk)[33];
-        --pActwk->actfree[16];
-        if (pActwk->actfree[16])
+        pActwk->yspeed.w += pActwk->state.block4.motion_speed;
+        --pActwk->state.block4.phase;
+        if (pActwk->state.block4.phase)
             goto label1;
 
-        ++pActwk->actfree[17];
-        if (pActwk->actfree[17] != 4)
+        ++pActwk->state.block4.step;
+        if (pActwk->state.block4.step != 4)
             goto label1;
 
-        pActwk->actfree[17] = 0;
+        pActwk->state.block4.step = 0;
         goto label1;
     }
 
-    index = pActwk->actfree[17];
-    pActwk->actfree[16] = baneiwa_mvtbl[index].a;
+    index = pActwk->state.block4.step;
+    pActwk->state.block4.phase = baneiwa_mvtbl[index].a;
     d0 = baneiwa_mvtbl[index].b;
     d1 = baneiwa_mvtbl[index].c;
-    if (pActwk->actfree[18]) {
+    if (pActwk->state.block4.part) {
         d0 *= -1;
         d1 *= -1;
     }
-    ((Sint16 *)pActwk)[33] = d0;
+    pActwk->state.block4.motion_speed = d0;
     pActwk->yspeed.w = d1;
 label1:
     if (pActwk->yspeed.w >= 0) {

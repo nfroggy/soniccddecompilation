@@ -34,14 +34,14 @@ void awainit(sprite_status *pActwk) {
     if (pActwk->userflag.b.h & 128) {
 
         pActwk->r_no0 += 8;
-        pActwk->actfree[8] = pActwk->userflag.b.h & 127;
-        pActwk->actfree[9] = pActwk->userflag.b.h & 127;
+        pActwk->state.air_bubble.group_count = pActwk->userflag.b.h & 127;
+        pActwk->state.air_bubble.group_period = pActwk->userflag.b.h & 127;
         pActwk->mstno.b.h = 6;
         awamaster(pActwk);
     } else {
 
         pActwk->mstno.b.h = pActwk->userflag.b.h;
-        ((Sint16 *)pActwk)[26] = pActwk->xposi.w.h;
+        pActwk->state.air_bubble.origin_x = pActwk->xposi.w.h;
         pActwk->yspeed.w = -136;
         pActwk->direc.b.h = random() & 255;
         awamove(pActwk);
@@ -51,7 +51,7 @@ void awainit(sprite_status *pActwk) {
 void awamove(sprite_status *pActwk) {
     patchg(pActwk, awachg);
     if (pActwk->patno == 6)
-        pActwk->actfree[4] = 1;
+        pActwk->state.air_bubble.breathable = 1;
 
     awamove2(pActwk);
 }
@@ -66,9 +66,9 @@ void awamove2(sprite_status *pActwk) {
     }
 
     pActwk->xposi.w.h = (Sint16)(char)awasintbl[pActwk->direc.b.h++ & 127] +
-                        ((Sint16 *)pActwk)[26];
+                        pActwk->state.air_bubble.origin_x;
 
-    if (pActwk->actfree[4]) {
+    if (pActwk->state.air_bubble.breathable) {
         if (awacoli(pActwk) != 0) {
             plairset();
             soundset(173);
@@ -77,8 +77,8 @@ void awamove2(sprite_status *pActwk) {
             actwk[0].yspeed.w = 0;
             actwk[0].mspeed.w = 0;
             actwk[0].mstno.b.h = 21;
-            ((Sint16 *)&actwk[0])[33] = 35;
-            actwk[0].actfree[18] = 0;
+            actwk[0].player.control_lock_timer = 35;
+            actwk[0].player.jumping = 0;
             actwk[0].cddat &= 223;
             actwk[0].cddat &= 239;
 
@@ -119,7 +119,7 @@ void awamaster(sprite_status *pActwk) {
     Uint8 bD0;
     Sint16 wD1;
 
-    if (!((Uint16 *)pActwk)[29]) {
+    if (!pActwk->state.air_bubble.burst.w) {
         if (waterposi >= pActwk->yposi.w.h) {
             awafoutchk(pActwk);
             return;
@@ -128,32 +128,32 @@ void awamaster(sprite_status *pActwk) {
             awafoutchk(pActwk);
             return;
         }
-        if (--((Sint16 *)pActwk)[30] >= 0)
+        if (--pActwk->state.air_bubble.timer >= 0)
             goto label3;
 
-        ((Sint16 *)pActwk)[29] = 1;
+        pActwk->state.air_bubble.burst.w = 1;
 
         do {
             wD1 = random();
             bD0 = wD1 & 7;
         } while (bD0 >= 6);
 
-        pActwk->actfree[10] = bD0;
+        pActwk->state.air_bubble.remaining = bD0;
         wD1 &= 12;
 
-        pActwk->actfree[18] = wD1;
-        if (--pActwk->actfree[8] & 128) {
-            pActwk->actfree[8] = pActwk->actfree[9];
-            pActwk->actfree[12] |= 128;
+        pActwk->state.air_bubble.pattern_offset = wD1;
+        if (--pActwk->state.air_bubble.group_count & 128) {
+            pActwk->state.air_bubble.group_count = pActwk->state.air_bubble.group_period;
+            pActwk->state.air_bubble.burst.b.l |= 128;
         }
 
         goto label1;
     }
-    if (--((Sint16 *)pActwk)[30] >= 0)
+    if (--pActwk->state.air_bubble.timer >= 0)
         goto label3;
 
 label1:
-    ((Sint16 *)pActwk)[30] = random() & 31;
+    pActwk->state.air_bubble.timer = random() & 31;
 
     if (pActwk->actflg & 128) {
         if (actwkchk(&pNewactwk) == 0) {
@@ -162,20 +162,20 @@ label1:
                 pActwk->xposi.w.h + (Sint16)((random() & 15) - 8);
             pNewactwk->yposi.w.h = pActwk->yposi.w.h;
             pNewactwk->userflag.b.h =
-                awatbl[pActwk->actfree[18] + pActwk->actfree[10]];
+                awatbl[pActwk->state.air_bubble.pattern_offset + pActwk->state.air_bubble.remaining];
 
-            if (pActwk->actfree[12] & 128) {
+            if (pActwk->state.air_bubble.burst.b.l & 128) {
                 if ((random() & 3) == 0) {
-                    if (pActwk->actfree[12] & 64)
+                    if (pActwk->state.air_bubble.burst.b.l & 64)
                         goto label2;
 
-                    pActwk->actfree[12] |= 64;
+                    pActwk->state.air_bubble.burst.b.l |= 64;
                     pNewactwk->userflag.b.h = 2;
                 }
 
-                if (!pActwk->actfree[10]) {
-                    if (!(pActwk->actfree[12] & 64)) {
-                        pActwk->actfree[12] |= 64;
+                if (!pActwk->state.air_bubble.remaining) {
+                    if (!(pActwk->state.air_bubble.burst.b.l & 64)) {
+                        pActwk->state.air_bubble.burst.b.l |= 64;
                         pNewactwk->userflag.b.h = 2;
                     }
                 }
@@ -184,9 +184,9 @@ label1:
     }
 
 label2:
-    if (--pActwk->actfree[10] & 128) {
-        ((Sint16 *)pActwk)[30] += (random() & 127) + 128;
-        ((Sint16 *)pActwk)[29] = 0;
+    if (--pActwk->state.air_bubble.remaining & 128) {
+        pActwk->state.air_bubble.timer += (random() & 127) + 128;
+        pActwk->state.air_bubble.burst.w = 0;
     }
 
 label3:
@@ -210,7 +210,7 @@ void awafoutchk(sprite_status *pActwk) {
 }
 
 Sint32 awacoli(sprite_status *pActwk) {
-    if (!(actwk[0].actfree[2] & 128)) {
+    if (!(actwk[0].player.movement_flags & 128)) {
         if (pActwk->xposi.w.h - 16 < actwk[0].xposi.w.h) {
             if (pActwk->xposi.w.h + 16 >= actwk[0].xposi.w.h) {
                 if (pActwk->yposi.w.h < actwk[0].yposi.w.h) {

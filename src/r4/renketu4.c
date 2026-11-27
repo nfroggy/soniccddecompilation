@@ -28,7 +28,7 @@ void renketu4(sprite_status *pActwk) {
     renketu4_acttbl[pActwk->r_no0 / 2](pActwk);
     actionsub(pActwk);
 
-    xwk1 = ((Uint16 *)pActwk)[29] & 65408;
+    xwk1 = pActwk->state.linked_platform.origin_x & 65408;
     xwk2 = (Uint16)scra_h_posit.w.h - 128 & 65408;
     if ((Uint16)(xwk1 - xwk2) > 640) {
         frameout(pActwk);
@@ -61,23 +61,23 @@ void renketu4_init(sprite_status *pActwk) {
     pActwk->sprhsize = 32;
     pActwk->sprvsize = 8;
 
-    if (!pActwk->actfree[18]) {
-        ((Sint16 *)pActwk)[29] = pActwk->xposi.w.h;
-        ((Sint16 *)pActwk)[27] = pActwk->yposi.w.h;
+    if (!pActwk->state.linked_platform.part) {
+        pActwk->state.linked_platform.origin_x = pActwk->xposi.w.h;
+        pActwk->state.linked_platform.origin_y = pActwk->yposi.w.h;
 
         for (i = 1; i <= 8; ++i) {
             if (actwkchk(&pNewactwk) == 0) {
                 pNewactwk->actno = 62;
                 pNewactwk->userflag.b.h = pActwk->userflag.b.h;
-                pNewactwk->actfree[18] = i;
-                ((Sint16 *)pNewactwk)[29] = ((Sint16 *)pActwk)[29];
-                ((Sint16 *)pNewactwk)[27] = ((Sint16 *)pActwk)[27];
+                pNewactwk->state.linked_platform.part = i;
+                pNewactwk->state.linked_platform.origin_x = pActwk->state.linked_platform.origin_x;
+                pNewactwk->state.linked_platform.origin_y = pActwk->state.linked_platform.origin_y;
             }
         }
     }
 
-    pActwk->actfree[21] = renketu4_tbl[pActwk->actfree[18] * 2];
-    pActwk->patno = renketu4_tbl[pActwk->actfree[18] * 2 + 1];
+    pActwk->state.linked_platform.angle.b.h = renketu4_tbl[pActwk->state.linked_platform.part * 2];
+    pActwk->patno = renketu4_tbl[pActwk->state.linked_platform.part * 2 + 1];
 
     pActwk->sprpri = 1;
     if (pActwk->patno) {
@@ -86,9 +86,9 @@ void renketu4_init(sprite_status *pActwk) {
     }
 
     if (pActwk->userflag.b.h & 16)
-        ((Sint16 *)pActwk)[26] = -256;
+        pActwk->state.linked_platform.speed = -256;
     else
-        ((Sint16 *)pActwk)[26] = 256;
+        pActwk->state.linked_platform.speed = 256;
 
     renketu4_move(pActwk);
 }
@@ -100,9 +100,9 @@ void renketu4_move(sprite_status *pActwk) {
 
     swchk(pActwk);
 
-    ((Sint16 *)pActwk)[33] += ((Sint16 *)pActwk)[26];
+    pActwk->state.linked_platform.angle.w += pActwk->state.linked_platform.speed;
 
-    sinset(pActwk->actfree[21], (Sint16 *)&wD0, (Sint16 *)&wD1);
+    sinset(pActwk->state.linked_platform.angle.b.h, (Sint16 *)&wD0, (Sint16 *)&wD1);
 
     lD0.l = (Sint16)wD0 * 6 >> 4;
     lD1.l = (Sint16)wD1 * 6 >> 4;
@@ -114,8 +114,8 @@ void renketu4_move(sprite_status *pActwk) {
     lD1.w.l = wk;
 
     lD4.w.l = lD5.w.l = 0;
-    lD4.w.h = ((Sint16 *)pActwk)[27];
-    lD5.w.h = ((Sint16 *)pActwk)[29];
+    lD4.w.h = pActwk->state.linked_platform.origin_y;
+    lD5.w.h = pActwk->state.linked_platform.origin_x;
     lD0.l += lD4.l;
     lD1.l += lD5.l;
 
@@ -131,12 +131,12 @@ void renketu4_move(sprite_status *pActwk) {
 void swchk(sprite_status *pActwk) {
     if (!(pActwk->userflag.b.h & 128)) {
         if (switchflag[pActwk->userflag.b.h & 15] & 128) {
-            if (pActwk->actfree[19])
+            if (pActwk->state.linked_platform.pressed)
                 return;
-            ((Sint16 *)pActwk)[26] *= -1;
-            pActwk->actfree[19] = 1;
+            pActwk->state.linked_platform.speed *= -1;
+            pActwk->state.linked_platform.pressed = 1;
             return;
         }
-        pActwk->actfree[19] = 0;
+        pActwk->state.linked_platform.pressed = 0;
     }
 }

@@ -47,7 +47,7 @@ void screw(sprite_status *pActwk) {
         pActwk->sproffset = 17280;
 
         if (pActwk->userflag.b.h & 128) {
-            pActwk->actfree[21] = 255;
+            pActwk->state.screw.spinning = 255;
         }
 
         if (!(pActwk->userflag.b.h & 2)) {
@@ -66,14 +66,14 @@ void screw(sprite_status *pActwk) {
         }
     }
 
-    if (!(pActwk->userflag.b.l & 128) && !pActwk->actfree[20] &&
+    if (!(pActwk->userflag.b.l & 128) && !pActwk->state.screw.latched &&
         switchflag[pActwk->userflag.b.l]) {
 
-        pActwk->actfree[20] = 1;
-        pActwk->actfree[21] = ~pActwk->actfree[21];
+        pActwk->state.screw.latched = 1;
+        pActwk->state.screw.spinning = ~pActwk->state.screw.spinning;
     }
 
-    if (!pActwk->actfree[21]) {
+    if (!pActwk->state.screw.spinning) {
         pActwk->patno = 0;
     } else {
         patchg(pActwk, pchg);

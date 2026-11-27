@@ -46,7 +46,7 @@ static void tekkyu_main(sprite_status *pActwk) {
 
 static void act_init(sprite_status *pActwk) {
     sprite_status *pNewact;
-    Sint16 *pActidx;
+    Uint16 *pActidx;
     Sint32 i;
 
     pActwk->r_no0 += 2;
@@ -58,12 +58,12 @@ static void act_init(sprite_status *pActwk) {
     pActwk->sproffset = 872;
 
     if (pActwk->userflag.b.h == 0) {
-        ((Sint16 *)pActwk)[24] = 256;
+        pActwk->state.spike_chain.angle_step = 256;
     } else {
-        ((Sint16 *)pActwk)[24] = -256;
+        pActwk->state.spike_chain.angle_step = -256;
     }
 
-    pActidx = &((Sint16 *)pActwk)[25];
+    pActidx = pActwk->state.spike_chain.child_slot;
     for (i = 0; i < 6; ++i) {
         if (actwkchk(&pNewact) != 0) {
             frameout(pActwk);
@@ -75,7 +75,7 @@ static void act_init(sprite_status *pActwk) {
         pNewact->userflag.b.h = -1;
         pNewact->sprhsize = 8;
         pNewact->sprvsize = 8;
-        ((Sint16 *)pNewact)[33] = pActwk - actwk;
+        pNewact->state.spike_ball.parent_slot = pActwk - actwk;
     }
 
     pNewact->userflag.b.h = -2;
@@ -87,9 +87,9 @@ static void act_move(sprite_status *pActwk) {
     Sint32 sinsv1, sinsv2, cossv1, cossv2;
     sprite_status *pSubact;
 
-    ((Sint16 *)pActwk)[23] += ((Sint16 *)pActwk)[24];
+    pActwk->state.spike_chain.angle += pActwk->state.spike_chain.angle_step;
 
-    sinset(pActwk->actfree[1], &ldSin.w.h, &ldCos.w.h);
+    sinset(pActwk->state.spike_chain.angle >> 8, &ldSin.w.h, &ldCos.w.h);
     ldSin.w.l = ldCos.w.l = 0;
 
     ldSin.l >>= 2;
@@ -105,34 +105,34 @@ static void act_move(sprite_status *pActwk) {
     ldSin.l >>= 1;
     ldCos.l >>= 1;
 
-    pSubact = &actwk[((Sint16 *)pActwk)[25]];
-    *(Sint32 *)&pSubact->actfree[4] = pActwk->yposi.l + ldSin.l;
-    *(Sint32 *)&pSubact->actfree[0] = pActwk->xposi.l + ldCos.l;
+    pSubact = &actwk[pActwk->state.spike_chain.child_slot[0]];
+    pSubact->state.spike_ball.target_y.l = pActwk->yposi.l + ldSin.l;
+    pSubact->state.spike_ball.target_x.l = pActwk->xposi.l + ldCos.l;
 
-    pSubact = &actwk[((Sint16 *)pActwk)[26]];
-    *(Sint32 *)&pSubact->actfree[4] = pActwk->yposi.l + sinsv2;
-    *(Sint32 *)&pSubact->actfree[0] = pActwk->xposi.l + cossv2;
+    pSubact = &actwk[pActwk->state.spike_chain.child_slot[1]];
+    pSubact->state.spike_ball.target_y.l = pActwk->yposi.l + sinsv2;
+    pSubact->state.spike_ball.target_x.l = pActwk->xposi.l + cossv2;
 
-    pSubact = &actwk[((Sint16 *)pActwk)[27]];
-    *(Sint32 *)&pSubact->actfree[4] = pActwk->yposi.l + ldSin.l + sinsv2;
-    *(Sint32 *)&pSubact->actfree[0] = pActwk->xposi.l + ldCos.l + cossv2;
+    pSubact = &actwk[pActwk->state.spike_chain.child_slot[2]];
+    pSubact->state.spike_ball.target_y.l = pActwk->yposi.l + ldSin.l + sinsv2;
+    pSubact->state.spike_ball.target_x.l = pActwk->xposi.l + ldCos.l + cossv2;
 
-    pSubact = &actwk[((Sint16 *)pActwk)[28]];
-    *(Sint32 *)&pSubact->actfree[4] = pActwk->yposi.l + sinsv1;
-    *(Sint32 *)&pSubact->actfree[0] = pActwk->xposi.l + cossv1;
+    pSubact = &actwk[pActwk->state.spike_chain.child_slot[3]];
+    pSubact->state.spike_ball.target_y.l = pActwk->yposi.l + sinsv1;
+    pSubact->state.spike_ball.target_x.l = pActwk->xposi.l + cossv1;
 
-    pSubact = &actwk[((Sint16 *)pActwk)[29]];
-    *(Sint32 *)&pSubact->actfree[4] = pActwk->yposi.l + ldSin.l + sinsv1;
-    *(Sint32 *)&pSubact->actfree[0] = pActwk->xposi.l + ldCos.l + cossv1;
+    pSubact = &actwk[pActwk->state.spike_chain.child_slot[4]];
+    pSubact->state.spike_ball.target_y.l = pActwk->yposi.l + ldSin.l + sinsv1;
+    pSubact->state.spike_ball.target_x.l = pActwk->xposi.l + ldCos.l + cossv1;
 
-    pSubact = &actwk[((Sint16 *)pActwk)[30]];
-    *(Sint32 *)&pSubact->actfree[4] = pActwk->yposi.l + sinsv2 + sinsv1;
-    *(Sint32 *)&pSubact->actfree[0] = pActwk->xposi.l + cossv2 + cossv1;
+    pSubact = &actwk[pActwk->state.spike_chain.child_slot[5]];
+    pSubact->state.spike_ball.target_y.l = pActwk->yposi.l + sinsv2 + sinsv1;
+    pSubact->state.spike_ball.target_x.l = pActwk->xposi.l + cossv2 + cossv1;
 }
 
 static void tekkyu_opt(sprite_status *pActwk) {
     opt_act_tbl[pActwk->r_no0 / 2](pActwk);
-    if (actwk[((Sint16 *)pActwk)[33]].actno != 54) {
+    if (actwk[pActwk->state.spike_ball.parent_slot].actno != 54) {
 
         frameout(pActwk);
     } else {
@@ -159,6 +159,6 @@ static void opt_act_init(sprite_status *pActwk) {
 }
 
 static void opt_act_move(sprite_status *pActwk) {
-    pActwk->xposi.w.h = ((Sint16 *)pActwk)[24];
-    pActwk->yposi.w.h = ((Sint16 *)pActwk)[26];
+    pActwk->xposi.w.h = pActwk->state.spike_ball.target_x.w.h;
+    pActwk->yposi.w.h = pActwk->state.spike_ball.target_y.w.h;
 }

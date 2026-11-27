@@ -71,7 +71,7 @@ static void tagameb0(sprite_status *pActwk) {
 }
 
 static void a_init(sprite_status *pActwk) {
-    ((Sint16 *)pActwk)[30] = pActwk->xposi.w.h;
+    pActwk->state.water_bug.origin_x = pActwk->xposi.w.h;
     pActwk->actflg |= 4;
     pActwk->sprpri = 3;
     pActwk->sproffset = 9168;
@@ -83,12 +83,12 @@ static void a_init(sprite_status *pActwk) {
 
     if (!pActwk->userflag.b.h) {
         pActwk->patbase = pat_tagameb_e;
-        ((Sint32 *)pActwk)[12] = -65536;
-        ((Sint16 *)pActwk)[29] = 200;
+        pActwk->state.water_bug.velocity_x = -65536;
+        pActwk->state.water_bug.period = 200;
     } else {
         pActwk->patbase = pat_tagameb_b;
-        ((Sint32 *)pActwk)[12] = -32768;
-        ((Sint16 *)pActwk)[29] = 400;
+        pActwk->state.water_bug.velocity_x = -32768;
+        pActwk->state.water_bug.period = 400;
         return;
     }
     make_toge(pActwk);
@@ -100,9 +100,9 @@ static void make_toge(sprite_status *pActwk) {
     if (actwkchk(&subActwk) == 0) {
         subActwk->actno = pActwk->actno;
         subActwk->userflag.b.h = -1;
-        subActwk->actfree[19] = pActwk->cdsts;
-        ((Sint16 *)subActwk)[33] = (Uint16)(Uint8)(pActwk - actwk);
-        ((Sint16 *)pActwk)[26] = (Uint16)(Uint8)(subActwk - actwk);
+        subActwk->state.water_bug.placement = pActwk->cdsts;
+        subActwk->state.water_bug.parent_slot = (Uint16)(Uint8)(pActwk - actwk);
+        pActwk->state.water_bug.spike_slot[0] = (Uint16)(Uint8)(subActwk - actwk);
     } else {
         frameout(pActwk);
         return;
@@ -110,9 +110,9 @@ static void make_toge(sprite_status *pActwk) {
     if (actwkchk(&subActwk) == 0) {
         subActwk->actno = pActwk->actno;
         subActwk->userflag.b.h = -1;
-        subActwk->actfree[19] = pActwk->cdsts;
-        ((Sint16 *)subActwk)[33] = (Uint16)(Uint8)(pActwk - actwk);
-        ((Sint16 *)pActwk)[27] = (Uint16)(Uint8)(subActwk - actwk);
+        subActwk->state.water_bug.placement = pActwk->cdsts;
+        subActwk->state.water_bug.parent_slot = (Uint16)(Uint8)(pActwk - actwk);
+        pActwk->state.water_bug.spike_slot[1] = (Uint16)(Uint8)(subActwk - actwk);
     } else {
         frameout(pActwk);
         return;
@@ -120,23 +120,23 @@ static void make_toge(sprite_status *pActwk) {
     if (actwkchk(&subActwk) == 0) {
         subActwk->actno = pActwk->actno;
         subActwk->userflag.b.h = -1;
-        subActwk->actfree[19] = pActwk->cdsts;
-        ((Sint16 *)subActwk)[33] = (Uint16)(Uint8)(pActwk - actwk);
-        ((Sint16 *)pActwk)[28] = (Uint16)(Uint8)(subActwk - actwk);
+        subActwk->state.water_bug.placement = pActwk->cdsts;
+        subActwk->state.water_bug.parent_slot = (Uint16)(Uint8)(pActwk - actwk);
+        pActwk->state.water_bug.spike_slot[2] = (Uint16)(Uint8)(subActwk - actwk);
     } else {
         frameout(pActwk);
         return;
     }
 
-    a_init_sub(((Sint16 *)pActwk)[26], pActwk);
-    actwk[((Sint16 *)pActwk)[26]].xposi.w.h += 2;
-    actwk[((Sint16 *)pActwk)[26]].yposi.w.h -= 10;
-    a_init_sub(((Sint16 *)pActwk)[27], pActwk);
-    actwk[((Sint16 *)pActwk)[27]].xposi.w.h -= 3;
-    actwk[((Sint16 *)pActwk)[27]].yposi.w.h -= 10;
-    a_init_sub(((Sint16 *)pActwk)[28], pActwk);
-    actwk[((Sint16 *)pActwk)[28]].xposi.w.h -= 7;
-    actwk[((Sint16 *)pActwk)[28]].yposi.w.h -= 9;
+    a_init_sub(pActwk->state.water_bug.spike_slot[0], pActwk);
+    actwk[pActwk->state.water_bug.spike_slot[0]].xposi.w.h += 2;
+    actwk[pActwk->state.water_bug.spike_slot[0]].yposi.w.h -= 10;
+    a_init_sub(pActwk->state.water_bug.spike_slot[1], pActwk);
+    actwk[pActwk->state.water_bug.spike_slot[1]].xposi.w.h -= 3;
+    actwk[pActwk->state.water_bug.spike_slot[1]].yposi.w.h -= 10;
+    a_init_sub(pActwk->state.water_bug.spike_slot[2], pActwk);
+    actwk[pActwk->state.water_bug.spike_slot[2]].xposi.w.h -= 7;
+    actwk[pActwk->state.water_bug.spike_slot[2]].yposi.w.h -= 9;
 }
 
 static void a_init_sub(Sint16 subact, sprite_status *pActwk) {
@@ -155,38 +155,38 @@ static void a_move(sprite_status *pActwk) {
         if (a_check(pActwk) != 0) {
 
             pActwk->r_no0 += 2;
-            ((Sint16 *)pActwk)[23] = 60;
+            pActwk->state.water_bug.timer = 60;
             return;
         }
     }
 
-    pActwk->xposi.l += ((Sint32 *)pActwk)[12];
+    pActwk->xposi.l += pActwk->state.water_bug.velocity_x;
 
     if (!pActwk->userflag.b.h) {
-        actwk[((Sint16 *)pActwk)[26]].xposi.l += ((Sint32 *)pActwk)[12];
-        actwk[((Sint16 *)pActwk)[27]].xposi.l += ((Sint32 *)pActwk)[12];
-        actwk[((Sint16 *)pActwk)[28]].xposi.l += ((Sint32 *)pActwk)[12];
+        actwk[pActwk->state.water_bug.spike_slot[0]].xposi.l += pActwk->state.water_bug.velocity_x;
+        actwk[pActwk->state.water_bug.spike_slot[1]].xposi.l += pActwk->state.water_bug.velocity_x;
+        actwk[pActwk->state.water_bug.spike_slot[2]].xposi.l += pActwk->state.water_bug.velocity_x;
     }
 
-    --((Sint16 *)pActwk)[23];
-    if (((Sint16 *)pActwk)[23] < 0) {
-        ((Sint16 *)pActwk)[23] = ((Sint16 *)pActwk)[29];
-        ((Sint32 *)pActwk)[12] *= -1;
+    --pActwk->state.water_bug.timer;
+    if (pActwk->state.water_bug.timer < 0) {
+        pActwk->state.water_bug.timer = pActwk->state.water_bug.period;
+        pActwk->state.water_bug.velocity_x *= -1;
         pActwk->actflg ^= 1;
         pActwk->cddat ^= 1;
 
         if (!pActwk->userflag.b.h) {
-            actwk[((Sint16 *)pActwk)[26]].xposi.w.h = pActwk->xposi.w.h;
-            actwk[((Sint16 *)pActwk)[27]].xposi.w.h = pActwk->xposi.w.h;
-            actwk[((Sint16 *)pActwk)[28]].xposi.w.h = pActwk->xposi.w.h;
+            actwk[pActwk->state.water_bug.spike_slot[0]].xposi.w.h = pActwk->xposi.w.h;
+            actwk[pActwk->state.water_bug.spike_slot[1]].xposi.w.h = pActwk->xposi.w.h;
+            actwk[pActwk->state.water_bug.spike_slot[2]].xposi.w.h = pActwk->xposi.w.h;
             if (!(pActwk->actflg & 1)) {
-                actwk[((Sint16 *)pActwk)[26]].xposi.w.h -= 2;
-                actwk[((Sint16 *)pActwk)[27]].xposi.w.h += 3;
-                actwk[((Sint16 *)pActwk)[28]].xposi.w.h += 7;
+                actwk[pActwk->state.water_bug.spike_slot[0]].xposi.w.h -= 2;
+                actwk[pActwk->state.water_bug.spike_slot[1]].xposi.w.h += 3;
+                actwk[pActwk->state.water_bug.spike_slot[2]].xposi.w.h += 7;
             } else {
-                actwk[((Sint16 *)pActwk)[26]].xposi.w.h -= 1;
-                actwk[((Sint16 *)pActwk)[27]].xposi.w.h -= 6;
-                actwk[((Sint16 *)pActwk)[28]].xposi.w.h -= 10;
+                actwk[pActwk->state.water_bug.spike_slot[0]].xposi.w.h -= 1;
+                actwk[pActwk->state.water_bug.spike_slot[1]].xposi.w.h -= 6;
+                actwk[pActwk->state.water_bug.spike_slot[2]].xposi.w.h -= 10;
             }
         }
     }
@@ -215,66 +215,66 @@ static Sint32 a_check(sprite_status *pActwk) {
 static void a_stop(sprite_status *pActwk) {
     Sint16 subact;
 
-    --((Sint16 *)pActwk)[23];
-    if (((Sint16 *)pActwk)[23] < 0) {
+    --pActwk->state.water_bug.timer;
+    if (pActwk->state.water_bug.timer < 0) {
         if (pActwk->actflg < 0)
             soundset(179);
 
-        ((Sint16 *)pActwk)[23] = 60;
+        pActwk->state.water_bug.timer = 60;
         pActwk->r_no0 += 2;
 
         if (!pActwk->userflag.b.h) {
-            subact = ((Sint16 *)pActwk)[26];
-            *(Sint32 *)&actwk[subact].actfree[0] = -0x20000;
-            *(Sint32 *)&actwk[subact].actfree[4] = -196608;
-            *(Sint32 *)&actwk[subact].actfree[8] = 0;
-            *(Sint32 *)&actwk[subact].actfree[12] = 8192;
+            subact = pActwk->state.water_bug.spike_slot[0];
+            actwk[subact].state.water_bug.velocity_x = -0x20000;
+            actwk[subact].state.water_bug.velocity_y = -196608;
+            actwk[subact].state.water_bug.acceleration_x = 0;
+            actwk[subact].state.water_bug.acceleration_y = 8192;
             actwk[subact].r_no0 += 2;
-            subact = ((Sint16 *)pActwk)[27];
-            *(Sint32 *)&actwk[subact].actfree[0] = 65536;
-            *(Sint32 *)&actwk[subact].actfree[4] = -196608;
-            *(Sint32 *)&actwk[subact].actfree[8] = 0;
-            *(Sint32 *)&actwk[subact].actfree[12] = 8192;
+            subact = pActwk->state.water_bug.spike_slot[1];
+            actwk[subact].state.water_bug.velocity_x = 65536;
+            actwk[subact].state.water_bug.velocity_y = -196608;
+            actwk[subact].state.water_bug.acceleration_x = 0;
+            actwk[subact].state.water_bug.acceleration_y = 8192;
             actwk[subact].r_no0 += 2;
-            subact = ((Sint16 *)pActwk)[28];
-            *(Sint32 *)&actwk[subact].actfree[0] = 0x20000;
-            *(Sint32 *)&actwk[subact].actfree[4] = -196608;
-            *(Sint32 *)&actwk[subact].actfree[8] = 0;
-            *(Sint32 *)&actwk[subact].actfree[12] = 8192;
+            subact = pActwk->state.water_bug.spike_slot[2];
+            actwk[subact].state.water_bug.velocity_x = 0x20000;
+            actwk[subact].state.water_bug.velocity_y = -196608;
+            actwk[subact].state.water_bug.acceleration_x = 0;
+            actwk[subact].state.water_bug.acceleration_y = 8192;
             actwk[subact].r_no0 += 2;
         }
     }
 }
 
 static void a_stop1(sprite_status *pActwk) {
-    --((Sint16 *)pActwk)[23];
-    if (((Sint16 *)pActwk)[23] < 0) {
+    --pActwk->state.water_bug.timer;
+    if (pActwk->state.water_bug.timer < 0) {
         pActwk->r_no0 += 2;
 
         if (!pActwk->userflag.b.h)
-            ((Sint32 *)pActwk)[12] = 0x40000;
+            pActwk->state.water_bug.velocity_x = 0x40000;
         else
-            ((Sint32 *)pActwk)[12] = 98304;
+            pActwk->state.water_bug.velocity_x = 98304;
 
         if (!(pActwk->actflg & 1))
-            ((Sint32 *)pActwk)[12] *= -1;
+            pActwk->state.water_bug.velocity_x *= -1;
     }
 }
 
 static void a_dash(sprite_status *pActwk) {
-    pActwk->xposi.l += ((Sint32 *)pActwk)[12];
+    pActwk->xposi.l += pActwk->state.water_bug.velocity_x;
 }
 
 static void tagameb1(sprite_status *pActwk) {
     Sint16 subact;
     static void (*tbl[3])(sprite_status *) = {&b_init, &b_follow, &b_move};
 
-    subact = ((Sint16 *)pActwk)[33];
+    subact = pActwk->state.water_bug.parent_slot;
     if (actwk[subact].actno != 45) {
         frameout(pActwk);
         return;
     }
-    if (pActwk->actfree[19] != actwk[subact].cdsts) {
+    if (pActwk->state.water_bug.placement != actwk[subact].cdsts) {
         frameout(pActwk);
         return;
     }
@@ -290,10 +290,10 @@ static void b_init(sprite_status *pActwk) {
 static void b_follow(sprite_status *pActwk) { actionsub(pActwk); }
 
 static void b_move(sprite_status *pActwk) {
-    pActwk->xposi.l += *(Sint32 *)&pActwk->actfree[0];
-    pActwk->yposi.l += *(Sint32 *)&pActwk->actfree[4];
-    *(Sint32 *)&pActwk->actfree[0] += *(Sint32 *)&pActwk->actfree[8];
-    *(Sint32 *)&pActwk->actfree[4] += *(Sint32 *)&pActwk->actfree[12];
+    pActwk->xposi.l += pActwk->state.water_bug.velocity_x;
+    pActwk->yposi.l += pActwk->state.water_bug.velocity_y;
+    pActwk->state.water_bug.velocity_x += pActwk->state.water_bug.acceleration_x;
+    pActwk->state.water_bug.velocity_y += pActwk->state.water_bug.acceleration_y;
 
     if (pActwk->yposi.w.h - actwk[0].yposi.w.h > 224) {
         frameout(pActwk);

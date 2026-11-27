@@ -75,7 +75,7 @@ void lrblk4(sprite_status *pActwk) {
 static void lrblk4_foutchk(sprite_status *pActwk) {
     Sint16 d0, d1;
 
-    d0 = ((Sint16 *)pActwk)[29];
+    d0 = pActwk->state.block4.origin_x;
     d0 &= -128;
     d1 = scra_h_posit.w.h;
     d1 -= 128;
@@ -111,27 +111,27 @@ static void type1_init(sprite_status *pActwk) {
     pActwk->sproffset = 17514;
     pActwk->sprpri = 3;
     pActwk->patbase = lrblk4pat1;
-    ((Sint16 *)pActwk)[27] = pActwk->xposi.w.h;
+    pActwk->state.block4.motion_origin = pActwk->xposi.w.h;
     pActwk->sprhsize = 48;
     pActwk->sprvsize = 16;
     pActwk->patno = 1;
 
-    if (pActwk->actfree[18]) {
+    if (pActwk->state.block4.part) {
         type1_move(pActwk);
         return;
     }
 
-    ((Sint16 *)pActwk)[29] = pActwk->xposi.w.h;
-    if (pActwk->actfree[19] == 0) {
+    pActwk->state.block4.origin_x = pActwk->xposi.w.h;
+    if (pActwk->state.block4.subtype == 0) {
         d1 = 1;
         for (i = 0; i <= 4; ++i) {
             if (actwkchk(&pNewActwk) == 0) {
                 pNewActwk->actno = 36;
                 pNewActwk->userflag.b.h = 1;
-                pNewActwk->actfree[19] = d1;
+                pNewActwk->state.block4.subtype = d1;
                 pNewActwk->xposi.w.h = pActwk->xposi.w.h;
 
-                pNewActwk->actfree[16] = (char)(d1 * 32) + 16;
+                pNewActwk->state.block4.phase = (char)(d1 * 32) + 16;
                 d0 = d1;
                 d0 *= 96;
                 d0 += pActwk->yposi.w.h;
@@ -144,12 +144,12 @@ static void type1_init(sprite_status *pActwk) {
     if (actwkchk(&pNewActwk) == 0) {
         pNewActwk->actno = 36;
         pNewActwk->userflag.b.h = 1;
-        pNewActwk->actfree[18] = 1;
+        pNewActwk->state.block4.part = 1;
 
-        ((Sint16 *)pNewActwk)[29] = ((Sint16 *)pActwk)[29];
+        pNewActwk->state.block4.origin_x = pActwk->state.block4.origin_x;
         pNewActwk->yposi.w.h = pActwk->yposi.w.h;
         pNewActwk->xposi.w.h = pActwk->xposi.w.h + 224;
-        pNewActwk->actfree[16] = pActwk->actfree[16];
+        pNewActwk->state.block4.phase = pActwk->state.block4.phase;
     }
     type1_move(pActwk);
 }
@@ -158,10 +158,10 @@ static void type1_move(sprite_status *pActwk) {
     Sint16 d0, d1, stk;
 
     stk = pActwk->xposi.w.h;
-    sinset(pActwk->actfree[16], &d0, &d1);
+    sinset(pActwk->state.block4.phase, &d0, &d1);
     d0 >>= 3;
-    ++pActwk->actfree[16];
-    d0 += ((Sint16 *)pActwk)[27];
+    ++pActwk->state.block4.phase;
+    d0 += pActwk->state.block4.motion_origin;
     pActwk->xposi.w.h = d0;
     d1 = stk;
     d0 -= d1;
@@ -189,25 +189,25 @@ static void type2_init(sprite_status *pActwk) {
     pActwk->sprhsize = 32;
     pActwk->sprvsize = 16;
 
-    if (pActwk->actfree[18]) {
+    if (pActwk->state.block4.part) {
         type2_move(pActwk);
         return;
     }
 
-    ((Sint16 *)pActwk)[29] = pActwk->xposi.w.h;
+    pActwk->state.block4.origin_x = pActwk->xposi.w.h;
 
-    ((Sint16 *)pActwk)[27] = pActwk->xposi.w.h - 32;
+    pActwk->state.block4.motion_origin = pActwk->xposi.w.h - 32;
 
     if (actwkchk(&pNewActwk) == 0) {
         pNewActwk->actno = 36;
         pNewActwk->userflag.b.h = 2;
-        pNewActwk->actfree[18] = 1;
+        pNewActwk->state.block4.part = 1;
 
-        ((Sint16 *)pNewActwk)[29] = ((Sint16 *)pActwk)[29];
+        pNewActwk->state.block4.origin_x = pActwk->state.block4.origin_x;
         pNewActwk->yposi.w.h = pActwk->yposi.w.h;
         pNewActwk->xposi.w.h = pActwk->xposi.w.h + 64;
-        ((Sint16 *)pNewActwk)[27] = pNewActwk->xposi.w.h + 32;
-        pNewActwk->actfree[16] = pActwk->actfree[16] - 128;
+        pNewActwk->state.block4.motion_origin = pNewActwk->xposi.w.h + 32;
+        pNewActwk->state.block4.phase = pActwk->state.block4.phase - 128;
     }
     type2_move(pActwk);
 }
@@ -216,10 +216,10 @@ static void type2_move(sprite_status *pActwk) {
     Sint16 d0, d1, stk;
 
     stk = pActwk->xposi.w.h;
-    sinset(pActwk->actfree[16], &d0, &d1);
+    sinset(pActwk->state.block4.phase, &d0, &d1);
     d0 >>= 3;
-    ++pActwk->actfree[16];
-    d0 += ((Sint16 *)pActwk)[27];
+    ++pActwk->state.block4.phase;
+    d0 += pActwk->state.block4.motion_origin;
     pActwk->xposi.w.h = d0;
     d1 = stk;
     d0 -= d1;
@@ -252,22 +252,22 @@ static void type3_init(sprite_status *pActwk) {
     pActwk->sprhsize = 32;
     pActwk->sprvsize = 32;
 
-    if (pActwk->actfree[18] == 0) {
-        ((Sint16 *)pActwk)[29] = pActwk->xposi.w.h;
+    if (pActwk->state.block4.part == 0) {
+        pActwk->state.block4.origin_x = pActwk->xposi.w.h;
         d1 = 1;
         for (i = 0; i <= 4; ++i) {
             if (actwkchk(&pNewActwk) == 0) {
                 pNewActwk->actno = 36;
                 pNewActwk->userflag.b.h = 3;
-                pNewActwk->actfree[18] = d1;
-                ((Sint16 *)pNewActwk)[29] = ((Sint16 *)pActwk)[29];
+                pNewActwk->state.block4.part = d1;
+                pNewActwk->state.block4.origin_x = pActwk->state.block4.origin_x;
                 pNewActwk->xposi.w.h = pActwk->xposi.w.h;
                 pNewActwk->yposi.w.h = pActwk->yposi.w.h;
             }
             ++d1;
         }
     }
-    d0 = pActwk->actfree[18] * 6;
+    d0 = pActwk->state.block4.part * 6;
     a2 = &tbl[d0 / 2];
     pActwk->xposi.w.h += *a2++;
     pActwk->yposi.w.h += *a2++;
@@ -284,21 +284,21 @@ static void type3_move(sprite_status *pActwk) {
     pActwk->xposi.l += ld0;
 
     if (pActwk->xspeed.w < 0) {
-        d0 = ((Sint16 *)pActwk)[29];
+        d0 = pActwk->state.block4.origin_x;
         if ((Uint16)d0 >= (Uint16)pActwk->xposi.w.h) {
             d0 -= pActwk->xposi.w.h;
             if ((Uint16)d0 >= 224) {
-                d0 = ((Sint16 *)pActwk)[29];
+                d0 = pActwk->state.block4.origin_x;
                 d0 += 224;
                 pActwk->xposi.w.h = d0;
             }
         }
     } else {
         d0 = pActwk->xposi.w.h;
-        if ((Uint16)d0 >= (Uint16)((Sint16 *)pActwk)[29]) {
-            d0 -= ((Sint16 *)pActwk)[29];
+        if ((Uint16)d0 >= (Uint16)pActwk->state.block4.origin_x) {
+            d0 -= pActwk->state.block4.origin_x;
             if ((Uint16)d0 >= 224) {
-                d0 = ((Sint16 *)pActwk)[29];
+                d0 = pActwk->state.block4.origin_x;
                 d0 -= 224;
                 pActwk->xposi.w.h = d0;
             }
@@ -338,24 +338,24 @@ static void type4_init(sprite_status *pActwk) {
 
     pActwk->sprhsize = 64;
     pActwk->sprvsize = 64;
-    if (pActwk->actfree[19]) {
+    if (pActwk->state.block4.subtype) {
         pActwk->patbase = lrblk4pat8;
         pActwk->sprvsize = 16;
     }
 
-    if (pActwk->actfree[18] == 0) {
-        ((Sint16 *)pActwk)[29] = pActwk->xposi.w.h;
+    if (pActwk->state.block4.part == 0) {
+        pActwk->state.block4.origin_x = pActwk->xposi.w.h;
         if (actwkchk(&pNewActwk) == 0) {
             pNewActwk->actno = 36;
             pNewActwk->userflag.b.h = 4;
-            pNewActwk->actfree[18] = 1;
-            pNewActwk->actfree[19] = pActwk->actfree[19];
-            ((Sint16 *)pNewActwk)[29] = ((Sint16 *)pActwk)[29];
+            pNewActwk->state.block4.part = 1;
+            pNewActwk->state.block4.subtype = pActwk->state.block4.subtype;
+            pNewActwk->state.block4.origin_x = pActwk->state.block4.origin_x;
 
-            pNewActwk->xposi.w.h = ((Sint16 *)pActwk)[29] + 128;
+            pNewActwk->xposi.w.h = pActwk->state.block4.origin_x + 128;
             pNewActwk->yposi.w.h = pActwk->yposi.w.h;
 
-            pActwk->xposi.w.h = ((Sint16 *)pActwk)[29] - 128;
+            pActwk->xposi.w.h = pActwk->state.block4.origin_x - 128;
         }
     }
     pActwk->xspeed.w = -512;
@@ -366,11 +366,11 @@ static void type4_move(sprite_status *pActwk) {
 
     pActwk->xposi.l += pActwk->xspeed.w << 8;
     hitchk(pActwk, &actwk[0]);
-    d0 = ((Sint16 *)pActwk)[29];
+    d0 = pActwk->state.block4.origin_x;
     if (d0 >= pActwk->xposi.w.h) {
         d0 -= pActwk->xposi.w.h;
         if (d0 == 256) {
-            pActwk->xposi.w.h = ((Sint16 *)pActwk)[29] + 256;
+            pActwk->xposi.w.h = pActwk->state.block4.origin_x + 256;
         }
     }
 }
@@ -396,17 +396,17 @@ static void type5_init(sprite_status *pActwk) {
     pActwk->sproffset = 17514;
     pActwk->sprpri = 3;
     pActwk->patbase = lrblk4pat5;
-    ((Sint16 *)pActwk)[29] = pActwk->xposi.w.h;
+    pActwk->state.block4.origin_x = pActwk->xposi.w.h;
     pActwk->sprhsize = 32;
     pActwk->sprvsize = 32;
 
-    if (pActwk->actfree[18] == 0) {
+    if (pActwk->state.block4.part == 0) {
         d1 = 1;
         for (i = 0; i <= 3; ++i) {
             if (actwkchk(&pNewActwk) == 0) {
                 pNewActwk->actno = 36;
                 pNewActwk->userflag.b.h = 5;
-                pNewActwk->actfree[18] = d1;
+                pNewActwk->state.block4.part = d1;
                 pNewActwk->xposi.w.h = pActwk->xposi.w.h;
                 d0 = d1;
                 d0 *= 64;
@@ -415,9 +415,9 @@ static void type5_init(sprite_status *pActwk) {
             ++d1;
         }
     }
-    a1 = &tbl[pActwk->actfree[18] * 2];
+    a1 = &tbl[pActwk->state.block4.part * 2];
     pActwk->xposi.w.h += (Uint16)*a1++;
-    pActwk->actfree[17] = *a1++;
+    pActwk->state.block4.step = *a1++;
 }
 
 static void type5_move(sprite_status *pActwk) {
@@ -428,21 +428,21 @@ static void type5_move(sprite_status *pActwk) {
                                 {128, 0, -128}, {128, 0, -128}, {128, 0, -128}};
 
 label1:
-    if (pActwk->actfree[16] == 0) {
-        a1 = &type5_mvtbl[pActwk->actfree[17]];
-        pActwk->actfree[16] = a1->cnt;
-        ((Sint16 *)pActwk)[26] = a1->speed;
+    if (pActwk->state.block4.phase == 0) {
+        a1 = &type5_mvtbl[pActwk->state.block4.step];
+        pActwk->state.block4.phase = a1->cnt;
+        pActwk->state.block4.motion_speed = a1->speed;
     } else {
-        d0 = ((Sint16 *)pActwk)[26];
+        d0 = pActwk->state.block4.motion_speed;
         pActwk->xspeed.w = d0;
         pActwk->xposi.l += d0 << 8;
-        --pActwk->actfree[16];
-        if (pActwk->actfree[16] == 0) {
-            ++pActwk->actfree[17];
-            if (pActwk->actfree[17] != 6)
+        --pActwk->state.block4.phase;
+        if (pActwk->state.block4.phase == 0) {
+            ++pActwk->state.block4.step;
+            if (pActwk->state.block4.step != 6)
                 goto label1;
 
-            pActwk->actfree[17] = 0;
+            pActwk->state.block4.step = 0;
             goto label1;
         }
     }
@@ -474,15 +474,15 @@ static void type6_init(sprite_status *pActwk) {
     pActwk->patbase = lrblk4pat6;
     pActwk->sprvsize = 16;
 
-    if (pActwk->actfree[18] == 0) {
-        ((Sint16 *)pActwk)[29] = pActwk->xposi.w.h;
+    if (pActwk->state.block4.part == 0) {
+        pActwk->state.block4.origin_x = pActwk->xposi.w.h;
         d1 = 1;
         for (i = 0; i <= 2; ++i) {
             if (actwkchk(&pNewActwk) == 0) {
                 pNewActwk->actno = 36;
                 pNewActwk->userflag.b.h = 6;
-                pNewActwk->actfree[18] = d1;
-                ((Sint16 *)pNewActwk)[29] = ((Sint16 *)pActwk)[29];
+                pNewActwk->state.block4.part = d1;
+                pNewActwk->state.block4.origin_x = pActwk->state.block4.origin_x;
                 d0 = (char)d1 * 16;
                 d0 *= -1;
                 d0 += pActwk->xposi.w.h;
@@ -496,11 +496,11 @@ static void type6_init(sprite_status *pActwk) {
             ++d1;
         }
     }
-    bd0 = pActwk->actfree[18];
+    bd0 = pActwk->state.block4.part;
     pActwk->patno = bd0;
     ++bd0;
-    pActwk->actfree[17] = bd0;
-    bd0 = pActwk->actfree[18];
+    pActwk->state.block4.step = bd0;
+    bd0 = pActwk->state.block4.part;
     d1 = 0;
     for (i = 0; i <= (Sint16)(Uint16)bd0; ++i) {
         d1 += 16;
@@ -508,8 +508,8 @@ static void type6_init(sprite_status *pActwk) {
     pActwk->sprhsize = d1;
     d0 = pActwk->xposi.w.h;
     d0 += (Uint16)d1;
-    ((Sint16 *)pActwk)[27] = d0;
-    pActwk->actfree[16] = 128;
+    pActwk->state.block4.motion_origin = d0;
+    pActwk->state.block4.phase = 128;
 
     type6_move(pActwk);
 }
@@ -519,10 +519,10 @@ static void type6_move(sprite_status *pActwk) {
     Uint8 d2;
 
     stk = pActwk->xposi.w.h;
-    sinset(pActwk->actfree[16], &d0, &d1);
+    sinset(pActwk->state.block4.phase, &d0, &d1);
 
     d3 = 0;
-    d2 = pActwk->actfree[17];
+    d2 = pActwk->state.block4.step;
     if (d2) {
         do {
             d3 += d0;
@@ -532,14 +532,14 @@ static void type6_move(sprite_status *pActwk) {
 
     d3 >>= 4;
     d0 = d3;
-    d0 += ((Sint16 *)pActwk)[27];
+    d0 += pActwk->state.block4.motion_origin;
     pActwk->xposi.w.h = d0;
 
     d1 = stk;
     d0 -= d1;
     d0 <<= 8;
     pActwk->xspeed.w = d0;
-    ++pActwk->actfree[16];
+    ++pActwk->state.block4.phase;
     hitchk(pActwk, &actwk[0]);
 }
 
@@ -563,25 +563,25 @@ static void type8_init(sprite_status *pActwk) {
     pActwk->sprhsize = 64;
     pActwk->sprvsize = 16;
 
-    if (pActwk->actfree[18] == 0) {
-        ((Sint16 *)pActwk)[29] = pActwk->xposi.w.h;
+    if (pActwk->state.block4.part == 0) {
+        pActwk->state.block4.origin_x = pActwk->xposi.w.h;
         if (actwkchk(&pNewActwk) == 0) {
             pNewActwk->actno = 36;
             pNewActwk->userflag.b.h = 4;
-            pNewActwk->actfree[19] = 8;
+            pNewActwk->state.block4.subtype = 8;
             pNewActwk->xposi.w.h = pActwk->xposi.w.h;
             pNewActwk->yposi.w.h = pActwk->yposi.w.h - 96;
         }
         if (actwkchk(&pNewActwk) == 0) {
             pNewActwk->actno = 36;
             pNewActwk->userflag.b.h = 8;
-            pNewActwk->actfree[18] = 1;
-            ((Sint16 *)pNewActwk)[29] = ((Sint16 *)pActwk)[29];
-            d0 = ((Sint16 *)pActwk)[29];
+            pNewActwk->state.block4.part = 1;
+            pNewActwk->state.block4.origin_x = pActwk->state.block4.origin_x;
+            d0 = pActwk->state.block4.origin_x;
             d0 -= 128;
             pNewActwk->xposi.w.h = d0;
             pNewActwk->yposi.w.h = pActwk->yposi.w.h;
-            d0 = ((Sint16 *)pActwk)[29];
+            d0 = pActwk->state.block4.origin_x;
             d0 += 128;
             pActwk->xposi.w.h = d0;
         }
@@ -595,10 +595,10 @@ static void type8_move(sprite_status *pActwk) {
     pActwk->xposi.l += pActwk->xspeed.w << 8;
     hitchk(pActwk, &actwk[0]);
     d0 = pActwk->xposi.w.h;
-    if (d0 >= ((Sint16 *)pActwk)[29]) {
-        d0 -= ((Sint16 *)pActwk)[29];
+    if (d0 >= pActwk->state.block4.origin_x) {
+        d0 -= pActwk->state.block4.origin_x;
         if (d0 == 256) {
-            pActwk->xposi.w.h = ((Sint16 *)pActwk)[29] - 256;
+            pActwk->xposi.w.h = pActwk->state.block4.origin_x - 256;
         }
     }
 }

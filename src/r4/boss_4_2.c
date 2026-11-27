@@ -1,3 +1,5 @@
+#include <stddef.h>
+#include "egg4_speed.h"
 #include "../equ.h"
 #include "boss_4_2.h"
 #include "../action.h"
@@ -19,13 +21,11 @@ typedef struct {
 static void egg4_warai_chk(sprite_status *pActwk);
 static void egg4_warai(sprite_status *pActwk);
 static Uint32 egg4_ini(sprite_status *pActwk);
-static void make_egg4meca(sprite_status *pActwk);
 static Uint32 egg4_scrset(sprite_status *pActwk);
 static Uint32 egg4_scrreset(sprite_status *pActwk);
 static Uint32 egg4_awademo1(sprite_status *pActwk);
 static void egg4_posiini(sprite_status *pActwk);
-static void make_awa(sprite_status *pActwk, sprite_status **pNewact);
-static void make_awa2(sprite_status *pActwk, sprite_status **pNewact);
+static sprite_status *make_awa(sprite_status *pActwk);
 static Uint32 egg4_awademo2(sprite_status *pActwk);
 static Uint32 egg4_awademo3(sprite_status *pActwk);
 static Uint32 egg4_movel(sprite_status *pActwk);
@@ -82,11 +82,11 @@ static Uint32 (*egg4_act_tbl[14])(sprite_status *) = {
 extern Uint16 scr_dir_tbl[];
 
 void egg4(sprite_status *pActwk) {
-    pActwk->actfree[2] &= 191;
-    if (!pActwk->actfree[1]) {
+    pActwk->state.egg4.flags &= 191;
+    if (!pActwk->state.egg4.counters.b.h) {
 
         egg4_warai_chk(pActwk);
-    } else if (--pActwk->actfree[1] == 0) {
+    } else if (--pActwk->state.egg4.counters.b.h == 0) {
         pActwk->mstno.b.h = 0;
         pActwk->patno = 0;
         pActwk->patcnt = 0;
@@ -103,7 +103,7 @@ void egg4(sprite_status *pActwk) {
 static void egg4_warai_chk(sprite_status *pActwk) {
     if (!pActwk->mstno.b.h) {
 
-        if (((Sint16 *)&actwk[0])[26] || actwk[0].r_no0 == 6) {
+        if (actwk[0].player.hurt_timer || actwk[0].r_no0 == 6) {
 
             egg4_warai(pActwk);
         }
@@ -111,7 +111,7 @@ static void egg4_warai_chk(sprite_status *pActwk) {
 }
 
 static void egg4_warai(sprite_status *pActwk) {
-    pActwk->actfree[1] = 120;
+    pActwk->state.egg4.counters.b.h = 120;
     pActwk->mstno.b.h = 1;
     pActwk->patno = 0;
     pActwk->patcnt = 0;
@@ -120,6 +120,11 @@ static void egg4_warai(sprite_status *pActwk) {
 }
 
 static Uint32 egg4_ini(sprite_status *pActwk) {
+    sprite_status *pNewact;
+
+    if (actwkchk(&pNewact) != 0)
+        return 0;
+
     pActwk->r_no0 += 2;
     pActwk->actflg = 4;
     pActwk->sprpri = 4;
@@ -129,21 +134,13 @@ static Uint32 egg4_ini(sprite_status *pActwk) {
     pActwk->patbase = egg4_pat;
     pActwk->colicnt = 2;
 
-    make_egg4meca(pActwk);
+    pActwk->state.egg4.child_slot = pNewact - actwk;
+    pNewact->state.egg4.parent_slot = pActwk - actwk;
+    pNewact->actno = 77;
+    pNewact->xposi.w.h = pActwk->xposi.w.h;
+    pNewact->yposi.w.h = pActwk->yposi.w.h;
 
     return 1;
-}
-
-static void make_egg4meca(sprite_status *pActwk) {
-    sprite_status *pNewact;
-
-    if (actwkchk(&pNewact) == 0) {
-        ((Sint16 *)pActwk)[26] = pNewact - actwk;
-        ((Sint16 *)pNewact)[25] = pActwk - actwk;
-        pNewact->actno = 77;
-        pNewact->xposi.w.h = pActwk->xposi.w.h;
-        pNewact->yposi.w.h = pActwk->yposi.w.h;
-    }
 }
 
 static Uint32 egg4_scrset(sprite_status *pActwk) {
@@ -203,22 +200,26 @@ static Uint32 egg4_awademo1(sprite_status *pActwk) {
     sprite_status *pNewact;
 
     egg4_posiini(pActwk);
-    ++pActwk->actfree[0];
+    ++pActwk->state.egg4.counters.b.l;
 
-    if (pActwk->actfree[0] == 10) {
-        make_awa2(pActwk, &pNewact);
+    if (pActwk->state.egg4.counters.b.l == 10) {
+        pNewact = make_awa(pActwk);
+        if (pNewact)
+            pNewact->r_no1 = 1;
     }
 
-    if (pActwk->actfree[0] == 20 || pActwk->actfree[0] >= 30) {
+    if (pActwk->state.egg4.counters.b.l == 20 || pActwk->state.egg4.counters.b.l >= 30) {
 
         soundset(182);
 
-        pActwk->actfree[0] = 0;
-        make_awa(pActwk, &pNewact);
+        pActwk->state.egg4.counters.b.l = 0;
+        pNewact = make_awa(pActwk);
+        if (!pNewact)
+            return 1;
 
-        pNewact->actfree[3] = pActwk->actfree[3]++;
+        pNewact->state.egg4.bubbles = pActwk->state.egg4.bubbles++;
 
-        if (pActwk->actfree[3] == 16) {
+        if (pActwk->state.egg4.bubbles == 16) {
             pActwk->r_no0 = 8;
         }
     }
@@ -238,28 +239,23 @@ static void egg4_posiini(sprite_status *pActwk) {
     }
 }
 
-static void make_awa(sprite_status *pActwk, sprite_status **pNewact) {
+static sprite_status *make_awa(sprite_status *pActwk) {
     sprite_status *pMakeact;
 
-    if (actwkchk(&pMakeact) == 0) {
-        *pNewact = pMakeact;
-        ((Sint16 *)pMakeact)[25] = pActwk - actwk;
-        pMakeact->actno = 79;
-        pMakeact->xposi.w.h = pActwk->xposi.w.h;
-        pMakeact->yposi.w.h = 1464;
-    }
-}
-
-static void make_awa2(sprite_status *pActwk, sprite_status **pNewact) {
-    make_awa(pActwk, pNewact);
-    (*pNewact)->r_no1 = 1;
+    if (actwkchk(&pMakeact) != 0)
+        return NULL;
+    pMakeact->state.egg4.parent_slot = pActwk - actwk;
+    pMakeact->actno = 79;
+    pMakeact->xposi.w.h = pActwk->xposi.w.h;
+    pMakeact->yposi.w.h = 1464;
+    return pMakeact;
 }
 
 static Uint32 egg4_awademo2(sprite_status *pActwk) {
     egg4_posiini(pActwk);
 
-    if (++pActwk->actfree[0] == 150) {
-        pActwk->actfree[0] = 0;
+    if (++pActwk->state.egg4.counters.b.l == 150) {
+        pActwk->state.egg4.counters.b.l = 0;
         pActwk->r_no0 = 10;
     }
 
@@ -267,14 +263,14 @@ static Uint32 egg4_awademo2(sprite_status *pActwk) {
 }
 
 static Uint32 egg4_awademo3(sprite_status *pActwk) {
-    if (++pActwk->actfree[0] == 150) {
+    if (++pActwk->state.egg4.counters.b.l == 150) {
         pActwk->r_no0 = 12;
-        ((Sint16 *)pActwk)[33] = 96;
+        pActwk->state.egg4.motion.w.h = 96;
         pActwk->yspeed.w = 64;
-        ((Sint16 *)pActwk)[28] = 0;
-        ((Sint16 *)pActwk)[30] = 96;
-        ((Sint16 *)pActwk)[31] = 0;
-        ((Sint16 *)pActwk)[23] = 0;
+        pActwk->state.egg4.angle.w = 0;
+        pActwk->state.egg4.offset.w.l = 96;
+        pActwk->state.egg4.offset.w.h = 0;
+        pActwk->state.egg4.counters.w = 0;
     }
 
     return 1;
@@ -283,19 +279,19 @@ static Uint32 egg4_awademo3(sprite_status *pActwk) {
 static Uint32 egg4_movel(sprite_status *pActwk) {
     egg4_hitchk(pActwk);
 
-    ((Sint16 *)pActwk)[28] += 256;
-    if (((Sint16 *)pActwk)[28] == 2048) {
+    pActwk->state.egg4.angle.w += 256;
+    if (pActwk->state.egg4.angle.w == 2048) {
         make_tama(pActwk);
     }
 
-    if (((Uint16 *)pActwk)[28] == 32768) {
+    if (pActwk->state.egg4.angle.w == 32768) {
 
-        pActwk->actfree[0] = 0;
+        pActwk->state.egg4.counters.b.l = 0;
         pActwk->r_no0 = 16;
-        pActwk->actfree[2] |= 16;
+        pActwk->state.egg4.flags |= 16;
     } else {
-        pActwk->xposi.w.h -= ((Sint16 *)pActwk)[30];
-        pActwk->yposi.w.h -= ((Sint16 *)pActwk)[31];
+        pActwk->xposi.w.h -= pActwk->state.egg4.offset.w.l;
+        pActwk->yposi.w.h -= pActwk->state.egg4.offset.w.h;
         egg4_posiset(pActwk);
     }
 
@@ -310,9 +306,9 @@ static void egg4_hitchk(sprite_status *pActwk) {
     if (pActwk->colicnt != 1)
         return;
 
-    pActwk->actfree[0] = 0;
+    pActwk->state.egg4.counters.b.l = 0;
     pActwk->r_no0 = 18;
-    pActwk->actfree[2] |= 128;
+    pActwk->state.egg4.flags |= 128;
     pActwk->mstno.b.h = 2;
     pActwk->patno = pActwk->patcnt = pActwk->pattim = pActwk->pattimm = 0;
     egg4_die(pActwk);
@@ -332,7 +328,7 @@ static void make_tama(sprite_status *pActwk) {
         if (actwkchk(&pNewact) != 0)
             break;
 
-        ((Sint16 *)pNewact)[25] = pActwk - actwk;
+        pNewact->state.egg4.parent_slot = pActwk - actwk;
         pNewact->actno = 78;
         pNewact->xposi.w.h = pActwk->xposi.w.h;
         pNewact->yposi.w.h = pActwk->yposi.w.h;
@@ -346,10 +342,10 @@ static void make_tama(sprite_status *pActwk) {
             xspdwk = -xspdwk;
         }
 
-        ((Sint16 *)pNewact)[30] = xposwk;
-        ((Sint16 *)pNewact)[31] = tama_tbl[i].ypos;
-        ((Sint32 *)pNewact)[16] = xspdwk;
-        ((Sint32 *)pNewact)[4] = tama_tbl[i].yspd;
+        pNewact->state.egg4.offset.w.l = xposwk;
+        pNewact->state.egg4.offset.w.h = tama_tbl[i].ypos;
+        pNewact->state.egg4.motion.l = xspdwk;
+        egg4_set_speed(pNewact, tama_tbl[i].yspd);
     }
 }
 
@@ -357,16 +353,16 @@ static void egg4_posiset(sprite_status *pActwk) {
     Sint16 sinwk, coswk;
     int_union xwk, ywk;
 
-    sinset(pActwk->actfree[11], &sinwk, &coswk);
-    xwk.l = ((Sint16 *)pActwk)[33];
+    sinset(pActwk->state.egg4.angle.b.h, &sinwk, &coswk);
+    xwk.l = pActwk->state.egg4.motion.w.h;
     ywk.l = pActwk->yspeed.w;
     ywk.l *= sinwk;
     xwk.l *= coswk;
     ywk.l >>= 8;
     xwk.l >>= 8;
 
-    ((Sint16 *)pActwk)[30] = xwk.w.l;
-    ((Sint16 *)pActwk)[31] = ywk.w.l;
+    pActwk->state.egg4.offset.w.l = xwk.w.l;
+    pActwk->state.egg4.offset.w.h = ywk.w.l;
     pActwk->xposi.w.h += xwk.w.l;
     pActwk->yposi.w.h += ywk.w.l;
 }
@@ -374,19 +370,19 @@ static void egg4_posiset(sprite_status *pActwk) {
 static Uint32 egg4_mover(sprite_status *pActwk) {
     egg4_hitchk(pActwk);
 
-    ((Sint16 *)pActwk)[28] -= 256;
-    if (((Sint16 *)pActwk)[28] == 30720) {
+    pActwk->state.egg4.angle.w -= 256;
+    if (pActwk->state.egg4.angle.w == 30720) {
         make_tama(pActwk);
     }
 
-    if (((Sint16 *)pActwk)[28] == 0) {
+    if (pActwk->state.egg4.angle.w == 0) {
 
-        pActwk->actfree[0] = 0;
+        pActwk->state.egg4.counters.b.l = 0;
         pActwk->r_no0 = 16;
-        pActwk->actfree[2] |= 16;
+        pActwk->state.egg4.flags |= 16;
     } else {
-        pActwk->xposi.w.h -= ((Sint16 *)pActwk)[30];
-        pActwk->yposi.w.h -= ((Sint16 *)pActwk)[31];
+        pActwk->xposi.w.h -= pActwk->state.egg4.offset.w.l;
+        pActwk->yposi.w.h -= pActwk->state.egg4.offset.w.h;
         egg4_posiset(pActwk);
     }
 
@@ -398,34 +394,34 @@ static Uint32 egg4_wait(sprite_status *pActwk) {
     char cnt;
     sprite_status *pChildact;
 
-    pActwk->actfree[2] &= 207;
+    pActwk->state.egg4.flags &= 207;
     egg4_hitchk(pActwk);
-    ++pActwk->actfree[0];
+    ++pActwk->state.egg4.counters.b.l;
 
-    if ((Sint32)pActwk->actfree[0] == 48) {
+    if ((Sint32)pActwk->state.egg4.counters.b.l == 48) {
 
-        pChildact = &actwk[((Sint16 *)pActwk)[26]];
+        pChildact = &actwk[pActwk->state.egg4.child_slot];
         pChildact->actflg ^= 1;
         pChildact->cddat ^= 1;
         pActwk->actflg ^= 1;
         pActwk->cddat ^= 1;
-    } else if (pActwk->actfree[0] == 96) {
+    } else if (pActwk->state.egg4.counters.b.l == 96) {
 
-        pActwk->actfree[0] = 0;
+        pActwk->state.egg4.counters.b.l = 0;
         if (pActwk->cddat & 1) {
 
-            pActwk->actfree[2] |= 8;
+            pActwk->state.egg4.flags |= 8;
             pActwk->r_no0 = 14;
         } else {
-            pActwk->actfree[2] &= 247;
+            pActwk->state.egg4.flags &= 247;
             pActwk->r_no0 = 12;
         }
 
-        while ((cnt = awaposi_cnt_tbl[pActwk->actfree[9]]) >= 0) {
-            if (pActwk->actfree[3] > cnt)
+        while ((cnt = awaposi_cnt_tbl[pActwk->state.egg4.formation]) >= 0) {
+            if (pActwk->state.egg4.bubbles > cnt)
                 break;
 
-            ++pActwk->actfree[9];
+            ++pActwk->state.egg4.formation;
             pActwk->r_no0 = 22;
         }
     }
@@ -434,25 +430,25 @@ static Uint32 egg4_wait(sprite_status *pActwk) {
 }
 
 static Uint32 egg4_die(sprite_status *pActwk) {
-    ++pActwk->actfree[0];
+    ++pActwk->state.egg4.counters.b.l;
 
-    if (pActwk->actfree[0] < 60) {
+    if (pActwk->state.egg4.counters.b.l < 60) {
         bom_set(pActwk);
-    } else if (pActwk->actfree[0] == 60) {
+    } else if (pActwk->state.egg4.counters.b.l == 60) {
 
         pActwk->mstno.b.h = 3;
-        pActwk->actfree[1] = 255;
+        pActwk->state.egg4.counters.b.h = 255;
         pActwk->patno = pActwk->patcnt = pActwk->pattim = pActwk->pattimm = 0;
 
         pActwk->patno = 1;
-    } else if (pActwk->actfree[0] == 61) {
+    } else if (pActwk->state.egg4.counters.b.l == 61) {
 
-        pActwk->actfree[0] = 0;
+        pActwk->state.egg4.counters.b.l = 0;
         pActwk->r_no0 = 20;
         pActwk->actflg |= 1;
         pActwk->cddat |= 1;
-        actwk[((Sint16 *)pActwk)[26]].actflg |= 1;
-        actwk[((Sint16 *)pActwk)[26]].cddat |= 1;
+        actwk[pActwk->state.egg4.child_slot].actflg |= 1;
+        actwk[pActwk->state.egg4.child_slot].cddat |= 1;
         scoreup(100);
     }
 
@@ -467,7 +463,7 @@ static void bom_set(sprite_status *pActwk) {
     sprite_status *pNewact;
 
     tmwk.l = 0;
-    tmwk.b.b4 = pActwk->actfree[0];
+    tmwk.b.b4 = pActwk->state.egg4.counters.b.l;
     wk = tmwk.l;
     tmwk.w.l = wk % 4;
     tmwk.w.h = wk / 4;
@@ -488,7 +484,7 @@ static void bom_set(sprite_status *pActwk) {
 }
 
 static Uint32 egg4_esc(sprite_status *pActwk) {
-    if (++pActwk->actfree[0] < 60) {
+    if (++pActwk->state.egg4.counters.b.l < 60) {
         return 1;
     }
 
@@ -496,7 +492,7 @@ static Uint32 egg4_esc(sprite_status *pActwk) {
     if (pActwk->xposi.w.h >= 2864) {
 
         pActwk->r_no0 = 4;
-        frameout(&actwk[((Sint16 *)pActwk)[26]]);
+        frameout(&actwk[pActwk->state.egg4.child_slot]);
     }
 
     return 1;
@@ -505,18 +501,18 @@ static Uint32 egg4_esc(sprite_status *pActwk) {
 static Uint32 egg4_movec(sprite_status *pActwk) {
     int_union offswk;
 
-    ++pActwk->actfree[0];
+    ++pActwk->state.egg4.counters.b.l;
 
-    switch (pActwk->actfree[0]) {
+    switch (pActwk->state.egg4.counters.b.l) {
 
     case 20:
         egg4_warai(pActwk);
-        pActwk->actfree[8] = 0;
-        pActwk->actfree[2] |= 32;
+        pActwk->state.egg4.next_bubble = 0;
+        pActwk->state.egg4.flags |= 32;
         break;
 
     case 21:
-        pActwk->actfree[2] &= 223;
+        pActwk->state.egg4.flags &= 223;
         break;
 
     case 45:
@@ -524,7 +520,7 @@ static Uint32 egg4_movec(sprite_status *pActwk) {
         break;
     }
 
-    if (pActwk->actfree[2] & 8) {
+    if (pActwk->state.egg4.flags & 8) {
 
         pActwk->xposi.l += 65536;
         if (pActwk->xposi.w.h >= 2736)
@@ -538,21 +534,21 @@ static Uint32 egg4_movec(sprite_status *pActwk) {
     return 1;
 
 label1:
-    ((Sint32 *)pActwk)[15] *= -1;
-    ((Uint16 *)pActwk)[28] += 32768;
+    pActwk->state.egg4.offset.l *= -1;
+    pActwk->state.egg4.angle.w += 32768;
     pActwk->xposi.w.h = 2640;
     pActwk->xposi.w.l = 0;
 
-    offswk.w.h = ((Sint16 *)pActwk)[30];
-    offswk.w.l = ((Sint16 *)pActwk)[31];
+    offswk.w.h = pActwk->state.egg4.offset.w.l;
+    offswk.w.l = pActwk->state.egg4.offset.w.h;
     pActwk->xposi.l += offswk.l;
 
     pActwk->yposi.w.h = 1312;
     pActwk->yposi.w.l = 0;
 
-    pActwk->actfree[0] = 0;
+    pActwk->state.egg4.counters.b.l = 0;
     pActwk->r_no0 = 16;
-    pActwk->actfree[2] |= 16;
+    pActwk->state.egg4.flags |= 16;
 
     return 1;
 }
@@ -615,7 +611,7 @@ static void egg4meca_ini(sprite_status *pActwk) {
 static void egg4meca_01(sprite_status *pActwk) {
     sprite_status *pEggact;
 
-    pEggact = &actwk[((Sint16 *)pActwk)[25]];
+    pEggact = &actwk[pActwk->state.egg4.parent_slot];
     pActwk->xposi.w.h = pEggact->xposi.w.h;
     pActwk->yposi.w.h = pEggact->yposi.w.h;
 }
@@ -648,14 +644,14 @@ static Uint32 egg4awa_ini(sprite_status *pActwk) {
         RndNum.w.l += 128;
     }
 
-    ((Sint16 *)pActwk)[29] = RndNum.w.l;
+    pActwk->state.egg4.angle_step = RndNum.w.l;
 
     uRndNum.l = random();
     uRndNum.w.h = 0;
     uRndNum.w.l = (Sint16)(uRndNum.l % 16 + 10);
-    ((Sint16 *)pActwk)[33] = uRndNum.w.l;
+    pActwk->state.egg4.motion.w.h = uRndNum.w.l;
 
-    egg4awa_deru(pActwk);
+    return egg4awa_deru(pActwk);
 }
 
 static Uint32 egg4awa_deru(sprite_status *pActwk) {
@@ -669,20 +665,20 @@ static Uint32 egg4awa_deru(sprite_status *pActwk) {
             return egg4awa_out(pActwk);
         }
     } else {
-        pEggact = &actwk[((Sint16 *)pActwk)[25]];
+        pEggact = &actwk[pActwk->state.egg4.parent_slot];
         if (pEggact->yposi.w.h >= pActwk->yposi.w.h) {
 
             if ((xwk = pActwk->xposi.w.h - pEggact->xposi.w.h) >= 0) {
 
-                ((Uint16 *)pActwk)[28] = 32768;
+                pActwk->state.egg4.angle.w = 32768;
             } else {
-                ((Uint16 *)pActwk)[28] = 0;
+                pActwk->state.egg4.angle.w = 0;
             }
 
-            ((Sint16 *)pActwk)[33] = xwk;
+            pActwk->state.egg4.motion.w.h = xwk;
             pActwk->yspeed.w = xwk;
-            ((Sint16 *)pActwk)[30] = -xwk;
-            ((Sint16 *)pActwk)[31] = 0;
+            pActwk->state.egg4.offset.w.l = -xwk;
+            pActwk->state.egg4.offset.w.h = 0;
             pActwk->xposi.w.h = pEggact->xposi.w.h;
             pActwk->yposi.w.h = pEggact->yposi.w.h;
             pActwk->r_no0 = 4;
@@ -691,9 +687,9 @@ static Uint32 egg4awa_deru(sprite_status *pActwk) {
         }
     }
 
-    ((Sint16 *)pActwk)[28] += ((Sint16 *)pActwk)[29];
+    pActwk->state.egg4.angle.w += pActwk->state.egg4.angle_step;
 
-    pActwk->xposi.w.h -= ((Sint16 *)pActwk)[30];
+    pActwk->xposi.w.h -= pActwk->state.egg4.offset.w.l;
     egg4_posiset(pActwk);
 
     if (pActwk->patcnt == 4) {
@@ -709,27 +705,27 @@ static Uint32 egg4awa_tuku(sprite_status *pActwk) {
     sprite_status *pEggact;
     Sint16 RadSpd;
 
-    pEggact = &actwk[((Sint16 *)pActwk)[25]];
+    pEggact = &actwk[pActwk->state.egg4.parent_slot];
     pActwk->xposi.w.h = pEggact->xposi.w.h;
     pActwk->yposi.w.h = pEggact->yposi.w.h;
     egg4_posiset(pActwk);
 
-    if ((RadSpd = ((Sint16 *)pActwk)[29]) >= 0) {
+    if ((RadSpd = pActwk->state.egg4.angle_step) >= 0) {
         RadSpd *= -1;
     }
 
-    ((Sint16 *)pActwk)[28] += RadSpd;
+    pActwk->state.egg4.angle.w += RadSpd;
     if (pEggact->r_no0 == 10) {
-        ((Sint16 *)pActwk)[30] = 0;
-        ((Sint16 *)pActwk)[31] = 0;
+        pActwk->state.egg4.offset.w.l = 0;
+        pActwk->state.egg4.offset.w.h = 0;
         pActwk->r_no0 = 6;
         pActwk->xposi.l = pEggact->xposi.l;
         pActwk->yposi.l = pEggact->yposi.l;
 
-        RadSpd = (char)pActwk->actfree[3];
+        RadSpd = (char)pActwk->state.egg4.bubbles;
         RadSpd = (Uint16)RadSpd << 12;
-        ((Sint16 *)pActwk)[28] = RadSpd;
-        ((Sint16 *)pActwk)[33] = 16;
+        pActwk->state.egg4.angle.w = RadSpd;
+        pActwk->state.egg4.motion.w.h = 16;
         pActwk->yspeed.w = 16;
     }
 
@@ -740,35 +736,35 @@ static Uint32 egg4awa_hiro(sprite_status *pActwk) {
     Sint32 flg;
     sprite_status *pEggact;
 
-    if (pActwk->actfree[2] & 2) {
+    if (pActwk->state.egg4.flags & 2) {
         awa_hitchk(pActwk);
     }
 
     flg = 0;
 
-    pEggact = &actwk[((Sint16 *)pActwk)[25]];
+    pEggact = &actwk[pActwk->state.egg4.parent_slot];
     pActwk->xposi.l = pEggact->xposi.l;
     pActwk->yposi.l = pEggact->yposi.l;
 
-    if ((Sint32)((Sint16 *)pActwk)[33] < 48) {
-        ((Sint32 *)pActwk)[16] += 16384;
+    if ((Sint32)pActwk->state.egg4.motion.w.h < 48) {
+        pActwk->state.egg4.motion.l += 16384;
     } else {
-        ((Sint16 *)pActwk)[33] = 48;
+        pActwk->state.egg4.motion.w.h = 48;
         ++flg;
     }
 
     if ((Sint32)pActwk->yspeed.w < 48) {
-        ((Sint32 *)pActwk)[4] += 16384;
+        egg4_set_speed(pActwk, egg4_speed(pActwk) + 16384);
     } else {
         pActwk->yspeed.w = 48;
         ++flg;
     }
 
-    if (pEggact->actfree[2] & 8) {
+    if (pEggact->state.egg4.flags & 8) {
 
-        ((Sint16 *)pActwk)[28] += 1152;
+        pActwk->state.egg4.angle.w += 1152;
     } else {
-        ((Sint16 *)pActwk)[28] -= 1152;
+        pActwk->state.egg4.angle.w -= 1152;
     }
 
     egg4_posiset(pActwk);
@@ -780,14 +776,14 @@ static Uint32 egg4awa_hiro(sprite_status *pActwk) {
 
     if (flg == 2) {
         pActwk->r_no0 = 8;
-        flg = pActwk->actfree[2];
+        flg = pActwk->state.egg4.flags;
 
-        if (!(pActwk->actfree[2] & 2)) {
+        if (!(pActwk->state.egg4.flags & 2)) {
             pActwk->colino = 255;
             pActwk->colicnt = 2;
         }
 
-        pActwk->actfree[2] |= 2;
+        pActwk->state.egg4.flags |= 2;
     }
 
     patchg(pActwk, egg4awa_pchg);
@@ -799,13 +795,13 @@ static void awa_hitchk(sprite_status *pActwk) {
     sprite_status *pEggact;
     Uint8 flgwk;
 
-    pEggact = &actwk[((Sint16 *)pActwk)[25]];
+    pEggact = &actwk[pActwk->state.egg4.parent_slot];
     if (pEggact->r_no0 != 20) {
         if (pActwk->colino)
             return;
 
-        flgwk = pEggact->actfree[2];
-        pEggact->actfree[2] |= 64;
+        flgwk = pEggact->state.egg4.flags;
+        pEggact->state.egg4.flags |= 64;
         if (flgwk & 64) {
 
             pActwk->colino = 255;
@@ -817,34 +813,34 @@ static void awa_hitchk(sprite_status *pActwk) {
     pActwk->r_no0 = 12;
     pActwk->mstno.b.h = 4;
     pActwk->patno = pActwk->patcnt = pActwk->pattim = pActwk->pattimm = 0;
-    --pEggact->actfree[3];
+    --pEggact->state.egg4.bubbles;
     egg4awa_del(pActwk);
 }
 
 static Uint32 egg4awa_roll(sprite_status *pActwk) {
     sprite_status *pEggact;
 
-    pEggact = &actwk[((Sint16 *)pActwk)[25]];
+    pEggact = &actwk[pActwk->state.egg4.parent_slot];
     pActwk->xposi.l = pEggact->xposi.l;
     pActwk->yposi.l = pEggact->yposi.l;
 
-    if (pEggact->actfree[2] & 16) {
+    if (pEggact->state.egg4.flags & 16) {
         pActwk->r_no0 = 10;
         return egg4awa_ychg(pActwk);
     }
 
-    if (pEggact->actfree[2] & 32) {
+    if (pEggact->state.egg4.flags & 32) {
         pActwk->r_no0 = 16;
         pActwk->sprpri = 3;
         return egg4awa_chi(pActwk);
     }
 
     awa_hitchk(pActwk);
-    if (pEggact->actfree[2] & 8) {
+    if (pEggact->state.egg4.flags & 8) {
 
-        ((Sint16 *)pActwk)[28] += 384;
+        pActwk->state.egg4.angle.w += 384;
     } else {
-        ((Sint16 *)pActwk)[28] -= 384;
+        pActwk->state.egg4.angle.w -= 384;
     }
 
     egg4_posiset(pActwk);
@@ -856,17 +852,17 @@ static Uint32 egg4awa_ychg(sprite_status *pActwk) {
 
     awa_hitchk(pActwk);
 
-    pEggact = &actwk[((Sint16 *)pActwk)[25]];
+    pEggact = &actwk[pActwk->state.egg4.parent_slot];
     pActwk->xposi.l = pEggact->xposi.l;
     pActwk->yposi.l = pEggact->yposi.l;
 
     if (pActwk->r_no1) {
 
-        ((Sint32 *)pActwk)[16] -= 65536;
-        if (((Sint32 *)pActwk)[16] > -3145728) {
+        pActwk->state.egg4.motion.l -= 65536;
+        if (pActwk->state.egg4.motion.l > -3145728) {
             ychg_ret(pActwk, pEggact);
         } else {
-            ((Sint32 *)pActwk)[16] = 3145728;
+            pActwk->state.egg4.motion.l = 3145728;
             pActwk->r_no0 = 8;
 
             ychg_rad_endproc(pActwk);
@@ -874,7 +870,7 @@ static Uint32 egg4awa_ychg(sprite_status *pActwk) {
             pActwk->r_no1 = 0;
         }
     } else {
-        if ((((Sint32 *)pActwk)[16] -= 65536) < 0) {
+        if ((pActwk->state.egg4.motion.l -= 65536) < 0) {
 
             ++pActwk->r_no1;
         }
@@ -891,14 +887,14 @@ static void ychg_ret(sprite_status *pActwk, sprite_status *pEggwk) {
 
     spdwk = 1152;
 
-    if (!(pEggwk->actfree[2]) & 8) {
+    if (!(pEggwk->state.egg4.flags) & 8) {
         spdwk *= -1;
     }
 
-    ((Sint16 *)pActwk)[28] += spdwk;
+    pActwk->state.egg4.angle.w += spdwk;
 
-    radwk = pActwk->actfree[11] - 64;
-    if (pEggwk->actfree[2] & 8) {
+    radwk = pActwk->state.egg4.angle.b.h - 64;
+    if (pEggwk->state.egg4.flags & 8) {
         radwk ^= 128;
     }
 
@@ -915,14 +911,14 @@ static void ychg_ret(sprite_status *pActwk, sprite_status *pEggwk) {
 static void ychg_rad_endproc(sprite_status *pActwk) {
     Uint16 radwk;
 
-    radwk = ((Uint16 *)pActwk)[28];
+    radwk = pActwk->state.egg4.angle.w;
 
     if (radwk < 16384) {
 
-        ((Uint16 *)pActwk)[28] = 32768 - radwk;
+        pActwk->state.egg4.angle.w = 32768 - radwk;
 
     } else {
-        ((Uint16 *)pActwk)[28] = 32768 - radwk;
+        pActwk->state.egg4.angle.w = 32768 - radwk;
     }
 }
 
@@ -947,32 +943,32 @@ static Uint32 egg4awa_chi(sprite_status *pActwk) {
 
     awa_hitchk(pActwk);
 
-    pEggact = &actwk[((Sint16 *)pActwk)[25]];
+    pEggact = &actwk[pActwk->state.egg4.parent_slot];
     pActwk->xposi.l = pEggact->xposi.l;
     pActwk->yposi.l = pEggact->yposi.l;
-    ((Sint32 *)pActwk)[16] -= 65536;
-    ((Sint32 *)pActwk)[4] -= 65536;
+    pActwk->state.egg4.motion.l -= 65536;
+    egg4_set_speed(pActwk, egg4_speed(pActwk) - 65536);
 
-    if (((Sint32 *)pActwk)[16] <= 0x100000) {
+    if (pActwk->state.egg4.motion.l <= 0x100000) {
 
-        cntwk = pEggact->actfree[3];
+        cntwk = pEggact->state.egg4.bubbles;
         radwk = rad_tbl[cntwk];
-        radwk *= pEggact->actfree[8];
-        ((Sint16 *)pActwk)[28] = radwk;
+        radwk *= pEggact->state.egg4.next_bubble;
+        pActwk->state.egg4.angle.w = radwk;
 
-        ++pEggact->actfree[8];
+        ++pEggact->state.egg4.next_bubble;
 
-        ((Sint32 *)pActwk)[16] = 0x100000;
-        ((Sint32 *)pActwk)[4] = 0x100000;
+        pActwk->state.egg4.motion.l = 0x100000;
+        egg4_set_speed(pActwk, 0x100000);
         pActwk->r_no0 = 6;
     }
 
     awa_hitchk(pActwk);
-    if (pEggact->actfree[2] & 8) {
+    if (pEggact->state.egg4.flags & 8) {
 
-        ((Sint16 *)pActwk)[28] += 1152;
+        pActwk->state.egg4.angle.w += 1152;
     } else {
-        ((Sint16 *)pActwk)[28] -= 1152;
+        pActwk->state.egg4.angle.w -= 1152;
     }
 
     egg4_posiset(pActwk);
@@ -1004,23 +1000,23 @@ static Uint32 egg4tama_ini(sprite_status *pActwk) {
     pActwk->sproffset = 798;
     pActwk->patbase = egg4tama_pat;
 
-    egg4tama_01(pActwk);
+    return egg4tama_01(pActwk);
 }
 
 static Uint32 egg4tama_01(sprite_status *pActwk) {
     sprite_status *pEggact;
 
-    pEggact = &actwk[((Sint16 *)pActwk)[25]];
-    if (pEggact->actfree[2] & 128) {
+    pEggact = &actwk[pActwk->state.egg4.parent_slot];
+    if (pEggact->state.egg4.flags & 128) {
         return egg4tama_kill(pActwk);
     }
 
     pActwk->xposi.w.h = pEggact->xposi.w.h;
     pActwk->yposi.w.h = pEggact->yposi.w.h;
-    pActwk->xposi.w.h += ((Sint16 *)pActwk)[30];
-    pActwk->yposi.w.h += ((Sint16 *)pActwk)[31];
+    pActwk->xposi.w.h += pActwk->state.egg4.offset.w.l;
+    pActwk->yposi.w.h += pActwk->state.egg4.offset.w.h;
 
-    if (++pActwk->actfree[0] == 45) {
+    if (++pActwk->state.egg4.counters.b.l == 45) {
         pActwk->colino = 254;
         pActwk->colicnt = 2;
         pActwk->r_no0 += 2;
@@ -1032,13 +1028,13 @@ static Uint32 egg4tama_01(sprite_status *pActwk) {
 static Uint32 egg4tama_02(sprite_status *pActwk) {
     sprite_status *pEggact;
 
-    pEggact = &actwk[((Sint16 *)pActwk)[25]];
-    if (pEggact->actfree[2] & 128) {
+    pEggact = &actwk[pActwk->state.egg4.parent_slot];
+    if (pEggact->state.egg4.flags & 128) {
         return egg4tama_kill(pActwk);
     }
 
-    pActwk->xposi.l += ((Sint32 *)pActwk)[16];
-    pActwk->yposi.l += ((Sint32 *)pActwk)[4];
+    pActwk->xposi.l += pActwk->state.egg4.motion.l;
+    pActwk->yposi.l += egg4_speed(pActwk);
 
     if (frameout_chk(pActwk) != 0) {
         return egg4tama_kill(pActwk);

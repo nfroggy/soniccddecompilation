@@ -52,7 +52,7 @@ void tonbo(sprite_status *pActwk) {
         return;
     act_tbl[pActwk->r_no0 / 2](pActwk);
     actionsub(pActwk);
-    temp = ((Sint16 *)pActwk)[33];
+    temp = pActwk->state.dragonfly.origin_x;
     frameout_s00(pActwk, temp);
 }
 
@@ -65,22 +65,22 @@ static void act_init(sprite_status *pActwk) {
     pActwk->sprhsize = 28;
     pActwk->sprvsize = 16;
     pActwk->sproffset = 9238;
-    ((Sint16 *)pActwk)[33] = pActwk->xposi.w.h;
-    *(Sint32 *)&pActwk->actfree[0] = pActwk->yposi.l;
+    pActwk->state.dragonfly.origin_x = pActwk->xposi.w.h;
+    pActwk->state.dragonfly.origin_y = pActwk->yposi.l;
 
     if (!pActwk->userflag.b.h) {
         pActwk->patbase = pat_tonbo_e;
-        ((Sint32 *)pActwk)[13] = -65536;
-        ((Sint16 *)pActwk)[28] = 4;
-        ((Sint16 *)pActwk)[30] = 256;
+        pActwk->state.dragonfly.velocity_x = -65536;
+        pActwk->state.dragonfly.step = 4;
+        pActwk->state.dragonfly.period = 256;
     } else {
         pActwk->patbase = pat_tonbo_b;
-        ((Sint32 *)pActwk)[13] = -32768;
-        ((Sint16 *)pActwk)[28] = 1;
-        ((Sint16 *)pActwk)[30] = 512;
+        pActwk->state.dragonfly.velocity_x = -32768;
+        pActwk->state.dragonfly.step = 1;
+        pActwk->state.dragonfly.period = 512;
     }
-    ((Sint16 *)pActwk)[29] = ((Sint16 *)pActwk)[30];
-    ((Sint16 *)pActwk)[29] >>= 1;
+    pActwk->state.dragonfly.timer = pActwk->state.dragonfly.period;
+    pActwk->state.dragonfly.timer >>= 1;
 }
 
 static void act_lr(sprite_status *pActwk) {
@@ -88,20 +88,20 @@ static void act_lr(sprite_status *pActwk) {
     Sint16 cos;
     int_union sinl;
 
-    pActwk->xposi.l += ((Sint32 *)pActwk)[13];
-    sinset(pActwk->actfree[4], &sin, &cos);
+    pActwk->xposi.l += pActwk->state.dragonfly.velocity_x;
+    sinset(pActwk->state.dragonfly.angle.b.l, &sin, &cos);
     sinl.l = 0;
     sinl.w.h = sin;
 
     sinl.l >>= 4;
-    pActwk->yposi.l = *(Sint32 *)&pActwk->actfree[0] + sinl.l;
+    pActwk->yposi.l = pActwk->state.dragonfly.origin_y + sinl.l;
 
-    ((Sint16 *)pActwk)[25] += ((Sint16 *)pActwk)[28];
+    pActwk->state.dragonfly.angle.w += pActwk->state.dragonfly.step;
 
-    --((Sint16 *)pActwk)[29];
-    if (!((Sint16 *)pActwk)[29]) {
-        ((Sint16 *)pActwk)[29] = ((Sint16 *)pActwk)[30];
-        ((Sint32 *)pActwk)[13] *= -1;
+    --pActwk->state.dragonfly.timer;
+    if (!pActwk->state.dragonfly.timer) {
+        pActwk->state.dragonfly.timer = pActwk->state.dragonfly.period;
+        pActwk->state.dragonfly.velocity_x *= -1;
         pActwk->actflg ^= 1;
         pActwk->cddat ^= 1;
     }

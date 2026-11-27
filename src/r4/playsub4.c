@@ -270,7 +270,7 @@ void marker_move2(sprite_status *markerwk) { patchg(markerwk, markerchg); }
 void tensuu_set(sprite_status *tensuuwk) {
     if (tensuuwk->r_no1 != 0)
         return;
-    tensuu0(tensuuwk, tensuuwk->actfree[21] >> 1);
+    tensuu0(tensuuwk, tensuuwk->explosion.combo >> 9);
 }
 
 void tensuu0(sprite_status *tensuuwk, Uint8 uf_data) {
@@ -545,11 +545,11 @@ void muteki_sub(sprite_status *bariawk) {
         cal_no -= 4;
     cal_no = cal_no * 24 + 4;
     ppw_offset.b.l = ppw_offset.b.l - cal_no;
-    cal_no = bariawk->actfree[6];
+    cal_no = bariawk->state.trail_offset;
     ppw_offset.b.l = ppw_offset.b.l - cal_no;
     if ((cal_no += 4) >= 24)
         cal_no = 0;
-    bariawk->actfree[6] = cal_no;
+    bariawk->state.trail_offset = cal_no;
 
     bariawk->xposi.w.h = playposiwk[ppw_offset.w / 2];
     bariawk->yposi.w.h = playposiwk[ppw_offset.w / 2 + 1];
@@ -594,22 +594,22 @@ void plairset(void) {
     }
 
     pl_air = 30;
-    actwk[7].actfree[8] = 0;
+    actwk[7].state.air_bubble.group_count = 0;
 }
 
 void plawamaster(sprite_status *pActwk) {
-    if (!((Uint16 *)pActwk)[24]) {
+    if (!pActwk->state.air_bubble.drown_timer) {
         if (actwk[0].r_no0 >= 6)
             return;
         if (!(actwk[0].cddat & 64))
             return;
-        if (--((Sint16 *)pActwk)[30] >= 0) {
+        if (--pActwk->state.air_bubble.timer >= 0) {
             plawamaster_jump(pActwk);
             return;
         }
-        ((Sint16 *)pActwk)[30] = 59;
-        ((Sint16 *)pActwk)[29] = 1;
-        pActwk->actfree[10] = random() & 1;
+        pActwk->state.air_bubble.timer = 59;
+        pActwk->state.air_bubble.burst.w = 1;
+        pActwk->state.air_bubble.remaining = random() & 1;
 
         if (pl_air != 25) {
             if (pl_air != 20) {
@@ -619,9 +619,9 @@ void plawamaster(sprite_status *pActwk) {
                         if (!(gametimer.b.l & 32))
                             soundset(223);
 
-                        if (--pActwk->actfree[8] & 128) {
-                            pActwk->actfree[8] = pActwk->actfree[9];
-                            pActwk->actfree[12] |= 128;
+                        if (--pActwk->state.air_bubble.group_count & 128) {
+                            pActwk->state.air_bubble.group_count = pActwk->state.air_bubble.group_period;
+                            pActwk->state.air_bubble.burst.b.l |= 128;
                         }
                     }
                 }
@@ -634,11 +634,11 @@ void plawamaster(sprite_status *pActwk) {
         }
 
         plairset();
-        actwk[0].actfree[2] = 129;
+        actwk[0].player.movement_flags = 129;
         soundset(182);
-        pActwk->actfree[10] = 10;
-        ((Sint16 *)pActwk)[29] = 1;
-        ((Sint16 *)pActwk)[24] = 120;
+        pActwk->state.air_bubble.remaining = 10;
+        pActwk->state.air_bubble.burst.w = 1;
+        pActwk->state.air_bubble.drown_timer = 120;
 
         jumpcolsub();
         actwk[0].mstno.b.h = 23;
@@ -653,7 +653,7 @@ void plawamaster(sprite_status *pActwk) {
         return;
     }
 
-    if (!(--((Sint16 *)pActwk)[24])) {
+    if (!(--pActwk->state.air_bubble.drown_timer)) {
         actwk[0].r_no0 = 6;
         return;
     }
@@ -666,9 +666,9 @@ void plawamaster(sprite_status *pActwk) {
 void plawamaster_jump0(sprite_status *pActwk) { plawamaster_jump2(pActwk); }
 
 void plawamaster_jump(sprite_status *pActwk) {
-    if (!((Sint16 *)pActwk)[29])
+    if (!pActwk->state.air_bubble.burst.w)
         return;
-    if (--((Sint16 *)pActwk)[31] >= 0)
+    if (--pActwk->state.air_bubble.spawn_timer >= 0)
         return;
     plawamaster_jump2(pActwk);
 }
@@ -677,7 +677,7 @@ void plawamaster_jump2(sprite_status *pActwk) {
     sprite_status *pNewactwk;
     Sint16 wD0;
 
-    ((Sint16 *)pActwk)[31] = (Uint16)random() & 15;
+    pActwk->state.air_bubble.spawn_timer = (Uint16)random() & 15;
     if (actwkchk(&pNewactwk) == 0) {
         pNewactwk->actno = 33;
         pNewactwk->xposi.w.h = actwk[0].xposi.w.h;
@@ -691,8 +691,8 @@ void plawamaster_jump2(sprite_status *pActwk) {
         pNewactwk->yposi.w.h = actwk[0].yposi.w.h;
         pNewactwk->userflag.b.h = 6;
 
-        if (((Uint16 *)pActwk)[24]) {
-            ((Uint16 *)pActwk)[31] &= 7;
+        if (pActwk->state.air_bubble.drown_timer) {
+            pActwk->state.air_bubble.spawn_timer &= 7;
             pActwk + 1;
             pNewactwk->yposi.w.h = actwk[0].yposi.w.h - 12;
             pNewactwk->direc.b.h = random() & 255;
@@ -700,29 +700,29 @@ void plawamaster_jump2(sprite_status *pActwk) {
                 pNewactwk->userflag.b.h = 14;
         } else {
 
-            if (pActwk->actfree[12] & 128) {
+            if (pActwk->state.air_bubble.burst.b.l & 128) {
                 pNewactwk->sproffset = 8192;
                 if (!(random() & 3)) {
-                    if (pActwk->actfree[12] & 64)
+                    if (pActwk->state.air_bubble.burst.b.l & 64)
                         goto label1;
-                    pActwk->actfree[12] |= 64;
+                    pActwk->state.air_bubble.burst.b.l |= 64;
                     pNewactwk->userflag.b.h = (Uint16)pl_air >> 1 & 255;
-                    ((Sint16 *)pNewactwk)[30] = 28;
+                    pNewactwk->state.air_bubble.timer = 28;
                 }
 
-                if (!pActwk->actfree[10]) {
-                    if (pActwk->actfree[12] & 64)
+                if (!pActwk->state.air_bubble.remaining) {
+                    if (pActwk->state.air_bubble.burst.b.l & 64)
                         goto label1;
-                    pActwk->actfree[12] |= 64;
+                    pActwk->state.air_bubble.burst.b.l |= 64;
                     pNewactwk->userflag.b.h = pl_air >> 1 & 255;
-                    ((Sint16 *)pNewactwk)[30] = 28;
+                    pNewactwk->state.air_bubble.timer = 28;
                 }
             }
         }
 
     label1:
-        if (--pActwk->actfree[10] & 128)
-            ((Sint16 *)pActwk)[29] = 0;
+        if (--pActwk->state.air_bubble.remaining & 128)
+            pActwk->state.air_bubble.burst.w = 0;
     }
 }
 
@@ -745,12 +745,12 @@ void plawainit(sprite_status *pActwk) {
         pActwk->r_no0 += 8;
         pActwk->patbase = awapat;
         pActwk->sproffset |= 1162;
-        pActwk->actfree[9] = pActwk->userflag.b.h & 127;
+        pActwk->state.air_bubble.group_period = pActwk->userflag.b.h & 127;
         plawamaster(pActwk);
     } else {
 
         pActwk->mstno.b.h = pActwk->userflag.b.h;
-        ((Sint16 *)pActwk)[26] = pActwk->xposi.w.h;
+        pActwk->state.air_bubble.origin_x = pActwk->xposi.w.h;
         pActwk->yspeed.w = -136;
         plawamove(pActwk);
     }
@@ -774,10 +774,10 @@ void plawamove2(sprite_status *pActwk) {
     }
 
     if (watercoliflag)
-        ((Sint16 *)pActwk)[26] += 4;
+        pActwk->state.air_bubble.origin_x += 4;
 
     pActwk->xposi.w.h = (Sint16)(char)awasintbl[pActwk->direc.b.h++ + 1 & 127] +
-                        ((Sint16 *)pActwk)[26];
+                        pActwk->state.air_bubble.origin_x;
 
     plawasub(pActwk);
     speedset2(pActwk);
@@ -801,7 +801,7 @@ void plawamove5(sprite_status *pActwk) {
         frameout(pActwk);
         return;
     }
-    if (!(--((Sint16 *)pActwk)[30])) {
+    if (!(--pActwk->state.air_bubble.timer)) {
         pActwk->r_no0 = 14;
         pActwk->mstno.b.h += 7;
         if (pActwk->mstno.b.h > 15)
@@ -819,10 +819,10 @@ void plawamove5(sprite_status *pActwk) {
 }
 
 void plawasub(sprite_status *pActwk) {
-    if (((Sint16 *)pActwk)[30]) {
-        if (!(--((Sint16 *)pActwk)[30])) {
+    if (pActwk->state.air_bubble.timer) {
+        if (!(--pActwk->state.air_bubble.timer)) {
             if (pActwk->mstno.b.h < 7) {
-                ((Sint16 *)pActwk)[30] = 15;
+                pActwk->state.air_bubble.timer = 15;
                 pActwk->yspeed.w = 0;
                 pActwk->actflg = 129;
                 pActwk->xposi.w.h = pActwk->xposi.w.h - scra_h_posit.w.h + 128;
@@ -851,11 +851,11 @@ void wave_init(sprite_status *pActwk) {
 void wave_move(sprite_status *pActwk) {
     Sint16 wave_tbl[2] = {-96, 96};
 
-    if (++pActwk->actfree[0] >= 4) {
-        pActwk->actfree[0] = 0;
+    if (++pActwk->state.countdown >= 4) {
+        pActwk->state.countdown = 0;
     }
     pActwk->xposi.w.h =
-        scra_h_posit.w.h + 160 + wave_tbl[pActwk->actfree[0] / 2];
+        scra_h_posit.w.h + 160 + wave_tbl[pActwk->state.countdown / 2];
     pActwk->yposi.w.h = waterposi + 2;
     patchg(pActwk, wavechg);
 }
@@ -881,7 +881,7 @@ void bou_move0(sprite_status *pActwk) {
     Sint16 wD0, wD1;
 
     if (bou_coli(pActwk) != 0) {
-        actwk[0].actfree[2] |= 1;
+        actwk[0].player.movement_flags |= 1;
 
         actwk[0].xposi.w.h = pActwk->xposi.w.h;
 
@@ -898,9 +898,9 @@ void bou_move0(sprite_status *pActwk) {
         pActwk->actflg |= wD1;
         actwk[0].xposi.w.h += wD0;
         actwk[0].mstno.b.h = 17;
-        ((Sint16 *)pActwk)[23] = 180;
+        pActwk->state.bar_timer = 180;
         if (pActwk->userflag.b.h)
-            ((Sint16 *)pActwk)[23] = 60;
+            pActwk->state.bar_timer = 60;
 
         pActwk->r_no0 += 2;
     }
@@ -908,7 +908,7 @@ void bou_move0(sprite_status *pActwk) {
 
 void bou_move1(sprite_status *pActwk) {
 
-    if (--((Sint16 *)pActwk)[23]) {
+    if (--pActwk->state.bar_timer) {
 
         if (!(swdata1.b.l & 112)) {
             if (swdata1.b.h & 1) {
@@ -925,7 +925,7 @@ void bou_move1(sprite_status *pActwk) {
         }
     }
 
-    actwk[0].actfree[2] &= 254;
+    actwk[0].player.movement_flags &= 254;
     pActwk->patno = 1;
     pActwk->r_no0 += 2;
 }

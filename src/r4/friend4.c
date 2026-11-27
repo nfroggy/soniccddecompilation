@@ -64,7 +64,6 @@ void friend4(sprite_status *pActwk) {
 }
 
 static void m_init(sprite_status *pActwk) {
-    short_union temp;
 
     pActwk->actflg |= 4;
     pActwk->sprpri = 5;
@@ -72,12 +71,7 @@ static void m_init(sprite_status *pActwk) {
     pActwk->sprhsize = 8;
     pActwk->sprvsize = 12;
 
-    temp.w = 0;
-    temp.b.l = stageno.b.l;
-    temp.w <<= 2;
-    temp.b.l = temp.b.l + (char)time_flag;
-    temp.w <<= 1;
-    pActwk->sproffset = tbl0sproffset[temp.w];
+    pActwk->sproffset = tbl0sproffset[stageno.b.l * 4 + (time_flag & 127)];
     if (pActwk->userflag.b.h & 1) {
         pActwk->sproffset += 8192;
     }
@@ -85,27 +79,27 @@ static void m_init(sprite_status *pActwk) {
     pActwk->patbase = pat_friend0;
     if (pActwk->userflag.b.h & 1)
         pActwk->patbase = pat_friend1;
-    ((Sint16 *)pActwk)[25] = pActwk->yposi.w.h;
+    pActwk->state.water_animal.origin_y = pActwk->yposi.w.h;
     if (pActwk->userflag.b.h < 0) {
 
         pActwk->r_no0 -= 2;
         pActwk->actflg ^= 1;
         pActwk->cddat ^= 1;
-        ((Sint16 *)pActwk)[30] = pActwk->xposi.w.h;
-        ((Sint32 *)pActwk)[14] = 512;
+        pActwk->state.water_animal.origin_x = pActwk->xposi.w.h;
+        pActwk->state.water_animal.phase_step = 512;
         if (pActwk->userflag.b.h & 1) {
 
             pActwk->actflg ^= 1;
             pActwk->cddat ^= 1;
-            ((Sint32 *)pActwk)[14] *= -1;
-            ((Sint32 *)pActwk)[13] = 12288;
+            pActwk->state.water_animal.phase_step *= -1;
+            pActwk->state.water_animal.phase.l = 12288;
         }
     } else {
 
         pActwk->r_no0 += 2;
         pActwk->mstno.b.h = 1;
-        *(Sint32 *)&pActwk->actfree[0] = 65536;
-        ((Sint32 *)pActwk)[14] = 256;
+        pActwk->state.water_animal.velocity_x = 65536;
+        pActwk->state.water_animal.phase_step = 256;
     }
 }
 
@@ -114,19 +108,19 @@ static void m0move(sprite_status *pActwk) {
     Uint16 sin, cos;
     Sint32 sinl, cosl;
 
-    tempact = &actwk[((Sint16 *)pActwk)[33]];
+    tempact = &actwk[pActwk->movie_child.parent_slot];
     if (tempact->actno != 82) {
 
         frameout(pActwk);
         return;
     }
-    if (((char *)tempact)[67]) {
+    if (tempact->movie_parent.destroyed) {
 
         frameout(pActwk);
         return;
     }
 
-    sinset(((char *)pActwk)[53], (Sint16 *)&sin, (Sint16 *)&cos);
+    sinset(pActwk->state.water_animal.phase.b.b3, (Sint16 *)&sin, (Sint16 *)&cos);
     cosl = 0, sinl = 0;
     cosl = cos;
     sinl = sin;
@@ -138,11 +132,11 @@ static void m0move(sprite_status *pActwk) {
     sinl = sinl + 32768;
     cosl = (Uint32)cosl >> 16 & 65535 | cosl << 16 & -65536;
     sinl = (Uint32)sinl >> 16 & 65535 | sinl << 16 & -65536;
-    pActwk->xposi.w.h = ((Sint16 *)pActwk)[30] + (Sint16)(cosl & 65535);
-    pActwk->yposi.w.h = ((Sint16 *)pActwk)[25] + (Sint16)(sinl & 65535);
+    pActwk->xposi.w.h = pActwk->state.water_animal.origin_x + (Sint16)(cosl & 65535);
+    pActwk->yposi.w.h = pActwk->state.water_animal.origin_y + (Sint16)(sinl & 65535);
 
-    ((Sint32 *)pActwk)[13] += ((Sint32 *)pActwk)[14];
-    if (!(((Sint32 *)pActwk)[13] & 32767)) {
+    pActwk->state.water_animal.phase.l += pActwk->state.water_animal.phase_step;
+    if (!(pActwk->state.water_animal.phase.l & 32767)) {
 
         pActwk->actflg ^= 1;
         pActwk->cddat ^= 1;
@@ -163,30 +157,30 @@ static void m1move(sprite_status *pActwk) {
     Uint16 sin, cos;
     Sint32 sinl;
 
-    pActwk->xposi.l += *(Sint32 *)&pActwk->actfree[0];
+    pActwk->xposi.l += pActwk->state.water_animal.velocity_x;
 
-    sinset(((char *)pActwk)[53], (Sint16 *)&sin, (Sint16 *)&cos);
+    sinset(pActwk->state.water_animal.phase.b.b3, (Sint16 *)&sin, (Sint16 *)&cos);
     sinl = 0;
     sinl = sin;
     sinl = (Uint32)sinl >> 16 & 65535 | sinl << 16 & -65536;
     sinl >>= 3;
     sinl = sinl + 32768;
     sinl = (Uint32)sinl >> 16 & 65535 | sinl << 16 & -65536;
-    pActwk->yposi.w.h = ((Sint16 *)pActwk)[25] + (Sint16)(sinl & 65535);
+    pActwk->yposi.w.h = pActwk->state.water_animal.origin_y + (Sint16)(sinl & 65535);
 
-    ((Sint32 *)pActwk)[13] += ((Sint32 *)pActwk)[14];
-    if (((Sint32 *)pActwk)[13] < 0) {
+    pActwk->state.water_animal.phase.l += pActwk->state.water_animal.phase_step;
+    if (pActwk->state.water_animal.phase.l < 0) {
 
-        ((Sint32 *)pActwk)[14] *= -1;
-        *(Sint32 *)&pActwk->actfree[0] *= -1;
+        pActwk->state.water_animal.phase_step *= -1;
+        pActwk->state.water_animal.velocity_x *= -1;
         pActwk->actflg ^= 1;
         pActwk->cddat ^= 1;
     } else {
 
-        if (((Sint32 *)pActwk)[13] >= 65536) {
+        if (pActwk->state.water_animal.phase.l >= 65536) {
 
-            ((Sint32 *)pActwk)[14] *= -1;
-            *(Sint32 *)&pActwk->actfree[0] *= -1;
+            pActwk->state.water_animal.phase_step *= -1;
+            pActwk->state.water_animal.velocity_x *= -1;
             pActwk->actflg ^= 1;
             pActwk->cddat ^= 1;
         }

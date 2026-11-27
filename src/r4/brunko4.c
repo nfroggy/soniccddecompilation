@@ -28,7 +28,7 @@ void brunko4(sprite_status *pActwk) {
     tbl[pActwk->r_no0 / 2](pActwk);
     actionsub(pActwk);
 
-    wD0 = ((Sint16 *)pActwk)[29] & -128;
+    wD0 = pActwk->state.block4.origin_x & -128;
     wD1 = (scra_h_posit.w.h - 128) & -128;
     wD0 -= wD1;
     if ((Uint16)wD0 <= 640)
@@ -59,30 +59,30 @@ static void brunko_init(sprite_status *pActwk) {
 
     pActwk->sprhsize = 32;
     pActwk->sprvsize = 10;
-    pActwk->actfree[16] = 192;
+    pActwk->state.block4.phase = 192;
 
-    if (pActwk->actfree[18] == 6) {
+    if (pActwk->state.block4.part == 6) {
         if (actwkchk2(pActwk, &subActwk) == 0) {
             subActwk->actno = 39;
-            ((Sint16 *)subActwk)[28] = (Uint16)(Uint8)(pActwk - actwk);
-            ((char *)subActwk)[61] = -16;
-            subActwk->actfree[14] = 16;
+            subActwk->state.block4.linked_slot = (Uint16)(Uint8)(pActwk - actwk);
+            subActwk->state.block4.offset_y = -16;
+            subActwk->state.block4.offset_x = 16;
             subActwk->userflag.b.h = (Uint8)(pActwk->userflag.b.h & 15);
         }
     }
 
-    if (!pActwk->actfree[18]) {
-        ((Sint16 *)pActwk)[29] = pActwk->xposi.w.h;
-        ((Sint16 *)pActwk)[27] = pActwk->yposi.w.h;
+    if (!pActwk->state.block4.part) {
+        pActwk->state.block4.origin_x = pActwk->xposi.w.h;
+        pActwk->state.block4.origin_y = pActwk->yposi.w.h;
 
         id = 6;
         for (i = 0; i < 6; ++i) {
             if (actwkchk(&subActwk) == 0) {
                 subActwk->actno = 41;
-                ((Sint16 *)subActwk)[29] = ((Sint16 *)pActwk)[29];
-                ((Sint16 *)subActwk)[27] = ((Sint16 *)pActwk)[27];
+                subActwk->state.block4.origin_x = pActwk->state.block4.origin_x;
+                subActwk->state.block4.origin_y = pActwk->state.block4.origin_y;
                 subActwk->userflag.b.h = pActwk->userflag.b.h;
-                subActwk->actfree[18] = id;
+                subActwk->state.block4.part = id;
                 subActwk->patno = 2;
                 if (id == 6)
                     subActwk->patno = 1;
@@ -102,7 +102,7 @@ static void brunko_move(sprite_status *pActwk) {
     xposi_bak.l = pActwk->xposi.l;
     yposi_bak.l = pActwk->yposi.l;
     brunko4_posiset(pActwk);
-    if (pActwk->actfree[18] == 6) {
+    if (pActwk->state.block4.part == 6) {
         xposi_bak.l = pActwk->xposi.l - xposi_bak.l;
         yposi_bak.l = pActwk->yposi.l - yposi_bak.l;
         xposi_f = xposi_bak.l & 0x80000000;
@@ -123,18 +123,18 @@ static void brunko4_posiset(sprite_status *pActwk) {
     Uint8 bD0;
     Sint32 i;
 
-    temp.b.h = ((char *)pActwk)[62];
-    temp.b.l = ((char *)pActwk)[63];
+    temp.b.h = pActwk->state.block4.phase;
+    temp.b.l = pActwk->state.block4.step;
     if (!(pActwk->userflag.b.h & 16))
         temp.w -= 128;
     else
         temp.w += 256;
-    pActwk->actfree[16] = temp.b.h;
-    pActwk->actfree[17] = temp.b.l;
+    pActwk->state.block4.phase = temp.b.h;
+    pActwk->state.block4.step = temp.b.l;
 
-    sinset(pActwk->actfree[16], (Sint16 *)&sin, (Sint16 *)&cos);
+    sinset(pActwk->state.block4.phase, (Sint16 *)&sin, (Sint16 *)&cos);
     wD3 = wD4 = 0;
-    bD0 = pActwk->actfree[18];
+    bD0 = pActwk->state.block4.part;
     if (bD0) {
         do {
             wD3 += sin;
@@ -148,8 +148,8 @@ static void brunko4_posiset(sprite_status *pActwk) {
         wD3 = wD3 >> 1 | sinf;
     for (i = 4; i > 0; --i)
         wD4 = wD4 >> 1 | cosf;
-    wD3 += ((Uint16 *)pActwk)[27];
-    wD4 += ((Uint16 *)pActwk)[29];
+    wD3 += pActwk->state.block4.origin_y;
+    wD4 += pActwk->state.block4.origin_x;
     pActwk->yposi.w.h = wD3;
     pActwk->xposi.w.h = wD4;
 }

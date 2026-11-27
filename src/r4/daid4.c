@@ -31,7 +31,7 @@ static void a_ini(sprite_status *pActwk) {
     pActwk->sprhsize = 32;
     pActwk->sproffset = 17168;
     pActwk->patbase = pat_daid4;
-    ((Sint16 *)pActwk)[23] = pActwk->yposi.w.h;
+    pActwk->state.sinking_platform.origin_y = pActwk->yposi.w.h;
     pActwk->sprvsize = 33;
 }
 
@@ -40,7 +40,7 @@ static void a_born(sprite_status *pActwk) {
 
     d0 = actwk[0].yposi.w.h;
     d0 -= 224;
-    if (d0 > ((Sint16 *)pActwk)[23]) {
+    if (d0 > pActwk->state.sinking_platform.origin_y) {
         pActwk->r_no0 += 2;
         pActwk->yposi.w.h = d0;
     }
@@ -51,7 +51,7 @@ static void a_off(sprite_status *pActwk) {
     pActwk->r_no0 += 2;
     pActwk->sprvsize = 33;
     pActwk->patno &= 254;
-    ((Sint32 *)pActwk)[12] = 0;
+    pActwk->state.sinking_platform.velocity_y = 0;
     pActwk->yspeed.w = 0;
 
     a_off1(pActwk);
@@ -60,10 +60,10 @@ static void a_off(sprite_status *pActwk) {
 static void a_off1(sprite_status *pActwk) {
     Sint16 d0;
 
-    pActwk->yposi.l += ((Sint32 *)pActwk)[12];
-    ((Sint32 *)pActwk)[12] += 1024;
-    if (((Sint32 *)pActwk)[12] > 65536) {
-        ((Sint32 *)pActwk)[12] = 65536;
+    pActwk->yposi.l += pActwk->state.sinking_platform.velocity_y;
+    pActwk->state.sinking_platform.velocity_y += 1024;
+    if (pActwk->state.sinking_platform.velocity_y > 65536) {
+        pActwk->state.sinking_platform.velocity_y = 65536;
     }
     if (!(pActwk->actflg & 128)) {
         d0 = pActwk->yposi.w.h;
@@ -102,7 +102,7 @@ static void a_on1(sprite_status *pActwk) {
     Sint16 d0;
 
     d0 = pActwk->yposi.w.h;
-    if (d0 <= ((Sint16 *)pActwk)[23]) {
+    if (d0 <= pActwk->state.sinking_platform.origin_y) {
         pActwk->r_no0 = 2;
     } else {
         if (ridechk(pActwk, &actwk[0]) == 0) {

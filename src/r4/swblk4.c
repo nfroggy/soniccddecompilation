@@ -39,16 +39,16 @@ void switchr4(sprite_status *pActwk) {
 
     switchr4_jmp_tbl[pActwk->r_no0 / 2](pActwk);
     ride_on_chk(pActwk, &actwk[0]);
-    if ((actidx = ((Sint16 *)pActwk)[28]) != 0) {
+    if ((actidx = pActwk->state.block4.linked_slot) != 0) {
         pRideact = &actwk[actidx];
         pActwk->xposi.w.h =
-            (Sint16)(char)pActwk->actfree[14] + pRideact->xposi.w.h;
+            (Sint16)(char)pActwk->state.block4.offset_x + pRideact->xposi.w.h;
         pActwk->yposi.w.h =
-            (Sint16)(char)pActwk->actfree[15] + pRideact->yposi.w.h;
+            (Sint16)(char)pActwk->state.block4.offset_y + pRideact->yposi.w.h;
     }
 
     actionsub(pActwk);
-    frameout_s00(pActwk, ((Sint16 *)pActwk)[29]);
+    frameout_s00(pActwk, pActwk->state.block4.origin_x);
 }
 
 static void switchr4_init(sprite_status *pActwk) {
@@ -58,8 +58,8 @@ static void switchr4_init(sprite_status *pActwk) {
     pActwk->sprpri = 3;
     pActwk->patbase = switchr4pat;
 
-    if (!((Sint16 *)pActwk)[29]) {
-        ((Sint16 *)pActwk)[29] = pActwk->xposi.w.h;
+    if (!pActwk->state.block4.origin_x) {
+        pActwk->state.block4.origin_x = pActwk->xposi.w.h;
     }
 
     pActwk->sprhsize = 14;
@@ -110,8 +110,8 @@ void swblkr4(sprite_status *pActwk) {
     swblkr4_jmp_tbl[pActwk->r_no0 / 2](pActwk);
     ride_on_chk(pActwk, &actwk[0]);
 
-    if (pActwk->actfree[18]) {
-        if ((actidx = ((Sint16 *)pActwk)[28]) != 0) {
+    if (pActwk->state.block4.part) {
+        if ((actidx = pActwk->state.block4.linked_slot) != 0) {
             pRideact = &actwk[actidx];
             if (pRideact->actno != 48) {
 
@@ -126,7 +126,7 @@ void swblkr4(sprite_status *pActwk) {
 
     actionsub(pActwk);
 
-    xwk = ((Sint16 *)pActwk)[29] & -128;
+    xwk = pActwk->state.block4.origin_x & -128;
     hwk = scra_h_posit.w.h - 128 & -128;
     if ((Uint16)(xwk - hwk) > 640) {
         frameout(pActwk);
@@ -142,9 +142,9 @@ static void swblkr4_init(sprite_status *pActwk) {
     pActwk->sprpri = 3;
     pActwk->patbase = swblkr4pat;
 
-    if (!pActwk->actfree[18]) {
-        ((Sint16 *)pActwk)[29] = pActwk->xposi.w.h;
-        ((Sint16 *)pActwk)[27] = pActwk->yposi.w.h;
+    if (!pActwk->state.block4.part) {
+        pActwk->state.block4.origin_x = pActwk->xposi.w.h;
+        pActwk->state.block4.origin_y = pActwk->yposi.w.h;
         pActwk->xposi.w.h += 16;
         pActwk->sprhsize = 16;
         pActwk->sprvsize = 64;
@@ -156,17 +156,17 @@ static void swblkr4_init(sprite_status *pActwk) {
         }
 
         pNewact->actno = pActwk->actno;
-        ((Sint16 *)pNewact)[29] = ((Sint16 *)pActwk)[29];
+        pNewact->state.block4.origin_x = pActwk->state.block4.origin_x;
 
-        ((Sint16 *)pNewact)[27] = ((Sint16 *)pActwk)[27];
+        pNewact->state.block4.origin_y = pActwk->state.block4.origin_y;
 
         pNewact->sprhsize = 16;
         pNewact->sprvsize = 32;
-        pNewact->actfree[18] = 1;
+        pNewact->state.block4.part = 1;
         pNewact->yposi.w.h = pActwk->yposi.w.h + 32;
         pNewact->xposi.w.h = pActwk->xposi.w.h - 32;
-        ((Sint16 *)pNewact)[28] = pActwk - actwk;
-        ((Sint16 *)pActwk)[28] = pNewact - actwk;
+        pNewact->state.block4.linked_slot = pActwk - actwk;
+        pActwk->state.block4.linked_slot = pNewact - actwk;
         pNewact->patno = 2;
 
         if (actwkchk2(pActwk, &pNewact) != 0) {
@@ -175,12 +175,12 @@ static void swblkr4_init(sprite_status *pActwk) {
         }
 
         pNewact->actno = 49;
-        ((Sint16 *)pNewact)[28] = pActwk - actwk;
-        ((Sint16 *)pActwk)[26] = pNewact - actwk;
-        pNewact->actfree[15] = 188;
-        ((Sint16 *)pNewact)[29] = ((Sint16 *)pActwk)[29];
+        pNewact->state.block4.linked_slot = pActwk - actwk;
+        pActwk->state.block4.switch_slot = pNewact - actwk;
+        pNewact->state.block4.offset_y = 188;
+        pNewact->state.block4.origin_x = pActwk->state.block4.origin_x;
 
-        ((Sint16 *)pNewact)[27] = ((Sint16 *)pActwk)[27];
+        pNewact->state.block4.origin_y = pActwk->state.block4.origin_y;
     }
 
     swblkr4_move(pActwk);
@@ -190,7 +190,7 @@ static void swblkr4_move(sprite_status *pActwk) {
     Sint32 ysv;
     sprite_status *pRideact;
 
-    if (pActwk->actfree[18])
+    if (pActwk->state.block4.part)
         return;
 
     ysv = pActwk->yposi.l;
@@ -207,13 +207,13 @@ static void swblkr4_move(sprite_status *pActwk) {
 
     pActwk->yposi.l = ysv;
     pActwk->yposi.l += pActwk->yspeed.w << 8;
-    pRideact = &actwk[((Sint16 *)pActwk)[28]];
+    pRideact = &actwk[pActwk->state.block4.linked_slot];
 
     if (pRideact->actno == 48) {
         pRideact->yspeed.w = pActwk->yspeed.w;
     }
 
-    pRideact = &actwk[((Sint16 *)pActwk)[26]];
+    pRideact = &actwk[pActwk->state.block4.switch_slot];
 
     if (pRideact->actno != 49)
         return;

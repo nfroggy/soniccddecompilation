@@ -43,10 +43,10 @@ static void act_init(sprite_status *pActwk) {
     pActwk->patbase = pat_sw;
     pActwk->sprvsize = 10;
 
-    ((Sint16 *)pActwk)[32] = (Uint16)pActwk->userflag.b.h;
+    pActwk->state.block4.switch_slot = (Uint16)pActwk->userflag.b.h;
 
-    pActwk->actfree[20] = 0;
-    pActwk->actfree[21] = 0;
+    pActwk->state.block4.phase = 0;
+    pActwk->state.block4.step = 0;
 
     act_move(pActwk);
 }
@@ -58,21 +58,21 @@ static void act_move(sprite_status *pActwk) {
     Sint16 d0, d1, d3, d4;
     Sint16 z;
 
-    d0 = ((Sint16 *)pActwk)[28];
+    d0 = pActwk->state.block4.linked_slot;
     if (d0) {
         pActwk_a1 = &actwk[d0];
         d1 = pActwk->xposi.w.h;
-        d0 = ((char *)pActwk)[60];
+        d0 = pActwk->state.block4.offset_x;
         d0 += pActwk_a1->xposi.w.h;
         pActwk->xposi.w.h = d0;
         d0 -= d1;
         d0 <<= 8;
         pActwk->xspeed.w = d0;
-        d0 = ((char *)pActwk)[61];
+        d0 = pActwk->state.block4.offset_y;
         d0 += pActwk_a1->yposi.w.h;
         pActwk->yposi.w.h = d0;
     }
-    pActwk->actfree[20] = pActwk->actfree[21];
+    pActwk->state.block4.phase = pActwk->state.block4.step;
     d3 = pActwk->xposi.w.h;
     d4 = pActwk->yposi.w.h;
     pPlayerwk = &actwk[0];
@@ -81,11 +81,11 @@ static void act_move(sprite_status *pActwk) {
     } else {
         z = 1;
     }
-    a4 = &switchflag[((Sint16 *)pActwk)[32]];
+    a4 = &switchflag[pActwk->state.block4.switch_slot];
     if (z == 0)
-        pActwk->actfree[21] = 255;
+        pActwk->state.block4.step = 255;
     else
-        pActwk->actfree[21] = 0;
+        pActwk->state.block4.step = 0;
     if (z) {
         *a4 &= 127;
     } else {
@@ -94,14 +94,14 @@ static void act_move(sprite_status *pActwk) {
         *a4 |= 64;
     }
 
-    if (pActwk->actfree[20] == 0 && pActwk->actfree[21] == 255) {
+    if (pActwk->state.block4.phase == 0 && pActwk->state.block4.step == 255) {
         if (pActwk->actflg & 128) {
             soundset(191);
         }
         *a4 ^= 32;
         pPlayerwk->yposi.w.h += 8;
-        if (((Sint16 *)pActwk)[28]) {
-            ((char *)pActwk)[61] += 4;
+        if (pActwk->state.block4.linked_slot) {
+            pActwk->state.block4.offset_y += 4;
         } else {
             pActwk->yposi.w.h += 4;
         }
@@ -109,10 +109,10 @@ static void act_move(sprite_status *pActwk) {
         pActwk->sprvsize -= 4;
     }
 
-    if (pActwk->actfree[20] == 255 && pActwk->actfree[21] == 0) {
+    if (pActwk->state.block4.phase == 255 && pActwk->state.block4.step == 0) {
         pPlayerwk->yposi.w.h -= 8;
-        if (((Sint16 *)pActwk)[28]) {
-            ((char *)pActwk)[61] -= 4;
+        if (pActwk->state.block4.linked_slot) {
+            pActwk->state.block4.offset_y -= 4;
         } else {
             pActwk->yposi.w.h -= 4;
         }
@@ -120,13 +120,13 @@ static void act_move(sprite_status *pActwk) {
         pActwk->sprvsize += 4;
     }
     actionsub(pActwk);
-    d0 = ((Sint16 *)pActwk)[28];
+    d0 = pActwk->state.block4.linked_slot;
     if (d0 == 0) {
         frameout_s(pActwk);
         return;
     }
     pActwk_a1 = &actwk[d0];
-    d0 = ((Sint16 *)pActwk_a1)[29];
+    d0 = pActwk_a1->state.block4.origin_x;
     d0 &= -128;
     d1 = scra_h_posit.w.h;
     d1 -= 128;

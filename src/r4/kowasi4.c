@@ -36,8 +36,8 @@ static void m_wait(sprite_status *pActwk) {
     if (pActwk->colicnt) {
         pActwk->colino = pActwk->colicnt = 0;
         pActwk->r_no0 += 2;
-        ((Sint16 *)pActwk)[23] = actwk[0].xspeed.w;
-        ((Sint16 *)pActwk)[25] = actwk[0].yspeed.w;
+        pActwk->state.breakable_block.velocity_x.w.l = actwk[0].xspeed.w;
+        pActwk->state.breakable_block.velocity_y.w.l = actwk[0].yspeed.w;
         if (hitchk(pActwk, &actwk[0])) {
             ride_on_clr(pActwk, &actwk[0]);
         }
@@ -52,9 +52,9 @@ static void m_wait(sprite_status *pActwk) {
 }
 
 static void m_down(sprite_status *pActwk) {
-    *(Sint32 *)&pActwk->actfree[4] += 16384;
-    pActwk->xposi.l += *(Sint32 *)&pActwk->actfree[0];
-    pActwk->yposi.l += *(Sint32 *)&pActwk->actfree[4];
+    pActwk->state.breakable_block.velocity_y.l += 16384;
+    pActwk->xposi.l += pActwk->state.breakable_block.velocity_x.l;
+    pActwk->yposi.l += pActwk->state.breakable_block.velocity_y.l;
     if (actwk[0].yposi.w.h - pActwk->yposi.w.h < -223) {
 
         frameout(pActwk);
@@ -80,12 +80,12 @@ static void m_make(sprite_status *pActwk) {
 
     pPosi = tbl0dposi;
     pSpeed = tbl0speed;
-    spdwk1 = spdwk2 = ((Sint16 *)pActwk)[23];
+    spdwk1 = spdwk2 = pActwk->state.breakable_block.velocity_x.w.l;
     if (spdwk1 < 0) {
         spdwk1 *= -1;
     }
 
-    if ((yspdwk = ((Sint16 *)pActwk)[25]) < 0) {
+    if ((yspdwk = pActwk->state.breakable_block.velocity_y.w.l) < 0) {
         yspdwk *= -1;
     }
 
@@ -117,8 +117,8 @@ static void m_make(sprite_status *pActwk) {
         pNewact->sprhs = pNewact->sprhsize = pNewact->sprvsize = 8;
         pNewact->xposi.w.h += *pPosi++;
         pNewact->yposi.w.h += *pPosi++;
-        *(Sint32 *)&pNewact->actfree[0] = *pSpeed++;
-        *(Sint32 *)&pNewact->actfree[4] = *pSpeed++;
+        pNewact->state.breakable_block.velocity_x.l = *pSpeed++;
+        pNewact->state.breakable_block.velocity_y.l = *pSpeed++;
     }
 
     m_down(pActwk);

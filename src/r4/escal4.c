@@ -23,7 +23,7 @@ void escal4(sprite_status *pActwk) {
     frameout(pActwk);
 }
 
-Sint16 escal4_ridechk(sprite_status *pActwk) { hitchk(pActwk, &actwk[0]); }
+Sint16 escal4_ridechk(sprite_status *pActwk) { return hitchk(pActwk, &actwk[0]); }
 
 void escal4_init(sprite_status *pActwk) {
     pActwk->r_no0 += 2;
@@ -43,7 +43,7 @@ void escal4_wait(sprite_status *pActwk) {
             pActwk->r_no0 += 2;
             pActwk->xspeed.w = escal4_tbl[(time_flag & 3) * 6 / 2];
             pActwk->yspeed.w = escal4_tbl[(time_flag & 3) * 6 / 2 + 1];
-            ((Sint16 *)pActwk)[33] = escal4_tbl[(time_flag & 3) * 6 / 2 + 2];
+            pActwk->state.escalator_timer = escal4_tbl[(time_flag & 3) * 6 / 2 + 2];
         }
     }
 }
@@ -51,11 +51,11 @@ void escal4_wait(sprite_status *pActwk) {
 void escal4_moveup(sprite_status *pActwk) {
     escal4_ridechk(pActwk);
 
-    if (((Sint16 *)pActwk)[33]) {
+    if (pActwk->state.escalator_timer) {
         pActwk->xposi.l += pActwk->xspeed.w << 8;
         pActwk->yposi.l += pActwk->yspeed.w << 8;
 
-        if (!(--((Sint16 *)pActwk)[33])) {
+        if (!(--pActwk->state.escalator_timer)) {
             pActwk->xspeed.w = 0;
             pActwk->yspeed.w = 0;
         }

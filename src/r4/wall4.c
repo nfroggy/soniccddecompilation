@@ -32,14 +32,14 @@ void wall4_init(sprite_status *pActwk) {
     pActwk->sproffset = 17514;
     pActwk->patbase = pat_wall4;
 
-    ((Uint16 *)pActwk)[24] = time_flag + pActwk->cdsts * 3;
+    pActwk->state.boss_gate.flag_index = time_flag + pActwk->cdsts * 3;
 
-    if (!(flagwork[((Uint16 *)pActwk)[24]] & 1)) {
+    if (!(flagwork[pActwk->state.boss_gate.flag_index] & 1)) {
 
         if (pActwk->userflag.b.h)
-            ((Sint16 *)pActwk)[23] = 32;
+            pActwk->state.boss_gate.timer = 32;
         else
-            ((Sint16 *)pActwk)[23] = 16;
+            pActwk->state.boss_gate.timer = 16;
 
         pActwk->r_no0 = (pActwk->userflag.b.h + 1) * 2;
     } else {
@@ -55,24 +55,24 @@ void wall4_init(sprite_status *pActwk) {
 void wall4_sense(sprite_status *pActwk) {
     if ((Uint16)(actwk[0].yposi.w.h - pActwk->yposi.w.h) < 128) {
         if ((Uint16)(actwk[0].xposi.w.h - pActwk->xposi.w.h - 160) < 32) {
-            pActwk->actfree[21] = 255;
+            pActwk->state.boss_gate.triggered = 255;
             pActwk->r_no0 += 2;
         }
     }
 }
 
 void wall4_wait(sprite_status *pActwk) {
-    if (pActwk->actfree[21]) {
+    if (pActwk->state.boss_gate.triggered) {
 
-        flagwork[((Uint16 *)pActwk)[24]] |= 1;
+        flagwork[pActwk->state.boss_gate.flag_index] |= 1;
         pActwk->r_no0 += 2;
     }
 }
 
 void wall4_down(sprite_status *pActwk) {
     pActwk->yposi.l += 0x40000;
-    if (!(--((Sint16 *)pActwk)[23])) {
-        pActwk->actfree[21] = 0;
+    if (!(--pActwk->state.boss_gate.timer)) {
+        pActwk->state.boss_gate.triggered = 0;
         pActwk->r_no0 -= 2;
     }
 }
@@ -81,7 +81,7 @@ void frameout_s_(sprite_status *pActwk) {
     if (pActwk->userflag.b.h != 1) {
         if ((pActwk->xposi.w.h & 65408) - (scra_h_posit.w.h - 128 & 65408) >
             640) {
-            flagwork[((Uint16 *)pActwk)[24]] &= 127;
+            flagwork[pActwk->state.boss_gate.flag_index] &= 127;
             frameout(pActwk);
         }
     }

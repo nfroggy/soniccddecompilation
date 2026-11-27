@@ -83,18 +83,18 @@ static void sibuki_set(sprite_status *pActwk) {
                       -40, -72, 0,   -128, -8, -72, 0,   -128,
                       8,   -72, 0,   -128, 40, -72, 0,   -128};
 
-    if ((Uint16)pActwk->actfree[17] + 16 < 256) {
-        pActwk->actfree[17] += 16;
+    if ((Uint16)pActwk->state.block4.phase + 16 < 256) {
+        pActwk->state.block4.phase += 16;
         return;
     }
-    pActwk->actfree[17] += 16;
+    pActwk->state.block4.phase += 16;
 
     if (actwkchk(&pNewActwk) == 0) {
         pNewActwk->actno = pActwk->actno;
         pNewActwk->userflag.b.h = -1;
         pNewActwk->patno = 5;
-        d0 = pActwk->actfree[16] & 3;
-        pNewActwk->actfree[16] = d0;
+        d0 = pActwk->state.block4.part & 3;
+        pNewActwk->state.block4.part = d0;
         d0 <<= 3;
         a2 = &tbl[d0 / 2];
         pNewActwk->xposi.w.h = pActwk->xposi.w.h + *a2++;
@@ -102,7 +102,7 @@ static void sibuki_set(sprite_status *pActwk) {
         pNewActwk->xspeed.w = *a2++;
         pNewActwk->yspeed.w = *a2++;
 
-        ++pActwk->actfree[16];
+        ++pActwk->state.block4.part;
     }
 }
 
@@ -129,12 +129,12 @@ static void sibuki_init(sprite_status *pActwk) {
 static void sibuki_move(sprite_status *pActwk) {
     Sint32 d0;
 
-    if ((Uint16)pActwk->actfree[17] + 2 > 255) {
-        pActwk->actfree[17] += 2;
+    if ((Uint16)pActwk->state.block4.phase + 2 > 255) {
+        pActwk->state.block4.phase += 2;
         frameout(pActwk);
         return;
     }
-    pActwk->actfree[17] += 2;
+    pActwk->state.block4.phase += 2;
 
     d0 = pActwk->xspeed.w;
     d0 <<= 8;

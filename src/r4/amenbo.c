@@ -58,8 +58,8 @@ void amenbo(sprite_status *pActwk) {
 
     if (pActwk->userflag.b.h < 0) {
 
-        pActwk->xposi.l += ((Sint32 *)pActwk)[12];
-        if (((Sint32 *)pActwk)[15] == 0)
+        pActwk->xposi.l += pActwk->state.strider.velocity_x;
+        if (pActwk->state.strider.fires_shots == 0)
             patchg(pActwk, pchg_b);
         else
             patchg(pActwk, pchg_e);
@@ -83,18 +83,18 @@ static void act_init(sprite_status *pActwk) {
     pActwk->sprhsize = 20;
     pActwk->sprvsize = 12;
     pActwk->colino = 49;
-    ((Sint16 *)pActwk)[32] = 120;
-    ((Sint16 *)pActwk)[33] = pActwk->xposi.w.h;
+    pActwk->state.strider.shot_timer = 120;
+    pActwk->state.strider.origin_x = pActwk->xposi.w.h;
     if (!pActwk->userflag.b.h) {
         pActwk->patbase = pat_amenbo_e;
-        ((Sint32 *)pActwk)[15] = 1;
-        ((Sint32 *)pActwk)[13] = -1536;
-        ((Sint32 *)pActwk)[14] = 256;
+        pActwk->state.strider.fires_shots = 1;
+        pActwk->state.strider.acceleration = -1536;
+        pActwk->state.strider.deceleration = 256;
     } else {
         pActwk->patbase = pat_amenbo_b;
-        ((Sint32 *)pActwk)[15] = 0;
-        ((Sint32 *)pActwk)[13] = -512;
-        ((Sint32 *)pActwk)[14] = 192;
+        pActwk->state.strider.fires_shots = 0;
+        pActwk->state.strider.acceleration = -512;
+        pActwk->state.strider.deceleration = 192;
     }
     act_accel(pActwk);
 }
@@ -102,7 +102,7 @@ static void act_init(sprite_status *pActwk) {
 static void act_accel(sprite_status *pActwk) {
     Sint32 lD5, lD6;
 
-    lD6 = ((Sint32 *)pActwk)[12] + ((Sint32 *)pActwk)[13];
+    lD6 = pActwk->state.strider.velocity_x + pActwk->state.strider.acceleration;
     if (!pActwk->userflag.b.h)
         lD5 = -98304;
     else
@@ -112,7 +112,7 @@ static void act_accel(sprite_status *pActwk) {
         lD6 = lD5;
 
         pActwk->r_no0 += 2;
-        ((Sint32 *)pActwk)[13] *= -1;
+        pActwk->state.strider.acceleration *= -1;
     } else {
 
         lD5 = -lD5;
@@ -122,15 +122,15 @@ static void act_accel(sprite_status *pActwk) {
         lD6 = lD5;
 
         pActwk->r_no0 += 2;
-        ((Sint32 *)pActwk)[13] *= -1;
+        pActwk->state.strider.acceleration *= -1;
     }
 
 label1:
-    ((Sint32 *)pActwk)[12] = lD6;
+    pActwk->state.strider.velocity_x = lD6;
     if (!pActwk->userflag.b.h)
         act_tama(pActwk);
 
-    if (((Sint32 *)pActwk)[15] == 0)
+    if (pActwk->state.strider.fires_shots == 0)
         patchg(pActwk, pchg_b);
     else
         patchg(pActwk, pchg_e);
@@ -141,23 +141,23 @@ static void act_decel(sprite_status *pActwk) {
     Sint32 lD6;
     Uint8 temp0, temp1;
 
-    lD6 = ((Sint32 *)pActwk)[12] + ((Sint32 *)pActwk)[14];
+    lD6 = pActwk->state.strider.velocity_x + pActwk->state.strider.deceleration;
     temp0 = temp1 = 0;
-    if (((Sint32 *)pActwk)[12] < 0)
+    if (pActwk->state.strider.velocity_x < 0)
         temp0 = 255;
     if (lD6 < 0)
         temp1 = 255;
     if (temp0 ^ temp1) {
         pActwk->r_no0 += 2;
-        ((Sint32 *)pActwk)[14] *= -1;
+        pActwk->state.strider.deceleration *= -1;
         lD6 = 0;
         if (!pActwk->userflag.b.h)
-            ((Sint16 *)pActwk)[23] = 60;
+            pActwk->state.strider.timer = 60;
         else
-            ((Sint16 *)pActwk)[23] = 60;
+            pActwk->state.strider.timer = 60;
     }
 
-    ((Sint32 *)pActwk)[12] = lD6;
+    pActwk->state.strider.velocity_x = lD6;
     if (!pActwk->userflag.b.h)
         act_tama(pActwk);
 
@@ -165,15 +165,15 @@ static void act_decel(sprite_status *pActwk) {
 }
 
 static void act_stop(sprite_status *pActwk) {
-    --((Sint16 *)pActwk)[23];
-    if (((Sint16 *)pActwk)[23] <= 0) {
+    --pActwk->state.strider.timer;
+    if (pActwk->state.strider.timer <= 0) {
         pActwk->r_no0 += 2;
         pActwk->actflg ^= 1;
         pActwk->cddat ^= 1;
         if (!pActwk->userflag.b.h)
-            ((Sint16 *)pActwk)[23] = 60;
+            pActwk->state.strider.timer = 60;
         else
-            ((Sint16 *)pActwk)[23] = 60;
+            pActwk->state.strider.timer = 60;
     }
 
     if (!pActwk->userflag.b.h)
@@ -183,30 +183,29 @@ static void act_stop(sprite_status *pActwk) {
 }
 
 static void act_stop1(sprite_status *pActwk) {
-    --((Sint16 *)pActwk)[23];
-    if (((Sint16 *)pActwk)[23] <= 0)
+    --pActwk->state.strider.timer;
+    if (pActwk->state.strider.timer <= 0)
         pActwk->r_no0 = 2;
 
     act_move0(pActwk);
 }
 
 static void act_move0(sprite_status *pActwk) {
-    pActwk->xposi.l += ((Sint32 *)pActwk)[12];
+    pActwk->xposi.l += pActwk->state.strider.velocity_x;
     pActwk->yposi.w.h = waterposi - 8;
 }
 
 static void act_tama(sprite_status *pActwk) {
     sprite_status *subActwk;
 
-    --((Sint16 *)pActwk)[32];
-    if (((Sint16 *)pActwk)[32] <= 0) {
-        ((Sint16 *)pActwk)[32] = 120;
+    --pActwk->state.strider.shot_timer;
+    if (pActwk->state.strider.shot_timer <= 0) {
+        pActwk->state.strider.shot_timer = 120;
         if (act_check(pActwk) != 0) {
 
             if (actwkchk(&subActwk) == 0) {
                 subActwk->actno = pActwk->actno;
                 subActwk->userflag.b.h = -1;
-                ((Sint16 *)subActwk)[44] = (Uint8)(pActwk - actwk);
                 subActwk->xposi.w.h = pActwk->xposi.w.h;
                 subActwk->yposi.w.h = pActwk->yposi.w.h;
                 subActwk->actflg = pActwk->actflg;
@@ -217,12 +216,12 @@ static void act_tama(sprite_status *pActwk) {
                 subActwk->sprvsize = 4;
                 subActwk->colino = 178;
                 subActwk->patbase = pActwk->patbase;
-                ((Sint32 *)subActwk)[15] = ((Sint32 *)pActwk)[15];
+                subActwk->state.strider.fires_shots = pActwk->state.strider.fires_shots;
                 subActwk->mstno.b.h = 1;
                 if (!(subActwk->actflg & 1))
-                    ((Sint32 *)subActwk)[12] = -0x20000;
+                    subActwk->state.strider.velocity_x = -0x20000;
                 else
-                    ((Sint32 *)subActwk)[12] = 0x20000;
+                    subActwk->state.strider.velocity_x = 0x20000;
                 if ((char)pActwk->actflg < 0)
                     soundset(160);
             }

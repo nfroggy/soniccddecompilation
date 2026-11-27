@@ -24,7 +24,7 @@ void wall42(sprite_status *pActwk) {
     d1 = scra_h_posit.w.h - 128 & -128;
     d0 -= d1;
     if (d0 > 640) {
-        a1 = ((Uint8 **)pActwk)[12];
+        a1 = pActwk->state.switch_wall.flag;
         *a1 &= 127;
         frameout(pActwk);
     }
@@ -45,11 +45,11 @@ static void act_init(sprite_status *pActwk) {
     index *= 3;
     index += (Uint16)time_flag;
     a1 = &flagwork[index];
-    ((Uint8 **)pActwk)[12] = a1;
+    pActwk->state.switch_wall.flag = a1;
 
     if (!(*a1 & 1)) {
         *a1 |= 1;
-        ((Sint16 *)pActwk)[23] = 60;
+        pActwk->state.switch_wall.timer = 60;
         pActwk->r_no0 += 2;
     } else {
         pActwk->xposi.w.h += 192;
@@ -58,11 +58,11 @@ static void act_init(sprite_status *pActwk) {
 }
 
 static void act_wait(sprite_status *pActwk) {
-    if (((Sint16 *)pActwk)[23] == -1) {
-        ((Sint16 *)pActwk)[23] = 384;
+    if (pActwk->state.switch_wall.timer == -1) {
+        pActwk->state.switch_wall.timer = 384;
         pActwk->r_no0 += 2;
     }
-    --((Sint16 *)pActwk)[23];
+    --pActwk->state.switch_wall.timer;
     act_stop(pActwk);
 }
 
@@ -75,10 +75,10 @@ static void act_move(sprite_status *pActwk) {
         actwk[0].mspeed.w = d0 & 65535;
     }
     pActwk->xposi.l += 32768;
-    if (((Sint16 *)pActwk)[23] == -1) {
+    if (pActwk->state.switch_wall.timer == -1) {
         pActwk->r_no0 += 2;
     }
-    --((Sint16 *)pActwk)[23];
+    --pActwk->state.switch_wall.timer;
 }
 
 static void act_stop(sprite_status *pActwk) { hitchk(pActwk, &actwk[0]); }

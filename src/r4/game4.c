@@ -22,7 +22,7 @@ static void bye_cnt(void);
 extern bmp_info SprBmp[700];
 Uint32 *lpghWnd;
 void (*sOutputDebugString)(char *);
-void (*sPrintf)(char *, char *);
+void (*sPrintf)(char *, const char *, ...);
 Sint32 (*sRandom)(void);
 void (*sMemSet)(void *, Uint8, Sint32);
 void (*sMemCpy)(void *, void *, Sint32);
@@ -30,7 +30,7 @@ Sint32 (*sOpenFile)(char *);
 Sint32 (*sReadFile)(Sint32, void *, Sint32);
 Sint32 (*sGetFileSize)(Sint32);
 void (*sCloseFile)(Sint32);
-Sint32 (*SetGrid)(Sint32, Sint32, Sint32, Sint32);
+Sint32 (*SetGrid)(Sint32, Sint32, Sint32, Sint32, Sint32);
 void (*EAsprset)(Sint16, Sint16, Uint16, Uint16, Uint16);
 void (*ClrSpriteDebug)(void);
 void (*WaveRequest)(Sint16);
@@ -41,7 +41,7 @@ void (*WaveAllStop)(void);
 static Uint32 PauseIcon;
 static Sint16 Interupt_Counter;
 extern Uint8 zone1scd[1000];
-extern short_union watercolitbl[];
+extern Sint16 watercolitbl[];
 
 void DLL_meminit(char ***pBufTbl, void **pFuncTbl) {
 
@@ -550,7 +550,7 @@ void game_init(void) {
 void play_act_set(void) {
     actwk[0].actno = 1;
     if (plflag) {
-        ((Sint16 *)&actwk[0])[26] = 120;
+        actwk[0].player.hurt_timer = 120;
     }
 }
 
@@ -581,7 +581,7 @@ void syspatchg(void) {
 }
 
 static void back_to_cnt(void) {
-    if (!actwk[0].actfree[0]) {
+    if (!actwk[0].player.charge) {
         if (backto_cnt) {
             ++backto_cnt;
         }
@@ -800,7 +800,7 @@ void watercoli(void) {
     if (actwk[0].mstno.b.h == 43)
         return;
 
-    if (actwk[0].actfree[2] & 1)
+    if (actwk[0].player.movement_flags & 1)
         return;
 
     if (!actwk[0].actno)
@@ -812,18 +812,18 @@ void watercoli(void) {
     if (stageno.b.l >= 2)
         return;
 
-    for (i = 0; watercolitbl[i].w >= 0; i += 7) {
-        if (actwk[0].xposi.w.h < watercolitbl[i].w)
+    for (i = 0; watercolitbl[i] >= 0; i += 7) {
+        if (actwk[0].xposi.w.h < watercolitbl[i])
             continue;
-        if (actwk[0].xposi.w.h >= watercolitbl[i + 2].w)
+        if (actwk[0].xposi.w.h >= watercolitbl[i + 2])
             continue;
-        if (actwk[0].yposi.w.h < watercolitbl[i + 1].w)
+        if (actwk[0].yposi.w.h < watercolitbl[i + 1])
             continue;
-        if (actwk[0].yposi.w.h >= watercolitbl[i + 3].w)
+        if (actwk[0].yposi.w.h >= watercolitbl[i + 3])
             continue;
 
-        if (((char *)&watercolitbl[i + 6])[1] == 1) {
-            if (!(switchflag[((char *)&watercolitbl[i + 6])[0]] & 64))
+        if (((Uint16)watercolitbl[i + 6] >> 8) == 1) {
+            if (!(switchflag[(Uint8)watercolitbl[i + 6]] & 64))
                 return;
         }
 
@@ -832,14 +832,14 @@ void watercoli(void) {
             return;
         }
         watercoliflag = 1;
-        actwk[0].actfree[18] = 0;
-        actwk[0].xspeed.w = watercolitbl[i + 4].w;
-        actwk[0].yspeed.w = watercolitbl[i + 5].w;
+        actwk[0].player.jumping = 0;
+        actwk[0].xspeed.w = watercolitbl[i + 4];
+        actwk[0].yspeed.w = watercolitbl[i + 5];
         actwk[0].mstno.b.h = 15;
         actwk[0].cddat |= 2;
 
-        if (((char *)&watercolitbl[i + 6])[1] == 2) {
-            if (switchflag[((char *)&watercolitbl[i + 6])[0]] & 32) {
+        if (((Uint16)watercolitbl[i + 6] >> 8) == 2) {
+            if (switchflag[(Uint8)watercolitbl[i + 6]] & 32) {
                 actwk[0].xspeed.w *= -1;
                 actwk[0].yspeed.w *= -1;
             }

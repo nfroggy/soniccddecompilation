@@ -36,7 +36,7 @@ void swgun4(sprite_status *pActwk) {
 
     tbl[pActwk->r_no0 / 2](pActwk);
     actionsub(pActwk);
-    frameout_s00(pActwk, ((Sint16 *)pActwk)[29]);
+    frameout_s00(pActwk, pActwk->state.switch_gun.origin_x);
 }
 
 static void swgun4_init(sprite_status *pActwk) {
@@ -54,24 +54,24 @@ static void swgun4_init(sprite_status *pActwk) {
     pActwk->sprhsize = 14;
     pActwk->sprvsize = 8;
 
-    if (pActwk->actfree[10] == 0) {
-        ((Sint16 *)pActwk)[29] = pActwk->xposi.w.h;
-        ((Sint16 *)pActwk)[27] = pActwk->yposi.w.h;
-        ((Sint16 *)pActwk)[31] = (Uint16)(pActwk - actwk);
+    if (pActwk->state.switch_gun.part == 0) {
+        pActwk->state.switch_gun.origin_x = pActwk->xposi.w.h;
+        pActwk->state.switch_gun.origin_y = pActwk->yposi.w.h;
+        pActwk->state.switch_gun.owner_slot = (Uint16)(pActwk - actwk);
 
         d1 = 1;
         for (i = 0; i <= 4; ++i) {
             if (actwkchk(&pNewActwk) == 0) {
                 pNewActwk->actno = 63;
 
-                ((Sint16 *)pNewActwk)[29] = ((Sint16 *)pActwk)[29];
+                pNewActwk->state.switch_gun.origin_x = pActwk->state.switch_gun.origin_x;
 
-                ((Sint16 *)pNewActwk)[31] = (Uint16)(pActwk - actwk);
-                pNewActwk->actfree[10] = d1;
+                pNewActwk->state.switch_gun.owner_slot = (Uint16)(pActwk - actwk);
+                pNewActwk->state.switch_gun.part = d1;
                 a2 = &tbl[d1 * 2];
                 pNewActwk->xposi.w.h = pActwk->xposi.w.h + *a2++;
                 pNewActwk->yposi.w.h = pActwk->yposi.w.h + *a2++;
-                ((Sint16 *)pNewActwk)[27] = pNewActwk->yposi.w.h;
+                pNewActwk->state.switch_gun.origin_y = pNewActwk->yposi.w.h;
             }
             ++d1;
         }
@@ -84,25 +84,25 @@ static void swgun4_move(sprite_status *pActwk) {
 
     switch_move(pActwk);
 
-    a1 = &actwk[((Sint16 *)pActwk)[31]];
-    d0 = ((Sint16 *)a1)[32];
+    a1 = &actwk[pActwk->state.switch_gun.owner_slot];
+    d0 = a1->state.switch_gun.switch_slot;
     if (d0 == 0)
         return;
 
-    if (pActwk->actfree[4] == 0) {
+    if (pActwk->state.switch_gun.active == 0) {
         soundset(191);
-        pActwk->actfree[4] = 255;
+        pActwk->state.switch_gun.active = 255;
     }
 
-    if ((Uint16)((Uint16)pActwk->actfree[5] + 16) < 256) {
-        pActwk->actfree[5] += 16;
+    if ((Uint16)((Uint16)pActwk->state.switch_gun.timer + 16) < 256) {
+        pActwk->state.switch_gun.timer += 16;
         return;
     }
-    pActwk->actfree[5] += 16;
+    pActwk->state.switch_gun.timer += 16;
 
     pActwk->r_no0 += 2;
     ride_on_clr(pActwk, &actwk[0]);
-    pActwk->actfree[15] = pActwk->actfree[14] = 0;
+    pActwk->state.switch_gun.delay = pActwk->state.switch_gun.count = 0;
     pActwk->patno = 2;
 }
 
@@ -110,8 +110,8 @@ static void swgun4_move1(sprite_status *pActwk) {
     sprite_status *a1;
     void (*tbl[4])(sprite_status *) = {&hariset, &bp1000, &awaset, &ring4set};
 
-    a1 = &actwk[((Sint16 *)pActwk)[31]];
-    tbl[a1->actfree[11]](pActwk);
+    a1 = &actwk[pActwk->state.switch_gun.owner_slot];
+    tbl[a1->state.switch_gun.action](pActwk);
 }
 
 static void switch_move(sprite_status *pActwk) {
@@ -123,43 +123,43 @@ static void switch_move(sprite_status *pActwk) {
                      3, 2, 2, 1, 2, 2, 1, 0, 3, 3, 3, 2, 2, 1,
                      0, 3, 3, 3, 2, 2, 1, 0, 0, 0, 0, 0, 0, 0};
 
-    pActwk->actfree[6] = pActwk->actfree[7];
+    pActwk->state.switch_gun.previously_pressed = pActwk->state.switch_gun.pressed;
 
     pPlayerwk = &actwk[0];
     r = hitchk_u(pActwk, pPlayerwk);
     if (r) {
-        pActwk->actfree[7] = 255;
+        pActwk->state.switch_gun.pressed = 255;
     } else {
-        pActwk->actfree[7] = 0;
+        pActwk->state.switch_gun.pressed = 0;
         goto label1;
     }
     if (pPlayerwk->yspeed.w < 0)
         goto label1;
-    if (pActwk->actfree[4])
+    if (pActwk->state.switch_gun.active)
         goto label1;
-    pActwk_m = &actwk[((Sint16 *)pActwk)[31]];
-    ((Sint16 *)pActwk_m)[32] = (Uint16)(pActwk - actwk);
+    pActwk_m = &actwk[pActwk->state.switch_gun.owner_slot];
+    pActwk_m->state.switch_gun.switch_slot = (Uint16)(pActwk - actwk);
 
-    d0 = pActwk->actfree[10];
+    d0 = pActwk->state.switch_gun.part;
     d0 *= 6;
     d1 = pltime.b.b3;
     d1 &= 255;
     d1 /= 10;
     d1 &= 7;
     d0 += d1;
-    pActwk->actfree[11] = tbl[d0];
+    pActwk->state.switch_gun.action = tbl[d0];
 
-    pActwk_m->actfree[11] = pActwk->actfree[11];
+    pActwk_m->state.switch_gun.action = pActwk->state.switch_gun.action;
 
 label1:
-    if (pActwk->actfree[6] == 0 && pActwk->actfree[7] == 255) {
+    if (pActwk->state.switch_gun.previously_pressed == 0 && pActwk->state.switch_gun.pressed == 255) {
         pPlayerwk->yposi.w.h += 8;
         pActwk->yposi.w.h += 4;
         pActwk->patno = 1;
         pActwk->sprvsize -= 4;
     }
 
-    if (pActwk->actfree[6] == 255 && pActwk->actfree[7] == 0) {
+    if (pActwk->state.switch_gun.previously_pressed == 255 && pActwk->state.switch_gun.pressed == 0) {
         pPlayerwk->yposi.w.h -= 8;
         pActwk->yposi.w.h -= 4;
         pActwk->patno = 0;
@@ -172,24 +172,24 @@ static void hariset(sprite_status *pActwk) {
     sprite_status *pSlave;
     sprite_status *pNewActwk;
 
-    if (pActwk->actfree[14]) {
+    if (pActwk->state.switch_gun.count) {
         frameout(pActwk);
         return;
     }
-    pMaster = &actwk[((Sint16 *)pActwk)[31]];
-    pSlave = &actwk[((Sint16 *)pMaster)[32]];
+    pMaster = &actwk[pActwk->state.switch_gun.owner_slot];
+    pSlave = &actwk[pMaster->state.switch_gun.switch_slot];
     if (pActwk != pSlave) {
-        if (pActwk->actfree[10] != 4) {
+        if (pActwk->state.switch_gun.part != 4) {
             if (actwkchk(&pNewActwk) == 0) {
                 pNewActwk->actno = 34;
                 pNewActwk->xposi.w.h = pActwk->xposi.w.h;
 
-                ((Sint16 *)pNewActwk)[29] = ((Sint16 *)pActwk)[29];
-                pNewActwk->yposi.w.h = ((Sint16 *)pActwk)[27];
+                pNewActwk->state.block4.origin_x = pActwk->state.switch_gun.origin_x;
+                pNewActwk->yposi.w.h = pActwk->state.switch_gun.origin_y;
             }
         }
     }
-    ++pActwk->actfree[14];
+    ++pActwk->state.switch_gun.count;
 }
 
 static void awaset(sprite_status *pActwk) {
@@ -197,28 +197,28 @@ static void awaset(sprite_status *pActwk) {
     sprite_status *pSlave;
     sprite_status *pNewActwk;
 
-    pMaster = &actwk[((Sint16 *)pActwk)[31]];
-    pSlave = &actwk[((Sint16 *)pMaster)[32]];
+    pMaster = &actwk[pActwk->state.switch_gun.owner_slot];
+    pSlave = &actwk[pMaster->state.switch_gun.switch_slot];
     if (pActwk == pSlave) {
-        if ((Uint16)((Uint16)pActwk->actfree[14] + 1) > 255) {
+        if ((Uint16)((Uint16)pActwk->state.switch_gun.count + 1) > 255) {
             frameout(pActwk);
         }
-        ++pActwk->actfree[14];
+        ++pActwk->state.switch_gun.count;
         return;
     }
-    if ((Uint16)((Uint16)pActwk->actfree[15] + 4) <= 255) {
-        pActwk->actfree[15] += 4;
+    if ((Uint16)((Uint16)pActwk->state.switch_gun.delay + 4) <= 255) {
+        pActwk->state.switch_gun.delay += 4;
         return;
     }
-    pActwk->actfree[15] += 4;
+    pActwk->state.switch_gun.delay += 4;
     if (actwkchk(&pNewActwk) == 0) {
         pNewActwk->actno = 32;
         pNewActwk->xposi.w.h = pActwk->xposi.w.h;
-        pNewActwk->yposi.w.h = ((Sint16 *)pActwk)[27];
+        pNewActwk->yposi.w.h = pActwk->state.switch_gun.origin_y;
         pNewActwk->userflag.b.h = 2;
     }
-    ++pActwk->actfree[14];
-    if (pActwk->actfree[14] >= 2) {
+    ++pActwk->state.switch_gun.count;
+    if (pActwk->state.switch_gun.count >= 2) {
         frameout(pActwk);
     }
 }
@@ -230,17 +230,17 @@ static void ring4set(sprite_status *pActwk) {
     char tbl[22] = {-32, 0, 32, 64, 96, 127, 96, 64, 32, 0, -32,
                     -32, 0, 32, 64, 96, 127, 96, 64, 32, 0, -32};
 
-    pMaster = &actwk[((Sint16 *)pActwk)[31]];
+    pMaster = &actwk[pActwk->state.switch_gun.owner_slot];
     if (pActwk != pMaster) {
         frameout(pActwk);
         return;
     }
-    if ((Uint16)pActwk->actfree[14] + 16 < 256) {
-        pActwk->actfree[14] += 16;
+    if ((Uint16)pActwk->state.switch_gun.count + 16 < 256) {
+        pActwk->state.switch_gun.count += 16;
         return;
     }
-    pActwk->actfree[14] += 16;
-    if (pActwk->actfree[15] >= 21) {
+    pActwk->state.switch_gun.count += 16;
+    if (pActwk->state.switch_gun.delay >= 21) {
         frameout(pActwk);
         return;
     }
@@ -250,11 +250,11 @@ static void ring4set(sprite_status *pActwk) {
         d0 = pActwk->yposi.w.h;
         d0 -= 384;
         pNewActwk->yposi.w.h = d0;
-        d0 = tbl[pActwk->actfree[15]];
+        d0 = tbl[pActwk->state.switch_gun.delay];
         d0 += pActwk->xposi.w.h;
         pNewActwk->xposi.w.h = d0;
     }
-    ++pActwk->actfree[15];
+    ++pActwk->state.switch_gun.delay;
 }
 
 static void bp1000(sprite_status *pActwk) {
@@ -262,12 +262,12 @@ static void bp1000(sprite_status *pActwk) {
     sprite_status *pSlave;
     sprite_status *pNewActwk;
 
-    if (pActwk->actfree[14]) {
+    if (pActwk->state.switch_gun.count) {
         frameout(pActwk);
         return;
     }
-    pMaster = &actwk[((Sint16 *)pActwk)[31]];
-    pSlave = &actwk[((Sint16 *)pMaster)[32]];
+    pMaster = &actwk[pActwk->state.switch_gun.owner_slot];
+    pSlave = &actwk[pMaster->state.switch_gun.switch_slot];
     if (pMaster != pSlave) {
         scoreup(100);
         if (actwkchk(&pNewActwk) == 0) {
@@ -276,7 +276,7 @@ static void bp1000(sprite_status *pActwk) {
             pNewActwk->yposi.w.h = pActwk->yposi.w.h;
         }
     }
-    ++pActwk->actfree[14];
+    ++pActwk->state.switch_gun.count;
 }
 
 static sprite_pattern ringsp0 = {1, {{-8, -8, 0, 362}}};
@@ -312,10 +312,10 @@ static void ring4_init(sprite_status *pActwk) {
     pActwk->sprpri = 3;
     pActwk->colino = 71;
     pActwk->sprhsize = 8;
-    ((Sint16 *)pActwk)[30] = 2048;
+    pActwk->state.switch_gun.speed = 2048;
     pActwk->yspeed.w = 256;
-    pActwk->actfree[16] = 255;
-    pActwk->actfree[17] = 48;
+    pActwk->state.switch_gun.lifetime = 255;
+    pActwk->state.switch_gun.release_delay = 48;
 
     ring4_move(pActwk);
 }
@@ -326,9 +326,9 @@ static void ring4_move(sprite_status *pActwk) {
     speedset2(pActwk);
     pActwk->yspeed.w += 24;
 
-    if (pActwk->actfree[17]) {
-        --pActwk->actfree[17];
-        if (pActwk->actfree[17])
+    if (pActwk->state.switch_gun.release_delay) {
+        --pActwk->state.switch_gun.release_delay;
+        if (pActwk->state.switch_gun.release_delay)
             goto label1;
     }
 
@@ -341,16 +341,16 @@ static void ring4_move(sprite_status *pActwk) {
         pActwk->yspeed.w *= -1;
     }
 label1:
-    d0 = ((Sint16 *)pActwk)[29];
-    d0 += ((Sint16 *)pActwk)[30];
-    ((Sint16 *)pActwk)[29] = d0;
+    d0 = pActwk->state.switch_gun.origin_x;
+    d0 += pActwk->state.switch_gun.speed;
+    pActwk->state.switch_gun.origin_x = d0;
     d0 >>= 12;
     d0 &= 3;
     pActwk->patno = d0;
-    ((Sint16 *)pActwk)[30] -= 8;
+    pActwk->state.switch_gun.speed -= 8;
 
-    --pActwk->actfree[16];
-    if (pActwk->actfree[16] == 0) {
+    --pActwk->state.switch_gun.lifetime;
+    if (pActwk->state.switch_gun.lifetime == 0) {
         ring4_erase(pActwk);
         return;
     }

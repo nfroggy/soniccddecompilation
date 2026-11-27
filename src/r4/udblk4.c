@@ -103,15 +103,15 @@ static void sin_move(sprite_status *pActwk, Sint16 d2, Sint16 d3) {
         ride_on_chk(pActwk, &actwk[0]);
     }
     stk = pActwk->yposi.l;
-    sinset(pActwk->actfree[16], &d0, &d1);
+    sinset(pActwk->state.block4.phase, &d0, &d1);
     d1 = d0;
     d0 <<= d2;
     d1 <<= d3;
     d0 += d1;
     d0 >>= 8;
 
-    ++pActwk->actfree[16];
-    d0 += ((Sint16 *)pActwk)[27];
+    ++pActwk->state.block4.phase;
+    d0 += pActwk->state.block4.origin_y;
     pActwk->yposi.w.h = d0;
     ld0.w.h = d0;
     ld0.w.l = 0;
@@ -129,7 +129,7 @@ static void udblk4_type1(sprite_status *pActwk) {
 
     tbl[pActwk->r_no0 / 2](pActwk);
     actionsub(pActwk);
-    frameout_s00(pActwk, ((Sint16 *)pActwk)[29]);
+    frameout_s00(pActwk, pActwk->state.block4.origin_x);
 }
 
 static void type1_init(sprite_status *pActwk) {
@@ -144,12 +144,12 @@ static void type1_init(sprite_status *pActwk) {
     pActwk->sproffset = 17514;
     pActwk->sprpri = 3;
     pActwk->patbase = udblk4pat1;
-    ((Sint16 *)pActwk)[27] = pActwk->yposi.w.h + 64;
+    pActwk->state.block4.origin_y = pActwk->yposi.w.h + 64;
     pActwk->sprhsize = 16;
     pActwk->sprvsize = 64;
 
-    if (pActwk->actfree[18] == 0) {
-        ((Sint16 *)pActwk)[29] = pActwk->xposi.w.h;
+    if (pActwk->state.block4.part == 0) {
+        pActwk->state.block4.origin_x = pActwk->xposi.w.h;
         d1 = 1;
         for (i = 0; i <= 5; ++i) {
             if (actwkchk(&pNewActwk) == 0) {
@@ -157,14 +157,14 @@ static void type1_init(sprite_status *pActwk) {
                 pNewActwk->userflag.b.h = 1;
                 pNewActwk->xposi.w.h = pActwk->xposi.w.h;
                 pNewActwk->yposi.w.h = pActwk->yposi.w.h;
-                ((Sint16 *)pNewActwk)[29] = ((Sint16 *)pActwk)[29];
-                pNewActwk->actfree[18] = d1;
+                pNewActwk->state.block4.origin_x = pActwk->state.block4.origin_x;
+                pNewActwk->state.block4.part = d1;
             }
             ++d1;
         }
     }
-    d0 = pActwk->actfree[18];
-    pActwk->actfree[16] = tbl[d0].kakudo;
+    d0 = pActwk->state.block4.part;
+    pActwk->state.block4.phase = tbl[d0].kakudo;
     pActwk->xposi.w.h += tbl[d0].xofst;
     type1_move(pActwk);
 }
@@ -178,7 +178,7 @@ static void udblk4_type3(sprite_status *pActwk) {
 
     tbl[pActwk->r_no0 / 2](pActwk);
     actionsub(pActwk);
-    frameout_s00(pActwk, ((Sint16 *)pActwk)[29]);
+    frameout_s00(pActwk, pActwk->state.block4.origin_x);
 }
 
 static void type3_init(sprite_status *pActwk) {
@@ -187,11 +187,11 @@ static void type3_init(sprite_status *pActwk) {
     pActwk->sproffset = 17514;
     pActwk->sprpri = 3;
     pActwk->patbase = udblk4pat3;
-    ((Sint16 *)pActwk)[29] = pActwk->xposi.w.h;
-    ((Sint16 *)pActwk)[27] = pActwk->yposi.w.h - 80;
+    pActwk->state.block4.origin_x = pActwk->xposi.w.h;
+    pActwk->state.block4.origin_y = pActwk->yposi.w.h - 80;
     pActwk->sprhsize = 32;
     pActwk->sprvsize = 96;
-    pActwk->actfree[16] = 64;
+    pActwk->state.block4.phase = 64;
 
     type3_move(pActwk);
 }
@@ -203,17 +203,17 @@ static void udblk4_type4(sprite_status *pActwk) {
 
     tbl[pActwk->r_no0 / 2](pActwk);
     actionsub(pActwk);
-    frameout_s00(pActwk, ((Sint16 *)pActwk)[29]);
+    frameout_s00(pActwk, pActwk->state.block4.origin_x);
 }
 
 static void type4_coset(sprite_status *pActwk, sprite_status *pNewActwk,
                         Uint8 d0, Sint16 d1) {
     pNewActwk->actno = 35;
     pNewActwk->userflag.b.h = 4;
-    pNewActwk->actfree[18] = d0;
+    pNewActwk->state.block4.part = d0;
     pNewActwk->yposi.w.h = pActwk->yposi.w.h;
     pNewActwk->xposi.w.h = pActwk->xposi.w.h + d1;
-    ((Sint16 *)pNewActwk)[29] = ((Sint16 *)pActwk)[29];
+    pNewActwk->state.block4.origin_x = pActwk->state.block4.origin_x;
 }
 
 static void type4_init(sprite_status *pActwk) {
@@ -224,14 +224,14 @@ static void type4_init(sprite_status *pActwk) {
     pActwk->sproffset = 17514;
     pActwk->sprpri = 3;
     pActwk->patbase = udblk4pat4;
-    ((Sint16 *)pActwk)[27] = pActwk->yposi.w.h + 48;
+    pActwk->state.block4.origin_y = pActwk->yposi.w.h + 48;
     pActwk->sprhsize = 18;
     pActwk->sprvsize = 48;
-    pActwk->actfree[16] = 192;
+    pActwk->state.block4.phase = 192;
 
-    if (pActwk->actfree[18] == 0) {
+    if (pActwk->state.block4.part == 0) {
 
-        ((Sint16 *)pActwk)[29] = pActwk->xposi.w.h;
+        pActwk->state.block4.origin_x = pActwk->xposi.w.h;
     }
     if (actwkchk(&pNewActwk) == 0) {
 
@@ -239,13 +239,13 @@ static void type4_init(sprite_status *pActwk) {
 
         pNewActwk->xposi.w.h = pActwk->xposi.w.h;
         pNewActwk->yposi.w.h = pActwk->yposi.w.h;
-        ((Sint16 *)pNewActwk)[29] = ((Sint16 *)pActwk)[29];
+        pNewActwk->state.block4.origin_x = pActwk->state.block4.origin_x;
 
-        ((Sint16 *)pNewActwk)[28] = (Uint16)(pActwk - actwk);
-        pNewActwk->actfree[15] = 64;
+        pNewActwk->state.block4.linked_slot = (Uint16)(pActwk - actwk);
+        pNewActwk->state.block4.offset_y = 64;
         pNewActwk->userflag.b.h = 1;
     }
-    if (pActwk->actfree[18] == 0) {
+    if (pActwk->state.block4.part == 0) {
         if (actwkchk(&pNewActwk) == 0) {
             type4_coset(pActwk, pNewActwk, 1, -80);
         }
@@ -262,17 +262,17 @@ static void type4_move(sprite_status *pActwk) {
     Sint16 d0, d1;
 
     stk = pActwk->yposi.w.h;
-    sinset(pActwk->actfree[16], &d0, &d1);
+    sinset(pActwk->state.block4.phase, &d0, &d1);
     d0 *= 3;
     d0 >>= 4;
-    d0 += ((Sint16 *)pActwk)[27];
+    d0 += pActwk->state.block4.origin_y;
     pActwk->yposi.w.h = d0;
-    ++pActwk->actfree[16];
+    ++pActwk->state.block4.phase;
     d1 = stk;
     d0 -= d1;
     d0 <<= 8;
     pActwk->yspeed.w = d0;
-    d1 = ((Sint16 *)pActwk)[28];
+    d1 = pActwk->state.block4.linked_slot;
     if (d1) {
         actwk[d1].yspeed.w = d0;
     }
@@ -284,20 +284,20 @@ static void udblk4_type5(sprite_status *pActwk) {
 
     tbl[pActwk->r_no0 / 2](pActwk);
     actionsub(pActwk);
-    frameout_s00(pActwk, ((Sint16 *)pActwk)[29]);
+    frameout_s00(pActwk, pActwk->state.block4.origin_x);
 }
 
 static void type5_coset(sprite_status *pActwk, sprite_status *pNewActwk,
                         Uint8 d0, Sint16 d1, Uint8 d2, Sint16 d3) {
     pNewActwk->actno = 35;
     pNewActwk->userflag.b.h = 5;
-    pNewActwk->actfree[18] = d0;
-    pNewActwk->actfree[16] = d2;
+    pNewActwk->state.block4.part = d0;
+    pNewActwk->state.block4.phase = d2;
 
     pNewActwk->xposi.w.h = pActwk->xposi.w.h + d1;
 
     pNewActwk->yposi.w.h = pActwk->yposi.w.h + d3;
-    ((Sint16 *)pNewActwk)[29] = ((Sint16 *)pActwk)[29];
+    pNewActwk->state.block4.origin_x = pActwk->state.block4.origin_x;
 }
 
 static void type5_init(sprite_status *pActwk) {
@@ -308,14 +308,14 @@ static void type5_init(sprite_status *pActwk) {
     pActwk->sproffset = 17514;
     pActwk->sprpri = 3;
     pActwk->patbase = udblk4pat5;
-    ((Sint16 *)pActwk)[27] = pActwk->yposi.w.h + 64;
+    pActwk->state.block4.origin_y = pActwk->yposi.w.h + 64;
     pActwk->sprhsize = 20;
     pActwk->sprvsize = 65;
 
-    if (pActwk->actfree[18] == 0) {
+    if (pActwk->state.block4.part == 0) {
 
-        ((Sint16 *)pActwk)[29] = pActwk->xposi.w.h;
-        pActwk->actfree[16] = 0;
+        pActwk->state.block4.origin_x = pActwk->xposi.w.h;
+        pActwk->state.block4.phase = 0;
         if (actwkchk(&pNewActwk) == 0) {
             type5_coset(pActwk, pNewActwk, 1, 32, 240, -32);
         }
@@ -346,16 +346,16 @@ static void type6_init(sprite_status *pActwk) {
                            {32, 32}, {64, 64},  {96, 96}};
 
     pActwk->r_no0 += 2;
-    ((Sint16 *)pActwk)[29] = pActwk->xposi.w.h;
+    pActwk->state.block4.origin_x = pActwk->xposi.w.h;
     d1 = 0;
     for (i = 0; i <= 6; ++i) {
         if (actwkchk(&pNewActwk) == 0) {
             pNewActwk->actno = 35;
             pNewActwk->userflag.b.h = 9;
             pNewActwk->yposi.w.h = pActwk->yposi.w.h;
-            ((Sint16 *)pNewActwk)[28] = (Uint16)(pActwk - actwk);
-            pNewActwk->actfree[19] = 255;
-            pNewActwk->actfree[16] = tbl[d1].kakudo;
+            pNewActwk->state.block4.linked_slot = (Uint16)(pActwk - actwk);
+            pNewActwk->state.block4.subtype = 255;
+            pNewActwk->state.block4.phase = tbl[d1].kakudo;
             pNewActwk->xposi.w.h = pActwk->xposi.w.h + (Sint16)tbl[d1].xofst;
         }
         ++d1;
@@ -364,7 +364,7 @@ static void type6_init(sprite_status *pActwk) {
 }
 
 static void type6_move(sprite_status *pActwk) {
-    frameout_s00(pActwk, ((Sint16 *)pActwk)[29]);
+    frameout_s00(pActwk, pActwk->state.block4.origin_x);
 }
 
 static void udblk4_type7(sprite_status *pActwk) {
@@ -372,19 +372,19 @@ static void udblk4_type7(sprite_status *pActwk) {
 
     tbl[pActwk->r_no0 / 2](pActwk);
     actionsub(pActwk);
-    frameout_s00(pActwk, ((Sint16 *)pActwk)[29]);
+    frameout_s00(pActwk, pActwk->state.block4.origin_x);
 }
 
 static void type7_coset(sprite_status *pActwk, sprite_status *pNewActwk,
                         Uint8 d0, Sint16 d1, Uint8 d2) {
     pNewActwk->actno = 35;
     pNewActwk->userflag.b.h = 7;
-    pNewActwk->actfree[18] = d0;
-    pNewActwk->actfree[16] = d2;
+    pNewActwk->state.block4.part = d0;
+    pNewActwk->state.block4.phase = d2;
     pNewActwk->yposi.w.h = pActwk->yposi.w.h;
 
     pNewActwk->xposi.w.h = pActwk->xposi.w.h + d1;
-    ((Sint16 *)pNewActwk)[29] = ((Sint16 *)pActwk)[29];
+    pNewActwk->state.block4.origin_x = pActwk->state.block4.origin_x;
 }
 
 static void type7_init(sprite_status *pActwk) {
@@ -395,14 +395,14 @@ static void type7_init(sprite_status *pActwk) {
     pActwk->sproffset = 17514;
     pActwk->sprpri = 3;
     pActwk->patbase = udblk4pat7;
-    ((Sint16 *)pActwk)[27] = pActwk->yposi.w.h + 64;
+    pActwk->state.block4.origin_y = pActwk->yposi.w.h + 64;
     pActwk->sprhsize = 16;
     pActwk->sprvsize = 64;
 
-    if (pActwk->actfree[18] == 0) {
+    if (pActwk->state.block4.part == 0) {
 
-        ((Sint16 *)pActwk)[29] = pActwk->xposi.w.h + 48;
-        pActwk->actfree[16] = 192;
+        pActwk->state.block4.origin_x = pActwk->xposi.w.h + 48;
+        pActwk->state.block4.phase = 192;
         if (actwkchk(&pNewActwk) == 0) {
             type7_coset(pActwk, pNewActwk, 1, 32, 224);
         }
@@ -426,13 +426,13 @@ static void udblk4_type8(sprite_status *pActwk) {
     tbl[pActwk->r_no0 / 2](pActwk);
     actionsub(pActwk);
 
-    d0 = ((Sint16 *)pActwk)[28];
+    d0 = pActwk->state.block4.linked_slot;
     if (d0) {
         if (actwk[d0].actno != 35) {
             frameout_s0(pActwk);
         }
     } else {
-        frameout_s00(pActwk, ((Sint16 *)pActwk)[29]);
+        frameout_s00(pActwk, pActwk->state.block4.origin_x);
     }
 }
 
@@ -447,37 +447,37 @@ static void type8_init(sprite_status *pActwk) {
     pActwk->sproffset = 17514;
     pActwk->sprpri = 3;
     pActwk->patbase = udblk4pat8;
-    ((Sint16 *)pActwk)[27] = pActwk->yposi.w.h - 32;
+    pActwk->state.block4.origin_y = pActwk->yposi.w.h - 32;
     pActwk->sprhsize = 32;
     pActwk->sprvsize = 48;
-    if (pActwk->actfree[19] == 0) {
-        ((Sint16 *)pActwk)[29] = pActwk->xposi.w.h;
+    if (pActwk->state.block4.subtype == 0) {
+        pActwk->state.block4.origin_x = pActwk->xposi.w.h;
     }
 
-    if (pActwk->actfree[18] == 0) {
+    if (pActwk->state.block4.part == 0) {
         if (actwkchk(&pNewActwk) == 0) {
             pNewActwk->actno = 35;
-            pNewActwk->actfree[18] = 1;
+            pNewActwk->state.block4.part = 1;
             pNewActwk->userflag.b.h = 8;
             pNewActwk->xposi.w.h = pActwk->xposi.w.h;
-            ((Sint16 *)pNewActwk)[29] = ((Sint16 *)pActwk)[29];
+            pNewActwk->state.block4.origin_x = pActwk->state.block4.origin_x;
             pNewActwk->yposi.w.h = pActwk->yposi.w.h + 160;
-            pNewActwk->actfree[16] = pActwk->actfree[16];
-            pNewActwk->actfree[19] = pActwk->actfree[19];
-            if (pActwk->actfree[19] == 0) {
+            pNewActwk->state.block4.phase = pActwk->state.block4.phase;
+            pNewActwk->state.block4.subtype = pActwk->state.block4.subtype;
+            if (pActwk->state.block4.subtype == 0) {
                 d1 = 1;
                 for (i = 0; i <= 1; ++i) {
                     if (actwkchk(&pNewActwk) == 0) {
                         pNewActwk->actno = 35;
                         pNewActwk->userflag.b.h = 8;
-                        pNewActwk->actfree[19] = d1;
-                        pNewActwk->actfree[16] = 128;
+                        pNewActwk->state.block4.subtype = d1;
+                        pNewActwk->state.block4.phase = 128;
                         d0 = -64;
                         if (d1 != 1)
                             d0 *= -1;
                         pNewActwk->xposi.w.h = pActwk->xposi.w.h + d0;
                         pNewActwk->yposi.w.h = pActwk->yposi.w.h;
-                        ((Sint16 *)pNewActwk)[29] = ((Sint16 *)pActwk)[29];
+                        pNewActwk->state.block4.origin_x = pActwk->state.block4.origin_x;
                     }
                     ++d1;
                 }
@@ -494,16 +494,16 @@ static void type8_move(sprite_status *pActwk) {
     Sint16 d0, d1;
 
     stk = pActwk->yposi.w.h;
-    sinset(pActwk->actfree[16], &d0, &d1);
+    sinset(pActwk->state.block4.phase, &d0, &d1);
     d0 = d0 * 2 >> 4;
 
-    tmp.b.h = pActwk->actfree[16];
-    tmp.b.l = pActwk->actfree[17];
+    tmp.b.h = pActwk->state.block4.phase;
+    tmp.b.l = pActwk->state.block4.step;
     tmp.w += 128;
-    pActwk->actfree[16] = tmp.b.h;
-    pActwk->actfree[17] = tmp.b.l;
+    pActwk->state.block4.phase = tmp.b.h;
+    pActwk->state.block4.step = tmp.b.l;
 
-    pActwk->yposi.w.h = ((Sint16 *)pActwk)[27] + d0;
+    pActwk->yposi.w.h = pActwk->state.block4.origin_y + d0;
     d0 -= stk;
     d0 <<= 8;
     pActwk->yspeed.w = d0;
@@ -517,13 +517,13 @@ static void udblk4_type9(sprite_status *pActwk) {
     tbl[pActwk->r_no0 / 2](pActwk);
     actionsub(pActwk);
 
-    d0 = ((Sint16 *)pActwk)[28];
+    d0 = pActwk->state.block4.linked_slot;
     if (d0) {
         if (actwk[d0].actno == 0) {
             frameout_s0(pActwk);
         }
     } else {
-        frameout_s00(pActwk, ((Sint16 *)pActwk)[29]);
+        frameout_s00(pActwk, pActwk->state.block4.origin_x);
     }
 }
 
@@ -537,24 +537,24 @@ static void type9_init(sprite_status *pActwk) {
     pActwk->sproffset = 17514;
     pActwk->sprpri = 3;
     pActwk->patbase = udblk4pat9;
-    ((Sint16 *)pActwk)[29] = pActwk->xposi.w.h;
-    ((Sint16 *)pActwk)[27] = pActwk->yposi.w.h;
+    pActwk->state.block4.origin_x = pActwk->xposi.w.h;
+    pActwk->state.block4.origin_y = pActwk->yposi.w.h;
     pActwk->sprhsize = 16;
     pActwk->sprvsize = 32;
 
-    if (pActwk->actfree[18] == 0) {
+    if (pActwk->state.block4.part == 0) {
         if (actwkchk(&pNewActwk) == 0) {
             pNewActwk->actno = 35;
-            pNewActwk->actfree[18] = 1;
+            pNewActwk->state.block4.part = 1;
             pNewActwk->userflag.b.h = 9;
             pNewActwk->xposi.w.h = pActwk->xposi.w.h;
             d1 = 128;
-            d0 = pActwk->actfree[16];
-            if (pActwk->actfree[19] & 128) {
+            d0 = pActwk->state.block4.phase;
+            if (pActwk->state.block4.subtype & 128) {
                 d1 = 160;
                 d0 -= 128;
             }
-            pNewActwk->actfree[16] = d0;
+            pNewActwk->state.block4.phase = d0;
             pNewActwk->yposi.w.h = pActwk->yposi.w.h + d1;
         }
     }
@@ -569,13 +569,13 @@ static void udblk4_typeA(sprite_status *pActwk) {
     tbl[pActwk->r_no0 / 2](pActwk);
     actionsub(pActwk);
 
-    d0 = ((Sint16 *)pActwk)[28];
+    d0 = pActwk->state.block4.linked_slot;
     if (d0) {
         if (actwk[d0].actno == 0) {
             frameout_s0(pActwk);
         }
     } else {
-        frameout_s00(pActwk, ((Sint16 *)pActwk)[29]);
+        frameout_s00(pActwk, pActwk->state.block4.origin_x);
     }
 }
 
@@ -591,21 +591,21 @@ static void typeA_init(sprite_status *pActwk) {
     pActwk->sproffset = 17514;
     pActwk->sprpri = 3;
     pActwk->patbase = udblk4patA;
-    ((Sint16 *)pActwk)[27] = pActwk->yposi.w.h;
+    pActwk->state.block4.origin_y = pActwk->yposi.w.h;
     pActwk->sprhsize = 16;
     pActwk->sprvsize = 16;
 
-    if (pActwk->actfree[18] == 0) {
-        ((Sint16 *)pActwk)[29] = pActwk->xposi.w.h;
+    if (pActwk->state.block4.part == 0) {
+        pActwk->state.block4.origin_x = pActwk->xposi.w.h;
         d1 = 1;
         for (i = 0; i <= 5; ++i) {
             if (actwkchk(&pNewActwk) == 0) {
                 pNewActwk->actno = 35;
                 pNewActwk->userflag.b.h = 10;
                 pNewActwk->yposi.w.h = pActwk->yposi.w.h;
-                ((Sint16 *)pNewActwk)[29] = ((Sint16 *)pActwk)[29];
-                pNewActwk->actfree[18] = d1;
-                pNewActwk->actfree[16] = tbl[d1].kakudo;
+                pNewActwk->state.block4.origin_x = pActwk->state.block4.origin_x;
+                pNewActwk->state.block4.part = d1;
+                pNewActwk->state.block4.phase = tbl[d1].kakudo;
 
                 pNewActwk->xposi.w.h =
                     pActwk->xposi.w.h + (Sint16)tbl[d1].xofst;
@@ -625,13 +625,13 @@ static void udblk4_typeB(sprite_status *pActwk) {
     tbl[pActwk->r_no0 / 2](pActwk);
     actionsub(pActwk);
 
-    d0 = ((Sint16 *)pActwk)[28];
+    d0 = pActwk->state.block4.linked_slot;
     if (d0) {
         if (actwk[d0].actno == 0) {
             frameout_s0(pActwk);
         }
     } else {
-        frameout_s00(pActwk, ((Sint16 *)pActwk)[29]);
+        frameout_s00(pActwk, pActwk->state.block4.origin_x);
     }
 }
 
@@ -652,24 +652,24 @@ static void typeB_init(sprite_status *pActwk) {
     pActwk->sprvsize = 32;
     pActwk->patno = 0;
 
-    if (pActwk->actfree[18] == 0) {
-        ((Sint16 *)pActwk)[29] = pActwk->xposi.w.h;
-        ((Sint16 *)pActwk)[27] = pActwk->yposi.w.h;
+    if (pActwk->state.block4.part == 0) {
+        pActwk->state.block4.origin_x = pActwk->xposi.w.h;
+        pActwk->state.block4.origin_y = pActwk->yposi.w.h;
         d1 = 1;
         for (i = 0; i <= 4; ++i) {
             if (actwkchk(&pNewActwk) == 0) {
                 pNewActwk->actno = 35;
                 pNewActwk->userflag.b.h = 11;
-                pNewActwk->actfree[18] = d1;
-                ((Sint16 *)pNewActwk)[29] = ((Sint16 *)pActwk)[29];
-                ((Sint16 *)pNewActwk)[27] = ((Sint16 *)pActwk)[27];
+                pNewActwk->state.block4.part = d1;
+                pNewActwk->state.block4.origin_x = pActwk->state.block4.origin_x;
+                pNewActwk->state.block4.origin_y = pActwk->state.block4.origin_y;
             }
             ++d1;
         }
     }
-    a1 = &tbl[pActwk->actfree[18]];
-    pActwk->xposi.w.h = ((Sint16 *)pActwk)[29] + (Sint16)a1->xofs;
-    pActwk->yposi.w.h = ((Sint16 *)pActwk)[27] + (Sint16)a1->yofs;
+    a1 = &tbl[pActwk->state.block4.part];
+    pActwk->xposi.w.h = pActwk->state.block4.origin_x + (Sint16)a1->xofs;
+    pActwk->yposi.w.h = pActwk->state.block4.origin_y + (Sint16)a1->yofs;
     pActwk->yspeed.w += a1->yspd;
 }
 
@@ -679,20 +679,20 @@ static void typeB_move(sprite_status *pActwk) {
     pActwk->yposi.l = pActwk->yposi.l + (pActwk->yspeed.w << 8);
 
     if (pActwk->yspeed.w < 0) {
-        d0 = ((Sint16 *)pActwk)[27];
+        d0 = pActwk->state.block4.origin_y;
         if (d0 < pActwk->yposi.w.h)
             return;
         d0 -= pActwk->yposi.w.h;
         if (d0 < 128)
             return;
-        pActwk->yposi.w.h = ((Sint16 *)pActwk)[27] + 128;
+        pActwk->yposi.w.h = pActwk->state.block4.origin_y + 128;
     } else {
         d0 = pActwk->xposi.w.h;
-        if (d0 < ((Sint16 *)pActwk)[27])
+        if (d0 < pActwk->state.block4.origin_y)
             return;
-        d0 -= ((Sint16 *)pActwk)[27];
+        d0 -= pActwk->state.block4.origin_y;
         if (d0 < 128)
             return;
-        pActwk->yposi.w.h = ((Sint16 *)pActwk)[27] - 128;
+        pActwk->yposi.w.h = pActwk->state.block4.origin_y - 128;
     }
 }

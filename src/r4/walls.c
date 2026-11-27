@@ -52,7 +52,7 @@ static void main_init(sprite_status *pActwk) {
     sprite_status *pNewact;
 
     pActwk->r_no0 += 2;
-    ((Sint16 *)pActwk)[26] = pActwk->xposi.w.h;
+    pActwk->state.wall_parts.origin_x = pActwk->xposi.w.h;
     pActwk->actflg |= 4;
     pActwk->sprpri = 3;
     pActwk->sprhs = 16;
@@ -61,11 +61,11 @@ static void main_init(sprite_status *pActwk) {
     pActwk->sproffset = 17514;
     pActwk->patbase = pat_walls;
     pActwk->patno = 4;
-    ((Sint16 *)pActwk)[27] = pActwk - actwk;
-    ((Sint16 *)pActwk)[23] = 192;
-    ((Sint32 *)pActwk)[12] = -32768;
+    pActwk->state.wall_parts.parent_slot = pActwk - actwk;
+    pActwk->state.wall_parts.timer = 192;
+    pActwk->state.wall_parts.velocity_x = -32768;
 
-    pOptwk = &pActwk->actfree[14];
+    pOptwk = &pActwk->state.wall_parts.child_slot[0];
     pPatno = patno_tbl[pActwk->userflag.b.h + 1];
 
     for (i = 3; i >= 0; --i) {
@@ -92,7 +92,7 @@ static void main_init(sprite_status *pActwk) {
                     pActwk->xposi.w.h - 64 + (Sint16)(patnowk * 16);
             }
 
-            ((Sint16 *)pNewact)[27] = pActwk - actwk;
+            pNewact->state.wall_parts.parent_slot = pActwk - actwk;
             pNewact->actno = pActwk->actno;
             pNewact->actflg = pActwk->actflg;
             pNewact->sprpri = pActwk->sprpri;
@@ -111,8 +111,8 @@ static void main_move(sprite_status *pActwk) {
     Sint32 spdwk;
     sprite_status *pChildact;
 
-    pOptwk = &pActwk->actfree[14];
-    spdwk = ((Sint32 *)pActwk)[12];
+    pOptwk = &pActwk->state.wall_parts.child_slot[0];
+    spdwk = pActwk->state.wall_parts.velocity_x;
 
     for (i = 3; i >= 0; --i) {
 
@@ -125,20 +125,20 @@ static void main_move(sprite_status *pActwk) {
         pChildact->xspeed.w = spdwk >> 8;
     }
 
-    if (--((Sint16 *)pActwk)[23] == 0) {
-        ((Sint16 *)pActwk)[23] = data_tbl[((Sint16 *)pActwk)[28] / 4];
+    if (--pActwk->state.wall_parts.timer == 0) {
+        pActwk->state.wall_parts.timer = data_tbl[pActwk->state.wall_parts.pattern_offset / 4];
 
-        ((Sint32 *)pActwk)[12] = data_tbl[((Sint16 *)pActwk)[28] / 4 + 1];
+        pActwk->state.wall_parts.velocity_x = data_tbl[pActwk->state.wall_parts.pattern_offset / 4 + 1];
 
-        ((Sint16 *)pActwk)[28] += 8;
-        ((Sint16 *)pActwk)[28] &= 31;
+        pActwk->state.wall_parts.pattern_offset += 8;
+        pActwk->state.wall_parts.pattern_offset &= 31;
     }
 
-    frameout_s00(pActwk, ((Sint16 *)pActwk)[26]);
+    frameout_s00(pActwk, pActwk->state.wall_parts.origin_x);
 }
 
 static void opt_check(sprite_status *pActwk) {
-    if (actwk[((Sint16 *)pActwk)[27]].actno != 51) {
+    if (actwk[pActwk->state.wall_parts.parent_slot].actno != 51) {
         frameout(pActwk);
     } else {
         hitchk(pActwk, &actwk[0]);

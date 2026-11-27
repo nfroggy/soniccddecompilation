@@ -61,7 +61,7 @@ void yago(sprite_status *pActwk) {
 static void act_disp(sprite_status *pActwk) {
     patchg(pActwk, pat_chg);
     actionsub(pActwk);
-    frameout_s00(pActwk, ((Sint16 *)pActwk)[33]);
+    frameout_s00(pActwk, pActwk->state.water_skimmer.origin_x);
 }
 
 static void yago_e(sprite_status *pActwk) {
@@ -74,7 +74,7 @@ static void yago_e(sprite_status *pActwk) {
 }
 
 static void act_init(sprite_status *pActwk) {
-    ((Sint16 *)pActwk)[33] = pActwk->xposi.w.h;
+    pActwk->state.water_skimmer.origin_x = pActwk->xposi.w.h;
     pActwk->r_no0 += 2;
     pActwk->actflg = 4;
     pActwk->colino = 47;
@@ -94,8 +94,8 @@ static void act_fall(sprite_status *pActwk) {
     } else {
 
         pActwk->r_no0 += 2;
-        *(Sint32 *)&pActwk->actfree[0] = 5242880;
-        *(Sint32 *)&pActwk->actfree[4] = -16384;
+        pActwk->state.water_skimmer.coast_timer = 5242880;
+        pActwk->state.water_skimmer.velocity_x = -16384;
         act_disp(pActwk);
     }
 }
@@ -103,9 +103,9 @@ static void act_fall(sprite_status *pActwk) {
 static void act_lr(sprite_status *pActwk) {
     Sint16 temp;
 
-    *(Sint32 *)&pActwk->actfree[0] += -16384;
-    if (*(Sint32 *)&pActwk->actfree[0] >= 0) {
-        pActwk->xposi.l += *(Sint32 *)&pActwk->actfree[4];
+    pActwk->state.water_skimmer.coast_timer += -16384;
+    if (pActwk->state.water_skimmer.coast_timer >= 0) {
+        pActwk->xposi.l += pActwk->state.water_skimmer.velocity_x;
         pActwk->yposi.w.h += emycol_d(pActwk) - 5;
         if (pActwk->actflg & 1)
             temp = emycol_r(pActwk, pActwk->sprhs);
@@ -127,36 +127,36 @@ static void act_lr(sprite_status *pActwk) {
             temp -= 64;
 
             pActwk->r_no0 += 6;
-            ((Sint16 *)pActwk)[27] = 7;
+            pActwk->state.water_skimmer.timer = 7;
             act_disp(pActwk);
             return;
         }
     }
 
     pActwk->r_no0 += 2;
-    ((Sint16 *)pActwk)[27] = 31;
+    pActwk->state.water_skimmer.timer = 31;
     act_disp(pActwk);
 }
 
 static void act_rev(sprite_status *pActwk) {
-    --((Sint16 *)pActwk)[27];
-    if (((Sint16 *)pActwk)[27]) {
+    --pActwk->state.water_skimmer.timer;
+    if (pActwk->state.water_skimmer.timer) {
         act_disp(pActwk);
         return;
     }
 
     pActwk->r_no0 += 2;
-    ((Sint16 *)pActwk)[27] = 31;
-    *(Sint32 *)&pActwk->actfree[0] = 5242880;
-    *(Sint32 *)&pActwk->actfree[4] *= -1;
+    pActwk->state.water_skimmer.timer = 31;
+    pActwk->state.water_skimmer.coast_timer = 5242880;
+    pActwk->state.water_skimmer.velocity_x *= -1;
     pActwk->actflg ^= 1;
     pActwk->cddat ^= 1;
     act_disp(pActwk);
 }
 
 static void act_rev1(sprite_status *pActwk) {
-    --((Sint16 *)pActwk)[27];
-    if (((Sint16 *)pActwk)[27]) {
+    --pActwk->state.water_skimmer.timer;
+    if (pActwk->state.water_skimmer.timer) {
         act_disp(pActwk);
         return;
     }
@@ -166,46 +166,46 @@ static void act_rev1(sprite_status *pActwk) {
 }
 
 static void act_jet(sprite_status *pActwk) {
-    --((Sint16 *)pActwk)[27];
-    if (((Sint16 *)pActwk)[27]) {
+    --pActwk->state.water_skimmer.timer;
+    if (pActwk->state.water_skimmer.timer) {
         act_disp(pActwk);
         return;
     }
 
     pActwk->r_no0 += 2;
-    ((Sint16 *)pActwk)[27] = 31;
+    pActwk->state.water_skimmer.timer = 31;
     act_disp(pActwk);
 }
 
 static void act_jet1(sprite_status *pActwk) {
     pActwk->yposi.l += 8192;
-    --((Sint16 *)pActwk)[27];
-    if (((Sint16 *)pActwk)[27]) {
+    --pActwk->state.water_skimmer.timer;
+    if (pActwk->state.water_skimmer.timer) {
         act_disp(pActwk);
         return;
     }
 
     pActwk->r_no0 += 2;
-    ((Sint32 *)pActwk)[15] = -294912;
+    pActwk->state.water_skimmer.jet_x = -294912;
     if (pActwk->actflg & 1)
-        ((Sint32 *)pActwk)[15] *= -1;
+        pActwk->state.water_skimmer.jet_x *= -1;
 
-    ((Sint32 *)pActwk)[14] = -98304;
+    pActwk->state.water_skimmer.jet_y = -98304;
     act_disp(pActwk);
 }
 
 static void act_jet2(sprite_status *pActwk) {
     Sint16 temp;
 
-    pActwk->xposi.l += ((Sint32 *)pActwk)[15];
+    pActwk->xposi.l += pActwk->state.water_skimmer.jet_x;
     if (pActwk->actflg & 1)
         temp = emycol_r(pActwk, pActwk->sprhs);
     else
         temp = emycol_l(pActwk, -(char)pActwk->sprhs);
     if (temp - 5 >= 0) {
-        pActwk->yposi.l += ((Sint32 *)pActwk)[14];
-        if (((Sint32 *)pActwk)[14] < 0)
-            ((Sint32 *)pActwk)[14] += 8192;
+        pActwk->yposi.l += pActwk->state.water_skimmer.jet_y;
+        if (pActwk->state.water_skimmer.jet_y < 0)
+            pActwk->state.water_skimmer.jet_y += 8192;
 
         frameout_s(pActwk);
         act_disp(pActwk);
@@ -214,7 +214,7 @@ static void act_jet2(sprite_status *pActwk) {
 
     pActwk->r_no0 = 6;
 
-    ((Sint16 *)pActwk)[27] = 31;
+    pActwk->state.water_skimmer.timer = 31;
     act_disp(pActwk);
 }
 
@@ -229,7 +229,7 @@ static void act_fall1(sprite_status *pActwk) {
 
     pActwk->r_no0 = 6;
     pActwk->yposi.w.h += temp;
-    ((Sint16 *)pActwk)[27] = 31;
+    pActwk->state.water_skimmer.timer = 31;
     act_disp(pActwk);
 }
 
@@ -243,7 +243,7 @@ static void yago_b(sprite_status *pActwk) {
 }
 
 static void act_init_(sprite_status *pActwk) {
-    ((Sint16 *)pActwk)[33] = pActwk->xposi.w.h;
+    pActwk->state.water_skimmer.origin_x = pActwk->xposi.w.h;
     pActwk->r_no0 += 2;
     pActwk->actflg = 4;
     pActwk->colino = 47;
@@ -266,41 +266,41 @@ static void act_fall_(sprite_status *pActwk) {
 
         pActwk->r_no0 += 2;
         pActwk->yposi.w.h += temp - 5;
-        *(Sint32 *)&pActwk->actfree[0] = 5242880;
-        *(Sint32 *)&pActwk->actfree[4] = -16384;
+        pActwk->state.water_skimmer.coast_timer = 5242880;
+        pActwk->state.water_skimmer.velocity_x = -16384;
         act_disp(pActwk);
     }
 }
 
 static void act_jet1_(sprite_status *pActwk) {
     pActwk->yposi.l += 10240;
-    --((Sint16 *)pActwk)[27];
-    if (((Sint16 *)pActwk)[27]) {
+    --pActwk->state.water_skimmer.timer;
+    if (pActwk->state.water_skimmer.timer) {
         act_disp(pActwk);
         return;
     }
 
     pActwk->r_no0 += 2;
-    ((Sint32 *)pActwk)[15] = -65536;
+    pActwk->state.water_skimmer.jet_x = -65536;
     if (pActwk->actflg & 1)
-        ((Sint32 *)pActwk)[15] *= -1;
+        pActwk->state.water_skimmer.jet_x *= -1;
 
-    ((Sint32 *)pActwk)[14] = -98304;
+    pActwk->state.water_skimmer.jet_y = -98304;
     act_disp(pActwk);
 }
 
 static void act_jet2_(sprite_status *pActwk) {
     Sint16 temp;
 
-    pActwk->xposi.l += ((Sint32 *)pActwk)[15];
+    pActwk->xposi.l += pActwk->state.water_skimmer.jet_x;
     if (pActwk->actflg & 1)
         temp = emycol_r(pActwk, pActwk->sprhs);
     else
         temp = emycol_l(pActwk, -(char)pActwk->sprhs);
     if (temp >= 0) {
-        pActwk->yposi.l += ((Sint32 *)pActwk)[14];
-        ((Sint32 *)pActwk)[14] += 4096;
-        if (((Sint32 *)pActwk)[14] < 0) {
+        pActwk->yposi.l += pActwk->state.water_skimmer.jet_y;
+        pActwk->state.water_skimmer.jet_y += 4096;
+        if (pActwk->state.water_skimmer.jet_y < 0) {
             act_disp(pActwk);
             return;
         }
@@ -316,6 +316,6 @@ static void act_jet2_(sprite_status *pActwk) {
 
     pActwk->r_no0 += 2;
 
-    ((Sint16 *)pActwk)[27] = 31;
+    pActwk->state.water_skimmer.timer = 31;
     act_disp(pActwk);
 }

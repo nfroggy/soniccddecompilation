@@ -20,7 +20,7 @@ void ukidai(sprite_status *pActwk) {
 
     tbl[pActwk->r_no0 / 2](pActwk);
     actionsub(pActwk);
-    frameout_s00(pActwk, ((Sint16 *)pActwk)[29]);
+    frameout_s00(pActwk, pActwk->state.block4.origin_x);
 }
 
 static void a_init(sprite_status *pActwk) {
@@ -32,7 +32,7 @@ static void a_init(sprite_status *pActwk) {
     pActwk->sprvsize = 8;
     pActwk->sproffset = 848;
     pActwk->patbase = pat_ukidai;
-    ((Sint16 *)pActwk)[29] = pActwk->xposi.w.h;
+    pActwk->state.block4.origin_x = pActwk->xposi.w.h;
 
     if (watermoveposi != 1920) {
         if (watermoveposi != 1504) {
@@ -110,20 +110,13 @@ static void a_move1(sprite_status *pActwk) {
             d5 *= -1;
             d4 *= -1;
         }
-        *(Sint32 *)&pActwk->actfree[0] = a6;
-        ((Sint16 *)pActwk)[25] = d6;
-        ((Sint16 *)pActwk)[26] = d5;
-        ((Sint16 *)pActwk)[27] = d4;
-        ((Sint16 *)pActwk)[28] = pActwk->yposi.w.h;
-        ((Sint16 *)pActwk)[28] += 7;
+        d2 = pActwk->yposi.w.h + 7;
         do {
-            a6 = *(Sint32 *)&pActwk->actfree[0];
             d3 = pActwk->xposi.w.h;
-            d3 += ((Sint16 *)pActwk)[26];
+            d3 += d5;
             if (a6 != 2) {
                 d3 ^= 15;
             }
-            d2 = ((Sint16 *)pActwk)[28];
 
             if (a6 == 1)
                 d1 = emycol_l3(pActwk, d3, d2);
@@ -131,12 +124,12 @@ static void a_move1(sprite_status *pActwk) {
                 d1 = emycol_r3(pActwk, d3, d2);
             if (d1 < 0)
                 break;
-            if (((Sint16 *)pActwk)[27] < 2) {
-                --((Sint16 *)pActwk)[27];
+            if (d4 < 2) {
+                --d4;
                 break;
             }
-            --((Sint16 *)pActwk)[27];
-            pActwk->xposi.w.h += ((Sint16 *)pActwk)[25];
+            --d4;
+            pActwk->xposi.w.h += d6;
         } while (1);
     }
     if (ridechk(pActwk, pPlayerwk)) {

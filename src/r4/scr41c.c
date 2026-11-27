@@ -206,8 +206,8 @@ static void zonescrsetsub0(Sint16 HPosi, Sint16 VPosi, Uint16 offs) {
     Sint32 i;
 
     pHScrollBuff = lphscrollbuff;
-    data1.b.l = waterdirec.b.h;
-    data2.b.l = waterdirec.b.h;
+    data1.w = (Uint8)waterdirec.b.h;
+    data2.w = (Uint8)waterdirec.b.h;
     waterdirec.w += 128;
     data1.w += scrb_v_posit.w.h;
     data1.b.h = 0;
@@ -215,6 +215,7 @@ static void zonescrsetsub0(Sint16 HPosi, Sint16 VPosi, Uint16 offs) {
     data2.b.h = 0;
 
     VPosi &= 7;
+    hsw.w.h = HPosi;
     hsw.w.l = hscrollwork[offs++];
     avp = scra_v_posit.w.h;
     i = 232;

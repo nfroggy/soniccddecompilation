@@ -35,7 +35,7 @@ static void act_init(sprite_status *pActwk) {
         frameout(pActwk);
         return;
     }
-    ((Uint8 **)pActwk)[13] = p;
+    pActwk->state.switch_wall.flag = p;
 
     pActwk->r_no0 += 2;
     pActwk->actflg |= 4;
@@ -52,7 +52,7 @@ static void act_sense(sprite_status *pActwk) {
     Uint8 *p;
     Sint16 d5, d6;
 
-    p = ((Uint8 **)pActwk)[13];
+    p = pActwk->state.switch_wall.flag;
     if (*p == 0) {
         hitchk(pActwk, &actwk[0]);
         actionsub(pActwk);
@@ -63,8 +63,8 @@ static void act_sense(sprite_status *pActwk) {
     pActwk->r_no0 += 2;
     pActwk->sprhs = 16;
     pActwk->sprhsize = 16;
-    ((Sint16 *)pActwk)[23] = 128;
-    ((Sint32 *)pActwk)[12] = -65536;
+    pActwk->state.switch_wall.timer = 128;
+    pActwk->state.switch_wall.velocity = -65536;
     ++pActwk->patno;
     pActwk->xposi.w.h -= 48;
 
@@ -79,7 +79,7 @@ static void act_sense(sprite_status *pActwk) {
         d5 += 32;
         pNewActwk->xposi.w.h = d5;
         if (!(d6 & 1)) {
-            ((Sint32 *)pNewActwk)[12] *= -1;
+            pNewActwk->state.switch_wall.velocity *= -1;
             ++pNewActwk->patno;
         }
     } while (--d6 >= 0);
@@ -88,12 +88,12 @@ static void act_sense(sprite_status *pActwk) {
 }
 
 static void act_down(sprite_status *pActwk) {
-    if (((Sint16 *)pActwk)[23] < 0) {
+    if (pActwk->state.switch_wall.timer < 0) {
         frameout(pActwk);
         return;
     }
-    --((Sint16 *)pActwk)[23];
-    pActwk->yposi.l -= ((Sint32 *)pActwk)[12];
+    --pActwk->state.switch_wall.timer;
+    pActwk->yposi.l -= pActwk->state.switch_wall.velocity;
     act_disp(pActwk);
 }
 

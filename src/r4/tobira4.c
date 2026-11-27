@@ -36,44 +36,44 @@ void tobira4_init(sprite_status *pActwk) {
     pActwk->sproffset = 17472;
     pActwk->sprpri = 2;
     pActwk->patbase = tobira4pat;
-    ((Sint16 *)pActwk)[29] = pActwk->xposi.w.h;
-    ((Sint16 *)pActwk)[27] = pActwk->yposi.w.h;
+    pActwk->state.door4.origin_x = pActwk->xposi.w.h;
+    pActwk->state.door4.origin_y = pActwk->yposi.w.h;
 
     d1 = d0 = pActwk->userflag.b.h;
     d1 &= 15;
-    pActwk->actfree[6] = d1;
+    pActwk->state.door4.switch_id = d1;
     d0 >>= 4;
     d0 &= 15;
-    pActwk->actfree[7] = d0;
+    pActwk->state.door4.direction = d0;
     d0 <<= 2;
     pActwk->sprhsize = tbl[d0];
     pActwk->sprvsize = tbl[d0 + 1];
-    pActwk->actfree[17] = tbl[d0 + 2];
+    pActwk->state.door4.limit = tbl[d0 + 2];
     pActwk->patno = tbl[d0 + 3];
 }
 
 void tobira4_move(sprite_status *pActwk) {
     Uint8 d0;
 
-    d0 = pActwk->actfree[6];
+    d0 = pActwk->state.door4.switch_id;
     if (!(switchflag[d0] & 128)) {
-        pActwk->actfree[18] = 255;
+        pActwk->state.door4.closing = 255;
     } else {
-        pActwk->actfree[18] = 0;
+        pActwk->state.door4.closing = 0;
     }
 
-    if (pActwk->actfree[7] != 4) {
-        if (pActwk->actfree[16]) {
-            pActwk->actfree[18] = 0;
+    if (pActwk->state.door4.direction != 4) {
+        if (pActwk->state.door4.travel) {
+            pActwk->state.door4.closing = 0;
         }
     }
-    ((Sint16 *)pActwk)[30] = actwk[0].xposi.w.h;
-    ((Sint16 *)pActwk)[33] = actwk[0].yposi.w.h;
+    pActwk->state.door4.player_x = actwk[0].xposi.w.h;
+    pActwk->state.door4.player_y = actwk[0].yposi.w.h;
     tobira4_cnt(pActwk);
     hitchk(pActwk, &actwk[0]);
 
-    if (pActwk->actfree[7] != 4) {
-        if (pActwk->actfree[16] == pActwk->actfree[17]) {
+    if (pActwk->state.door4.direction != 4) {
+        if (pActwk->state.door4.travel == pActwk->state.door4.limit) {
             pActwk->r_no0 += 2;
         }
     }
@@ -85,7 +85,7 @@ void cl_type1(sprite_status *pActwk) {
 
     pPlayerwk = &actwk[0];
     d0 = pActwk->yposi.w.h;
-    if (d0 < ((Sint16 *)pActwk)[33]) {
+    if (d0 < pActwk->state.door4.player_y) {
         d0 = pPlayerwk->sprvsize;
         d0 += pPlayerwk->yposi.w.h;
         if (d0 >= pActwk->yposi.w.h)
@@ -112,7 +112,7 @@ void cl_type2(sprite_status *pActwk) {
 
     pPlayerwk = &actwk[0];
     d0 = pActwk->xposi.w.h;
-    if (d0 < ((Sint16 *)pActwk)[30]) {
+    if (d0 < pActwk->state.door4.player_x) {
         d0 = pPlayerwk->sprhs;
         d0 += pPlayerwk->xposi.w.h;
         if (d0 >= pActwk->xposi.w.h)
@@ -137,14 +137,14 @@ void tobira4_chek(sprite_status *pActwk) {
     void (*tbl[5])(sprite_status *) = {&cl_type1, &cl_type1, &cl_type2,
                                        &cl_type2, &cl_type2};
 
-    tbl[pActwk->actfree[7]](pActwk);
+    tbl[pActwk->state.door4.direction](pActwk);
     hitchk(pActwk, &actwk[0]);
 }
 
 void tobira4_clse(sprite_status *pActwk) {
-    pActwk->actfree[18] = 255;
+    pActwk->state.door4.closing = 255;
     tobira4_cnt(pActwk);
-    if (pActwk->actfree[16] == 0) {
+    if (pActwk->state.door4.travel == 0) {
         pActwk->r_no0 = 2;
     }
     hitchk(pActwk, &actwk[0]);
@@ -154,9 +154,9 @@ void type1(sprite_status *pActwk) {
     Sint16 d0;
 
     tobira4_sub(pActwk);
-    d0 = (Uint16)pActwk->actfree[16];
+    d0 = (Uint16)pActwk->state.door4.travel;
     d0 *= -1;
-    d0 += ((Sint16 *)pActwk)[29];
+    d0 += pActwk->state.door4.origin_x;
     pActwk->xposi.w.h = d0;
 }
 
@@ -164,8 +164,8 @@ void type2(sprite_status *pActwk) {
     Sint16 d0;
 
     tobira4_sub(pActwk);
-    d0 = (Uint16)pActwk->actfree[16];
-    d0 += ((Sint16 *)pActwk)[29];
+    d0 = (Uint16)pActwk->state.door4.travel;
+    d0 += pActwk->state.door4.origin_x;
     pActwk->xposi.w.h = d0;
 }
 
@@ -173,9 +173,9 @@ void type3(sprite_status *pActwk) {
     Sint16 d0;
 
     tobira4_sub(pActwk);
-    d0 = (Uint16)pActwk->actfree[16];
+    d0 = (Uint16)pActwk->state.door4.travel;
     d0 *= -1;
-    d0 += ((Sint16 *)pActwk)[27];
+    d0 += pActwk->state.door4.origin_y;
     pActwk->yposi.w.h = d0;
 }
 
@@ -183,29 +183,29 @@ void type4(sprite_status *pActwk) {
     Sint16 d0;
 
     tobira4_sub(pActwk);
-    d0 = (Uint16)pActwk->actfree[16];
-    d0 += ((Sint16 *)pActwk)[27];
+    d0 = (Uint16)pActwk->state.door4.travel;
+    d0 += pActwk->state.door4.origin_y;
     pActwk->yposi.w.h = d0;
 }
 
 void tobira4_cnt(sprite_status *pActwk) {
     void (*tbl[5])(sprite_status *) = {&type1, &type2, &type3, &type4, &type3};
 
-    tbl[pActwk->actfree[7]](pActwk);
+    tbl[pActwk->state.door4.direction](pActwk);
 }
 
 void tobira4_sub(sprite_status *pActwk) {
-    if (pActwk->actfree[18]) {
-        if (pActwk->actfree[16] >= 8) {
-            pActwk->actfree[16] -= 8;
+    if (pActwk->state.door4.closing) {
+        if (pActwk->state.door4.travel >= 8) {
+            pActwk->state.door4.travel -= 8;
             return;
         }
-        pActwk->actfree[16] = 0;
+        pActwk->state.door4.travel = 0;
     } else {
-        pActwk->actfree[16] += 8;
-        if (pActwk->actfree[16] < pActwk->actfree[17])
+        pActwk->state.door4.travel += 8;
+        if (pActwk->state.door4.travel < pActwk->state.door4.limit)
             return;
 
-        pActwk->actfree[16] = pActwk->actfree[17];
+        pActwk->state.door4.travel = pActwk->state.door4.limit;
     }
 }

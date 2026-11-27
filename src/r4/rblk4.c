@@ -50,7 +50,7 @@ void rblk4(sprite_status *pActwk) {
     void (*tbl[4])(sprite_status *) = {&rblk4_init, &rblk4_wait, &rblk4_move,
                                        &rblk4_push};
 
-    if (pActwk->actfree[18] == 255) {
+    if (pActwk->state.rotating_block.part == 255) {
         rblk4_ract(pActwk);
     } else {
         tbl[pActwk->r_no0 / 2](pActwk);
@@ -71,29 +71,29 @@ static void rblk4_init(sprite_status *pActwk) {
     pActwk->sprhsize = 64;
 
     pActwk->patno = pActwk->userflag.b.h & 3;
-    pActwk->actfree[19] = pActwk->patno;
+    pActwk->state.rotating_block.pattern = pActwk->patno;
 
     if (actwkchk(&pNewActwk) != 0) {
         frameout_s0(pActwk);
         return;
     }
     pNewActwk->actno = 61;
-    ((Sint16 *)pNewActwk)[29] = pActwk->xposi.w.h;
-    ((Sint16 *)pNewActwk)[28] = (Uint16)(pActwk - actwk);
-    pNewActwk->actfree[18] = 255;
-    pNewActwk->actfree[19] = 0;
-    ((Sint16 *)pActwk)[26] = (Uint16)(pNewActwk - actwk);
+    pNewActwk->state.rotating_block.origin_x = pActwk->xposi.w.h;
+    pNewActwk->state.rotating_block.linked_slot = (Uint16)(pActwk - actwk);
+    pNewActwk->state.rotating_block.part = 255;
+    pNewActwk->state.rotating_block.pattern = 0;
+    pActwk->state.rotating_block.rider_slot = (Uint16)(pNewActwk - actwk);
 
     if (actwkchk(&pNewActwk) != 0) {
         frameout_s0(pActwk);
         return;
     }
     pNewActwk->actno = 61;
-    ((Sint16 *)pNewActwk)[29] = pActwk->xposi.w.h;
-    ((Sint16 *)pNewActwk)[28] = (Uint16)(pActwk - actwk);
-    pNewActwk->actfree[18] = 255;
-    pNewActwk->actfree[19] = 1;
-    ((Sint16 *)pActwk)[28] = (Uint16)(pNewActwk - actwk);
+    pNewActwk->state.rotating_block.origin_x = pActwk->xposi.w.h;
+    pNewActwk->state.rotating_block.linked_slot = (Uint16)(pActwk - actwk);
+    pNewActwk->state.rotating_block.part = 255;
+    pNewActwk->state.rotating_block.pattern = 1;
+    pActwk->state.rotating_block.linked_slot = (Uint16)(pNewActwk - actwk);
 }
 
 static void rblk4_wait(sprite_status *pActwk) {
@@ -104,12 +104,12 @@ static void rblk4_wait(sprite_status *pActwk) {
     Sint16 d1;
     Uint8 d3;
 
-    pActwk_y = &actwk[((Sint16 *)pActwk)[26]];
-    if (!(pActwk_y->actfree[20] & 128))
+    pActwk_y = &actwk[pActwk->state.rotating_block.rider_slot];
+    if (!(pActwk_y->state.rotating_block.pressed & 128))
         return;
 
     pPlayerwk = &actwk[0];
-    if (pActwk->actfree[19] < 2) {
+    if (pActwk->state.rotating_block.pattern < 2) {
         d0 = pActwk->xposi.w.h;
         d1 = pPlayerwk->xposi.w.h + (Sint16)(pPlayerwk->sprhsize + 2);
     } else {
@@ -131,16 +131,16 @@ static void rblk4_wait(sprite_status *pActwk) {
     if (d1 >= 0) {
         if (d1 >= 16) {
             pActwk->r_no0 += 2;
-            pActwk->actfree[16] = 16;
-            pActwk->actfree[17] = 0;
+            pActwk->state.rotating_block.timer = 16;
+            pActwk->state.rotating_block.step = 0;
             return;
         }
     }
-    pPlayerwk = &actwk[((Sint16 *)pActwk)[28]];
-    if (pPlayerwk->actfree[20]) {
+    pPlayerwk = &actwk[pActwk->state.rotating_block.linked_slot];
+    if (pPlayerwk->state.rotating_block.pressed) {
         pActwk->r_no0 = 6;
-        pActwk->actfree[16] = 16;
-        pActwk->actfree[17] = 0;
+        pActwk->state.rotating_block.timer = 16;
+        pActwk->state.rotating_block.step = 0;
     }
 }
 
@@ -149,23 +149,23 @@ static void rblk4_move(sprite_status *pActwk) {
     Uint8 rkpchg0[16] = {0, 4, 1, 255, 1, 5, 2, 255,
                          2, 5, 1, 255, 3, 6, 2, 255};
 
-    d0 = pActwk->actfree[19];
+    d0 = pActwk->state.rotating_block.pattern;
     d0 *= 4;
-    d0 = d0 + pActwk->actfree[17];
+    d0 = d0 + pActwk->state.rotating_block.step;
     d0 = rkpchg0[d0];
     if (d0 & 128) {
-        pActwk->actfree[19] = pActwk->patno;
+        pActwk->state.rotating_block.pattern = pActwk->patno;
         pActwk->r_no0 -= 2;
         return;
     }
     pActwk->patno = d0;
-    --pActwk->actfree[16];
-    if (pActwk->actfree[16])
+    --pActwk->state.rotating_block.timer;
+    if (pActwk->state.rotating_block.timer)
         return;
 
     soundset(191);
-    pActwk->actfree[16] = 4;
-    ++pActwk->actfree[17];
+    pActwk->state.rotating_block.timer = 4;
+    ++pActwk->state.rotating_block.step;
 }
 
 static void rblk4_push(sprite_status *pActwk) {
@@ -175,12 +175,12 @@ static void rblk4_push(sprite_status *pActwk) {
     Uint8 pspchg0[16] = {0, 7, 3, 255, 1, 4, 2, 255,
                          2, 4, 1, 255, 3, 7, 0, 255};
 
-    d0 = pActwk->actfree[19];
+    d0 = pActwk->state.rotating_block.pattern;
     d0 *= 4;
-    d0 = d0 + pActwk->actfree[17];
+    d0 = d0 + pActwk->state.rotating_block.step;
     d0 = pspchg0[d0];
     if (d0 & 128) {
-        pActwk->actfree[19] = pActwk->patno;
+        pActwk->state.rotating_block.pattern = pActwk->patno;
         pActwk->r_no0 = 2;
         return;
     }
@@ -194,19 +194,19 @@ static void rblk4_push(sprite_status *pActwk) {
     sd0 -= sd1;
     pPlayerwk->yposi.w.h = sd0;
 
-    --pActwk->actfree[16];
-    if (pActwk->actfree[16])
+    --pActwk->state.rotating_block.timer;
+    if (pActwk->state.rotating_block.timer)
         return;
 
-    pActwk->actfree[16] = 8;
-    ++pActwk->actfree[17];
-    if (pActwk->actfree[17] == 1) {
+    pActwk->state.rotating_block.timer = 8;
+    ++pActwk->state.rotating_block.step;
+    if (pActwk->state.rotating_block.step == 1) {
         pPlayerwk->xposi.w.h = pActwk->xposi.w.h;
         return;
     }
-    if (pActwk->actfree[17] == 2) {
+    if (pActwk->state.rotating_block.step == 2) {
         sd0 = 16;
-        if (pActwk->actfree[19] & 2) {
+        if (pActwk->state.rotating_block.pattern & 2) {
             sd0 *= -1;
         }
         sd0 += pActwk->xposi.w.h;
@@ -219,7 +219,7 @@ void rblk4_ract(sprite_status *pActwk) {
 
     tbl[pActwk->r_no0 / 2](pActwk);
     actionsub(pActwk);
-    frameout_s00(pActwk, ((Sint16 *)pActwk)[29]);
+    frameout_s00(pActwk, pActwk->state.rotating_block.origin_x);
 }
 
 static void rblk4_ract_init(sprite_status *pActwk) {
@@ -234,7 +234,7 @@ static void rblk4_ract_init(sprite_status *pActwk) {
 
     d0 = 32;
     d1 = 16;
-    if (pActwk->actfree[19]) {
+    if (pActwk->state.rotating_block.pattern) {
         d0 = 16;
         d1 = 16;
     }
@@ -251,7 +251,7 @@ static void rblk4_ract_move(sprite_status *pActwk) {
     char xyofset_tbl1[8] = {-16, 0, -16, 0, 16, 0, 16, 0};
     char xyofset_tbl2[8] = {0, -32, 0, 32, 0, 32, 0, -32};
 
-    pRideact = &actwk[((Sint16 *)pActwk)[28]];
+    pRideact = &actwk[pActwk->state.rotating_block.linked_slot];
     d0 = pRideact->patno;
     if (d0 >= 4) {
         ride_on_clr(pActwk, &actwk[0]);
@@ -259,27 +259,27 @@ static void rblk4_ract_move(sprite_status *pActwk) {
     }
     d0 = d0 + d0;
     a2 = &xyofset_tbl1[d0];
-    if (pActwk->actfree[19]) {
+    if (pActwk->state.rotating_block.pattern) {
         a2 = &xyofset_tbl2[d0];
     }
     pActwk->xposi.w.h = pRideact->xposi.w.h + (Sint16)*a2++;
     pActwk->yposi.w.h = pRideact->yposi.w.h + (Sint16)*a2++;
 
     hitchk(pActwk, &actwk[0]);
-    if (pActwk->actfree[19] == 0) {
+    if (pActwk->state.rotating_block.pattern == 0) {
         if (pActwk->cddat & 8)
-            pActwk->actfree[20] = 255;
+            pActwk->state.rotating_block.pressed = 255;
         else
-            pActwk->actfree[20] = 0;
+            pActwk->state.rotating_block.pressed = 0;
     } else {
         if (!(pActwk->cddat & 32)) {
-            pActwk->actfree[20] = 0;
-            pActwk->actfree[21] = 0;
+            pActwk->state.rotating_block.pressed = 0;
+            pActwk->state.rotating_block.latched = 0;
             return;
         }
-        if (pActwk->actfree[21] == 0) {
-            pActwk->actfree[20] = 255;
-            pActwk->actfree[21] = 255;
+        if (pActwk->state.rotating_block.latched == 0) {
+            pActwk->state.rotating_block.pressed = 255;
+            pActwk->state.rotating_block.latched = 255;
             pActwk->cddat &= 223;
         }
     }
