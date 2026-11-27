@@ -40,7 +40,7 @@ typedef struct {
     Uint8 palOff;
     Uint32 **lphBmp;
     Uint32 *lphTile;
-    Uint32 *lphGrid;
+    hmx_grid **lphGrid;
 } grid_bmp;
 
 typedef struct {

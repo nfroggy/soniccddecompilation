@@ -38,7 +38,7 @@ engine_dll titleInfo = {
     .ReadScoreIndx = (void *)ReadScoreIndx,
     .WriteScoreIndx = (void *)WriteScoreIndx,
     .CDPlay = (void *)CDPlay,
-    .CDPause = (void *)CDPause,
+    .CDPause = CDPause,
     .WaveRequest = (void *)WaveRequest,
     .lpUserKey = userKeys,
 };

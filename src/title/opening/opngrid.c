@@ -28,7 +28,7 @@ Sint32 OEGridCreate(Uint16 indx) {
     if (indx == 0) {
 
         s_ctx->grids[indx] = hmx_grid_create_module(g_env_module, 8, 8, 40, 28);
-        *infoGridBmp[indx].lphGrid = (Uint32)s_ctx->grids[indx];
+        *infoGridBmp[indx].lphGrid = s_ctx->grids[indx];
 
         for (y = 0; y < 28; ++y) {
             loc.nTile = y;
@@ -56,7 +56,7 @@ Sint32 OEGridCreate(Uint16 indx) {
         Sint32 tileh[320];
         Sint32 i;
         s_ctx->grids[indx] = hmx_grid_create_module(g_env_module, 8, 8, 80, 8);
-        *infoGridBmp[indx].lphGrid = (Uint32)s_ctx->grids[indx];
+        *infoGridBmp[indx].lphGrid = s_ctx->grids[indx];
 
         for (y = 0, i = 0; y < 8; y++) {
             for (x = 0; x < 40; ++x) {
@@ -90,7 +90,7 @@ Sint32 OEGridCreate(Uint16 indx) {
 
         s_ctx->grids[indx] = (hmx_grid *)hmx_ddagrid_create_module(
             g_env_module, 3, 3, 6, 4, 320, 92);
-        *infoGridBmp[indx].lphGrid = (Uint32)s_ctx->grids[indx];
+        *infoGridBmp[indx].lphGrid = s_ctx->grids[indx];
         for (y = 0, i = 0; y < 16; ++y) {
             for (x = 0; x < 32; ++x) {
 

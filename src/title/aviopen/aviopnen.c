@@ -86,7 +86,7 @@ Uint32 (*OpenScore)(Sint32);
 Uint32 (*WriteScore)(Sint32, char *, Uint32);
 Uint32 (*ReadScore)(Sint32, char *, Uint32);
 void (*WaveRequest)(Sint16);
-void (*CDPause)(void);
+void (*CDPause)(Sint16);
 void (*CDPlay)(Sint16);
 Uint32 *lpbFullScreen;
 Uint32 hWnd;

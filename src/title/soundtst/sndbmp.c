@@ -8,7 +8,7 @@ static Uint32 hSprTitle[9];
 static Uint32 hSprBG[16];
 static Uint32 *hBmpBack[1];
 static Uint32 hTileBack[1];
-static Uint32 hGridBack;
+static hmx_grid *hGridBack;
 sprite_bmp infoSprtBmp[100] = {{8, 16, 120, 40, 35, 16, 0, 0, &hSprTitle[0]},
                                {8, 16, 128, 40, 35, 16, 0, 0, &hSprTitle[1]},
                                {8, 16, 136, 40, 35, 16, 0, 0, &hSprTitle[2]},

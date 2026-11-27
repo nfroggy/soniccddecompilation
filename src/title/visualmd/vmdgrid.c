@@ -22,7 +22,7 @@ Sint32 OEGridCreate(Uint16 indx) {
     if (indx == 0) {
 
         s_ctx->grids[indx] = hmx_grid_create_module(g_env_module, 8, 8, 40, 28);
-        *infoGridBmp[indx].lphGrid = (Uint32)s_ctx->grids[indx];
+        *infoGridBmp[indx].lphGrid = s_ctx->grids[indx];
 
         for (y = 0; y < 28; ++y) {
             loc.nTile = y;

@@ -99,12 +99,9 @@ void ld_bitmap_file(char *fname, void *dst, Sint32 wx, Sint32 wy, Sint32 palet,
             if (sReadFile(fp, fbuf, fsize) != -1) {
 
                 src = fbuf;
-                offset = src[10] + (src[11] << 8) + (src[12] << 16) +
-                         (src[13] << 24);
-                iWidth = src[18] + (src[19] << 8) + (src[20] << 16) +
-                         (src[21] << 24);
-                iHeight = src[22] + (src[23] << 8) + (src[24] << 16) +
-                          (src[25] << 24);
+                offset = ld_read_le32(src + 10);
+                iWidth = (Sint32)ld_read_le32(src + 18);
+                iHeight = (Sint32)ld_read_le32(src + 22);
                 if (iWidth % 4 == 0)
                     iLength = iWidth;
                 else
@@ -161,12 +158,9 @@ void ld_bitmap_file2(char *fname, void *dst, Sint32 sx, Sint32 sy, Sint32 wx,
             if (sReadFile(fp, fbuf, fsize) != -1) {
 
                 src = fbuf;
-                offset = src[10] + (src[11] << 8) + (src[12] << 16) +
-                         (src[13] << 24);
-                iWidth = src[18] + (src[19] << 8) + (src[20] << 16) +
-                         (src[21] << 24);
-                iHeight = src[22] + (src[23] << 8) + (src[24] << 16) +
-                          (src[25] << 24);
+                offset = ld_read_le32(src + 10);
+                iWidth = (Sint32)ld_read_le32(src + 18);
+                iHeight = (Sint32)ld_read_le32(src + 22);
                 if (iWidth % 4 == 0)
                     iLength = iWidth;
                 else
@@ -280,12 +274,12 @@ Sint32 ld_load_sprite2(hmx_environment *buffer, char *file,
     if (expbuf != 0) {
 
         header = expbuf;
-        read_count = header->header.count;
+        read_count = (Sint32)ld_read_le32(header->header.count);
         if (size < read_count) {
             read_count = size;
         }
 
-        pixbuf = (Uint8 *)expbuf + header->header.offset;
+        pixbuf = (Uint8 *)expbuf + ld_read_le32(header->header.offset);
 
         ++read_count;
         for (i = 0; i < read_count; ++i) {
@@ -297,8 +291,8 @@ Sint32 ld_load_sprite2(hmx_environment *buffer, char *file,
             else
                 s = &header->spr[i];
 
-            wx = s->wx;
-            wy = s->wy;
+            wx = (Sint16)ld_read_le16(s->wx);
+            wy = (Sint16)ld_read_le16(s->wy);
 
             if (i == 3)
                 bmp = hmx_bitmap_create_module(env, 248, 8);
@@ -373,21 +367,21 @@ Sint32 ld_load_sprite1(hmx_environment *buffer, char *file,
     if (expbuf != 0) {
 
         header = expbuf;
-        read_count = header->header.count;
+        read_count = (Sint32)ld_read_le32(header->header.count);
         if (size < read_count) {
             read_count = size;
         }
 
-        pixbuf = (Uint8 *)expbuf + header->header.offset;
+        pixbuf = (Uint8 *)expbuf + ld_read_le32(header->header.offset);
 
         for (i = 0; i < read_count; ++i) {
             s = &header->spr[i];
 
             flag4 = 0;
-            wx = s->wx;
-            wy = s->wy;
+            wx = (Sint16)ld_read_le16(s->wx);
+            wy = (Sint16)ld_read_le16(s->wy);
 
-            wx = (s->wx + 7) / 8 * 8;
+            wx = (wx + 7) / 8 * 8;
             bmp = hmx_bitmap_create_module(env, wx, wy);
 
             if (wx & 4) {
@@ -443,12 +437,12 @@ Sint32 ld_load_grid2(hmx_environment *buffer, char *file, hmx_environment *env,
     if (expbuf != 0) {
 
         header = expbuf;
-        read_count = header->header.count;
+        read_count = (Sint32)ld_read_le32(header->header.count);
         if (size < read_count) {
             read_count = size;
         }
 
-        pixbuf = (Uint8 *)expbuf + header->header.offset;
+        pixbuf = (Uint8 *)expbuf + ld_read_le32(header->header.offset);
 
         for (i = 0; i < NUM_GRIDBMP; ++i) {
 

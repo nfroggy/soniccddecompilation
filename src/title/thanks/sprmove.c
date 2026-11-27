@@ -205,7 +205,7 @@ static void sonicrun(sprite_status_thanks *pActwk) {
     }
     if (pActwk->XPOSI.w.h >= 376) {
         if (pActwk->XPOSI.w.h <= 392) {
-            ((Sint16 *)pActwk)[31] = 128;
+            pActwk->pit_timer = 128;
             pActwk->EXE_NO = 12;
             return;
         }
@@ -630,7 +630,7 @@ static void e_kissset(sprite_status_thanks *pActwk) {
         pActwk->SPR_FLG |= 128;
     else
         pActwk->SPR_FLG &= 127;
-    pActwk->free[4] = 12;
+    pActwk->heart_timer = 12;
     if (get_actwk(&pNewActwk) == 0) {
         heart_tm = 1;
         pNewActwk->ACT_NO = 7;
@@ -663,11 +663,11 @@ static void emmykiss(sprite_status_thanks *pActwk) {
             }
         }
     }
-    --((char *)pActwk)[62];
-    if (((char *)pActwk)[62] < 0) {
+    --pActwk->heart_timer;
+    if (pActwk->heart_timer < 0) {
         if (get_actwk(&pNewActwk) == 0) {
             pNewActwk->ACT_NO = 7;
-            ((char *)pActwk)[62] = 16;
+            pActwk->heart_timer = 16;
         }
     }
 }
@@ -708,7 +708,7 @@ static void e_jumpset(sprite_status_thanks *pActwk) {
         }
     }
     pActwk->TM_CNT = 20;
-    pActwk->free[4] = 16;
+    pActwk->heart_timer = 16;
     if (get_actwk(&pNewActwk) == 0) {
         heart_tm = 1;
         pNewActwk->ACT_NO = 7;
@@ -730,11 +730,11 @@ static void emmyjump(sprite_status_thanks *pActwk) {
             pActwk->EXE_NO = 7;
         }
     }
-    --((char *)pActwk)[62];
-    if (((char *)pActwk)[62] < 0) {
+    --pActwk->heart_timer;
+    if (pActwk->heart_timer < 0) {
         if (get_actwk(&pNewActwk) == 0) {
             pNewActwk->ACT_NO = 7;
-            ((char *)pActwk)[62] = 16;
+            pActwk->heart_timer = 16;
         }
     }
 }
@@ -772,7 +772,7 @@ static void e_catchset(sprite_status_thanks *pActwk) {
 
     pActwk->free[0] = 0;
 
-    pActwk->free[4] = 12;
+    pActwk->heart_timer = 12;
     if (get_actwk(&pNewActwk) == 0) {
         heart_tm = 1;
         pNewActwk->ACT_NO = 7;
@@ -799,13 +799,13 @@ static void emmy_catch(sprite_status_thanks *pActwk) {
 
     if (pSonic->EXE_NO >= 5) {
         if (pSonic->EXE_NO < 9) {
-            --((char *)pActwk)[62];
-            if (((char *)pActwk)[62] >= 0)
+            --pActwk->heart_timer;
+            if (pActwk->heart_timer >= 0)
                 return;
 
             if (get_actwk(&pNewActwk) == 0) {
                 pNewActwk->ACT_NO = 7;
-                ((char *)pActwk)[62] = 16;
+                pActwk->heart_timer = 16;
                 return;
             }
         }
@@ -888,7 +888,7 @@ static void e_standset(sprite_status_thanks *pActwk) {
         pActwk->SPR_FLG |= 128;
     else
         pActwk->SPR_FLG &= 127;
-    pActwk->free[4] = 16;
+    pActwk->heart_timer = 16;
     if (get_actwk(&pNewActwk) == 0) {
         heart_tm = 1;
         pNewActwk->ACT_NO = 7;
@@ -1057,7 +1057,7 @@ static void metalsfly(sprite_status_thanks *pActwk) {
     if (pActwk->XPOSI.w.h >= 376) {
         if (pActwk->XPOSI.w.h <= 392) {
             pActwk->free[2] = 0;
-            ((Sint16 *)pActwk)[31] = 128;
+            pActwk->pit_timer = 128;
             pActwk->EXE_NO = 14;
             return;
         }
@@ -1799,8 +1799,8 @@ static void escape_chk(sprite_status_thanks *pActwk) {
 
 static void pit_in(sprite_status_thanks *pActwk) {
     pActwk->XPOSI.w.h = 390;
-    if (((Sint16 *)pActwk)[31] < 2) {
-        --((Sint16 *)pActwk)[31];
+    if (pActwk->pit_timer < 2) {
+        --pActwk->pit_timer;
         if (pActwk->X_SPEED.l >= 0) {
             pActwk->XPOSI.w.h = 400;
         } else {
@@ -1808,7 +1808,7 @@ static void pit_in(sprite_status_thanks *pActwk) {
         }
         pActwk->EXE_NO = 2;
     } else {
-        --((Sint16 *)pActwk)[31];
+        --pActwk->pit_timer;
     }
 }
 

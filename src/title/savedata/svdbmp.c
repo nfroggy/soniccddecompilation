@@ -19,7 +19,7 @@ static Uint32 hSprSonicStop[3];
 static Uint32 hSprSonicRun[3];
 static Uint32 *hBmpBack[1];
 static Uint32 hTileBack[1];
-static Uint32 hGridBack;
+static hmx_grid *hGridBack;
 sprite_bmp infoSprtBmp[209] = {
     {48, 16, 16, 48, 30, 32, 0, 0, &hSprCmd[0]},
     {48, 16, 16, 48, 30, 32, 0, 0, &hSprCmd[0]},

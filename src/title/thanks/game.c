@@ -1,4 +1,5 @@
 #include "../../types.h"
+#include "../common/ld_types.h"
 #include "../common/score_data_types.h"
 #include "thanks_types.h"
 #include "game.h"
@@ -92,7 +93,7 @@ Sint32 (*sMemCmp)(void *, void *, Sint32) = 0;
 void (*sMemCpy)(void *, void *, Sint32) = 0;
 void (*sMemSet)(void *, Uint8, Sint32) = 0;
 Sint32 (*sRandom)(void) = 0;
-void (*sPrintf)(char *, char *) = 0;
+void (*sPrintf)(char *, const char *, ...) = 0;
 void (*sOutputDebugString)(char *) = 0;
 static game_info *lpKeepWork = 0;
 score_data *lpScorData = 0;
@@ -192,7 +193,7 @@ Sint32 game(void) {
 
 void cgmwrt_a(void) {
     Sint32 x, y, TileNo;
-    Sint16 aMap[2048], *pMap;
+    ld_le16 aMap[2048], *pMap;
     Uint32 hf;
 
     sMemSet(aMap, 0, sizeof(aMap));
@@ -209,7 +210,7 @@ void cgmwrt_a(void) {
         pMap = &aMap[y * 64];
         for (x = 0; x < 40; ++x) {
 
-            TileNo = *pMap++;
+            TileNo = (Sint16)ld_read_le16(*pMap++);
             if (TileNo & 1023)
                 TileNo += 174;
             if ((TileNo & 1023) >= 461)
@@ -222,7 +223,7 @@ void cgmwrt_a(void) {
 
 void cgmwrt_b(void) {
     Sint32 x, y, TileNo;
-    Sint16 bMap[2048], *pMap;
+    ld_le16 bMap[2048], *pMap;
     Uint32 hf;
 
     sMemSet(bMap, 0, sizeof(bMap));
@@ -239,7 +240,7 @@ void cgmwrt_b(void) {
         pMap = &bMap[y * 64];
         for (x = 0; x < 40; ++x) {
 
-            TileNo = *pMap++;
+            TileNo = (Sint16)ld_read_le16(*pMap++);
             if (TileNo & 1023)
                 TileNo -= 154;
             if ((TileNo & 1023) >= 329)

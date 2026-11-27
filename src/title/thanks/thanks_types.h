@@ -23,7 +23,9 @@ typedef struct {
     Sint16 END_YPOSI;
     Sint16 X_WIDE;
     Sint16 Y_WIDE;
-    Uint8 free[8];
+    Uint8 free[4];
+    Sint8 heart_timer;
+    Sint16 pit_timer;
 } sprite_status_thanks;
 
 typedef struct {

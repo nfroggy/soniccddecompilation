@@ -192,7 +192,7 @@ static grid_rect GridRect[8] = {0};
 static Uint32 *hBmpPic[2] = {0};
 static Uint32 *hBmpBkg = 0;
 static Uint32 *hGridBmp[768] = {0};
-static Uint32 hGrid[8] = {0};
+static hmx_grid *hGrid[8] = {0};
 static Uint32 hBkg = 0;
 static Uint32 hSprPic[2] = {0};
 static Uint32 hTile[768] = {0};
@@ -322,23 +322,23 @@ Sint32 ld_load_grid_module(hmx_environment *buffer, char *file,
     if (expbuf != 0) {
 
         header = expbuf;
-        read_count = header->header.count;
+        read_count = (Sint32)ld_read_le32(header->header.count);
         if (size < read_count) {
             read_count = size;
         }
 
-        pixbuf = (Uint8 *)expbuf + header->header.offset;
+        pixbuf = (Uint8 *)expbuf + ld_read_le32(header->header.offset);
 
         for (i = 0; i < read_count; ++i) {
             s = &header->bmp[i];
-            wx = s->wx;
-            wy = s->wy;
+            wx = (Sint16)ld_read_le16(s->wx);
+            wy = (Sint16)ld_read_le16(s->wy);
 
             bmp = hmx_bitmap_create_module(env, wx, wy);
 
             if (--paletcnt <= 0) {
                 do {
-                    paletcnt = header->plt[palet++];
+                    paletcnt = (Sint16)ld_read_le16(header->plt[palet++]);
                 } while (paletcnt == 0);
                 switch (palet) {
                 case 1:
@@ -410,7 +410,7 @@ Sint32 TAGridCreate(void) {
             s_ctx->grids[i] = hmx_grid_create_module(
                 g_env_module, 8, 8, (Uint16)(GridRect[i].dx / 8),
                 (Uint16)(GridRect[i].dy / 8));
-            hGrid[i] = (Uint32)s_ctx->grids[i];
+            hGrid[i] = s_ctx->grids[i];
 
             pt.x = 0;
             pt.y = TAGridSize[i][2] * 8;
@@ -424,11 +424,11 @@ Sint32 TAGridCreate(void) {
 }
 
 Sint32 GridInitSub(char *path, map_info *pInfo) {
-    Uint16 *lpReadWk;
+    ld_le16 *lpReadWk;
     Uint32 hf;
     char fn[80];
     char buf[80];
-    Uint16 *wp1;
+    ld_le16 *wp1;
     Uint16 tileno;
     Sint32 x, y;
     tile_location loc;
@@ -459,7 +459,7 @@ Sint32 GridInitSub(char *path, map_info *pInfo) {
         loc.nTile = y + pInfo->y;
         for (x = 0; x < pInfo->xs; ++x) {
             loc.mTile = x + pInfo->x;
-            tileno = *wp1 & 2047;
+            tileno = ld_read_le16(*wp1) & 2047;
             if (tileno) {
                 tileno += pInfo->ofs;
                 if (tileno >= (Uint16)TileCnt) {

@@ -1,4 +1,5 @@
 #include "../../types.h"
+#include "../common/ld_types.h"
 #include "lpl_types.h"
 #include "spm_equ.h"
 #include "lplmain.h"
@@ -58,10 +59,10 @@ static Sint32 MakeupMode;
 static Sint32 InitMode;
 static Uint32 hWordRAM;
 static game_info *lpKeepWork;
-static Sint16 ScrBMap[704];
+static ld_le16 ScrBMap[704];
 static Uint32 hSmAdr;
 void (*sOutputDebugString)(char *);
-void (*sPrintf)(char *, char *);
+void (*sPrintf)(char *, const char *, ...);
 Sint32 (*sRandom)(void);
 void *(*sMemAlloc)(Sint32);
 void (*sMemFree)(void *);
@@ -83,7 +84,7 @@ pad_status *(*sPeriPadGet)(Uint32);
 void DLL_meminit(char ***pBufTbl, void **pFuncTbl) {
     Sint32 x, y;
     Uint32 hf;
-    Sint16 s;
+    ld_le16 tile;
     Sint16 *pSmap;
 
     SetGrid = *pFuncTbl++;
@@ -168,11 +169,11 @@ void DLL_meminit(char ***pBufTbl, void **pFuncTbl) {
         pSmap = (Sint16 *)lpKeepWork->sm_adr0;
         for (y = 0; y < 7; ++y) {
             for (x = 0; x < 8; ++x) {
-                if (sReadFile(hf, &s, sizeof(s)) != 2) {
+                if (sReadFile(hf, tile, sizeof(tile)) != sizeof(tile)) {
                     sCloseFile(hf);
                     return;
                 }
-                *pSmap++ = s;
+                *pSmap++ = (Sint16)ld_read_le16(tile);
             }
             while (x < 10)
                 *pSmap++ = 0, ++x;
@@ -393,7 +394,7 @@ static void lp_makeup(void) {
         break;
 
     case 1:
-        sMemSet(actwk, 0, 960);
+        sMemSet(actwk, 0, 16 * sizeof(actwk[0]));
         prg_init();
         comflag_m &= 223;
         kaiten_req();
@@ -566,6 +567,7 @@ static void prgend_chk(void) {
 }
 
 static void cgdata_change(void) {
+    ld_le16 tile;
     Uint16 *pA0, *pA1, *pA2, *pSmap, s, offs;
     Sint32 i, j, x, y;
     Uint32 hf;
@@ -593,10 +595,11 @@ static void cgdata_change(void) {
             pSmap = lpKeepWork->sm_adr0;
             for (y = 0; y < 7; ++y) {
                 for (x = 0; x < 8; ++x) {
-                    if (sReadFile(hf, &s, sizeof(s)) != sizeof(s)) {
+                    if (sReadFile(hf, tile, sizeof(tile)) != sizeof(tile)) {
                         sCloseFile(hf);
                         return;
                     }
+                    s = ld_read_le16(tile);
                     if (s != 0)
                         s += offs;
                     *pSmap++ = s;
@@ -723,7 +726,7 @@ static void cgmwrt_a(void) {
 }
 
 static void cgmwrt_b(void) {
-    Sint16 *pA1;
+    ld_le16 *pA1;
     Sint32 x, y, i;
 
     for (y = 0; y < 3; ++y) {
@@ -734,12 +737,12 @@ static void cgmwrt_b(void) {
     pA1 = ScrBMap;
     for (; y < 25; ++y) {
         for (x = 0; x < 32; ++x) {
-            SetGrid(0, x, y, *pA1, 0);
+            SetGrid(0, x, y, (Sint16)ld_read_le16(*pA1), 0);
             ++pA1;
         }
         pA1 -= 11;
         for (i = 1; i <= 8; ++i) {
-            SetGrid(0, x, y, pA1[i], 0);
+            SetGrid(0, x, y, (Sint16)ld_read_le16(pA1[i]), 0);
             ++x;
         }
         pA1 += 11;

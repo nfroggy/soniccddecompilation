@@ -266,17 +266,9 @@ with exactly matching pointer sizes, slot order, and function prototypes. It is
 very easy to be off by one slot or to assign a function through the wrong
 prototype.
 
-Specific examples of prototype drift:
-
-- `src/game.c` declares `sPrintf` as `void (*)(char *, const char *, ...)`.
-- `src/title/soundtst/sndentry.c` declares `sPrintf` as `void (*)(char *, char *)`.
-- Several title DLLs declare `CDPause` as `void (*)(void)`, while the frontend
-  implementation is `void CDPause(Sint16 mode)` in `src/frontend/sound.c`.
-
-On x86, calling convention accidents are often masked by the stack-based ABI. On
-x64, the Windows calling convention uses registers and has stricter varargs
-rules, so mismatched prototypes are much more likely to pass bad arguments or
-break when optimized.
+The title modules use the frontend's variadic signature for `sPrintf`.
+The title menu interface declares `CDPause` with its `Sint16` mode parameter,
+so the compiler checks the frontend assignment.
 
 ## 32-Bit Handles And Pointer-Sized Values
 
@@ -289,8 +281,10 @@ Examples:
 - `src/title/common/engine_dll.h`: `Uint32 hWnd;` and `Uint32 hSurf;`
 - `src/title/ta/ta.c`: `Uint32 ghWnd = 0;` and `Uint32 hSurf = 0;`
 - `src/title/opening/opnentry.c`: `Uint32 hSurf = 0;`
-- `src/title/common/hmx_types.h`: `Uint32 **lphBmp`, `Uint32 *lphTile`,
-  `Uint32 *lphGrid`, `Uint32 *hBmp`, and `Uint32 *lphSpr`
+
+The title menus and Time Attack retain native `hmx_grid *` pointers for
+rendering and cleanup. The sprite slots used to index `draw_context.sprites`
+are integers.
 
 The winexe reference shows the same original assumption, for example
 `src/winexe/dll.c` casts `hWnd` and `hSurf` to `UINT` before passing them to

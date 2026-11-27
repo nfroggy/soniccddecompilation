@@ -7,13 +7,13 @@ static Uint32 hSpr[34];
 static Uint32 hGrid[10];
 static Uint32 *hBmpBack[1];
 static Uint32 hTileBack[1];
-static Uint32 hGridBack;
+static hmx_grid *hGridBack;
 static Uint32 *hBmpMizu[320];
 static Uint32 hTileMizu[320];
 static Uint32 *hBmpKumo[512];
 static Uint32 hTileKumo[512];
-static Uint32 hGridMizu;
-static Uint32 hGridKumo;
+static hmx_grid *hGridMizu;
+static hmx_grid *hGridKumo;
 sprite_bmp infoSprtBmp[34] = {{160, 72, {0, 88}, 42, 16, 0, 7, &hSpr[0]},
                               {160, 72, {160, 88}, 42, 16, 0, 7, &hSpr[1]},
                               {230, 80, {45, 127}, 34, 32, 0, 7, &hSpr[2]},

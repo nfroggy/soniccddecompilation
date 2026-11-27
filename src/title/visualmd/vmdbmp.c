@@ -3,7 +3,7 @@
 
 char *SprCmpFileName = "TITLE\\BMP\\VISUALS.CM_";
 char *TileCmpFileName = "TITLE\\BMP\\VISUALT.CM_";
-static Uint32 hGridBack = 0;
+static hmx_grid *hGridBack = 0;
 static Uint32 hTileBack[1] = {0};
 static Uint32 *hBmpBack[1] = {0};
 static Uint32 hSprBG[16] = {0};

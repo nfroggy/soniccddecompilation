@@ -21,7 +21,7 @@ typedef struct {
     void *ReadScoreIndx;
     void *WriteScoreIndx;
     void *CDPlay;
-    void *CDPause;
+    void (*CDPause)(Sint16);
     void *WaveRequest;
     void *EASetBitmapBits;
     void *EASetBitmapTransparency;
