@@ -739,6 +739,125 @@ struct sprite_status {
         } race;
         Sint16 race_wall_target_y;
         Uint8 priority_wall_ridden;
+        struct {
+            sprite_status *impact;
+            Uint8 timer, missing_impact;
+        } shrink_beam;
+        struct {
+            Sint32 velocity_x;
+            Sint16 timer, origin_x, animation_timer;
+            Uint16 child_slot, parent_slot;
+            Uint8 collision_type;
+        } bomb_platform;
+        struct {
+            Sint16 timer, origin_x, origin_y;
+            Uint16 parent_slot;
+            Uint8 ridden;
+        } timed_platform;
+        struct {
+            Uint8 timer, cycles, player_phase, shake_timer;
+        } ending_amy;
+        struct {
+            Sint16 origin_x, origin_y, speed;
+            Uint8 inner_radius, radius, engaged;
+        } gear;
+        struct {
+            Sint32 velocity_x;
+            Sint16 timer, origin_x;
+            Uint8 collision_type;
+        } patrol_spike;
+        struct {
+            Sint32 velocity_x;
+            Sint16 origin_x, timer, sound_timer, offset_x, offset_y;
+            Uint16 parent_slot;
+        } horn_beetle;
+        struct {
+            Sint16 origin_x, origin_y, travel;
+        } spinning_top;
+        struct {
+            int_union path;
+            Sint16 timer, origin_x, origin_y, roll_timer;
+            Uint16 parent_slot;
+            Uint8 ridden;
+        } belt8;
+        struct {
+            Sint32 velocity_x, velocity_y;
+            Sint16 timer, steps, origin_x, sound_timer;
+            Uint16 bar_slot, parent_slot;
+        } saw;
+        struct {
+            Uint16 parent_slot;
+            Sint16 origin_y;
+            Sint8 phase, timer;
+            Uint8 flags;
+        } weighted_platform;
+        struct {
+            Uint16 parent_slot;
+            Sint16 origin_x, timer;
+        } pipe_door;
+        struct {
+            Sint16 origin_y, angle, step, radius;
+            Uint8 delay, timer, flags;
+        } oscillating_piston;
+        struct {
+            Sint32 velocity_x;
+            Sint16 timer, origin_x, offset_y;
+            Uint16 parent_slot;
+        } propeller;
+        struct {
+            Uint16 angle;
+            Sint16 angular_speed, acceleration, last_link;
+            Uint16 body_slot;
+            Uint8 links[10];
+        } bee_chain;
+        struct {
+            Sint32 velocity_x;
+            Sint16 period, timer, phase, phase_step, amplitude_shift, origin_x, origin_y;
+            Uint16 first_ball, second_ball;
+        } bee;
+        struct {
+            Sint16 target_x, target_y, origin_x, origin_y;
+            Uint16 firefly_slot, door_slot;
+            Uint8 waypoint, timer, step, color_phase, flash;
+        } firefly_room;
+        struct {
+            short_union angle;
+            Uint16 links[9];
+            Uint8 phase, timer;
+        } walking_leg;
+        struct {
+            Uint8 *placement_flags, **animation;
+            Sint32 velocity_x;
+            Uint16 parent_slot, enemy_slot, item_slot, child_slot;
+            Sint16 origin_x, captive_slot, patrol_timer, hold_timer;
+        } scarab;
+        struct {
+            Sint16 origin_x;
+            Uint8 phase, angle, opposite_angle;
+        } shutter;
+        struct {
+            Uint16 parent_slot, child_slot;
+            Sint16 origin_y, closed_y, open_y;
+            Uint8 open_request;
+        } paired_door;
+        struct {
+            Sint16 timer, origin_x, origin_y;
+            Uint16 linked_slot;
+            Sint8 offset_x, offset_y;
+            Uint8 delay, next_plate, pattern, part, secondary, detached;
+        } trap8;
+        struct {
+            Sint32 velocity_x;
+            Uint16 linked_slot;
+            Sint16 offset_x, offset_y;
+            union {
+                Sint16 w;
+                ushort_uchars b;
+            } timer, parameter;
+            Uint8 flags, phase, wing_count, action_index, laugh_timer, palette_timer, palette_index;
+            Uint8 wing_shape, first_wing_pattern, target_pattern, roll_period, roll_flags, broken_wing;
+            Uint8 hit_cooldown, wings_ready, wings_fired, fire_pattern, spark_index, wing_index;
+        } egg8;
         Sint16 escalator_timer, bar_timer;
         Uint8 gate_final_pattern;
         Uint8 countdown;

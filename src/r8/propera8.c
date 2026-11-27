@@ -44,20 +44,20 @@ void propera0(sprite_status *actionwk) {
     }
     patchg(actionwk, (Uint8 **)pchg);
     actionsub(actionwk);
-    frameout_s00(actionwk, ((Sint16 *)actionwk)[26]);
+    frameout_s00(actionwk, actionwk->state.propeller.origin_x);
 }
 
 void a_init(sprite_status *actionwk) {
     sprite_status *a1, *a2;
 
-    ((Sint16 *)actionwk)[26] = actionwk->xposi.w.h;
+    actionwk->state.propeller.origin_x = actionwk->xposi.w.h;
 
     actionwk->r_no0 += 2;
     actionwk->actflg |= 4;
     actionwk->sprpri = 4;
     actionwk->sproffset = 874;
-    ((Sint16 *)actionwk)[23] = 128;
-    ((Sint32 *)actionwk)[12] = 65536;
+    actionwk->state.propeller.timer = 128;
+    actionwk->state.propeller.velocity_x = 65536;
     actionwk->patbase = pat_propera;
     actionwk->sprhs = 8;
     actionwk->sprhsize = 8;
@@ -69,7 +69,7 @@ void a_init(sprite_status *actionwk) {
     }
 
     a1->actno = actionwk->actno;
-    ((Uint16 *)a1)[33] = actionwk - actwk;
+    a1->state.propeller.parent_slot = actionwk - actwk;
     a1->userflag.b.h = 1;
     a2 = a1;
     if (actwkchk2(actionwk, &a1) != 0) {
@@ -78,16 +78,16 @@ void a_init(sprite_status *actionwk) {
     }
 
     a1->actno = actionwk->actno;
-    ((Uint16 *)a1)[33] = actionwk - actwk;
+    a1->state.propeller.parent_slot = actionwk - actwk;
     a1->userflag.b.h = -1;
-    ((Sint16 *)a1)[32] = -44;
-    ((Sint16 *)a2)[32] = 20;
+    a1->state.propeller.offset_y = -44;
+    a2->state.propeller.offset_y = 20;
     a2->actflg |= 2;
     a2->cddat |= 2;
 
     a_init_sub(a1);
     a_init_sub(a2);
-    ((Uint16 *)a2)[33] = actionwk - actwk;
+    a2->state.propeller.parent_slot = actionwk - actwk;
 }
 
 void a_init_sub(sprite_status *actionwk) {
@@ -114,14 +114,14 @@ void a_fall(sprite_status *actionwk) {
 void a_move(sprite_status *actionwk) {
     Sint16 d1;
 
-    actionwk->xposi.l += ((Sint32 *)actionwk)[12];
+    actionwk->xposi.l += actionwk->state.propeller.velocity_x;
     d1 = emycol_d(actionwk);
     actionwk->yposi.w.h += d1;
-    if (--((Sint16 *)actionwk)[23] != 0)
+    if (--actionwk->state.propeller.timer != 0)
         return;
-    ((Sint32 *)actionwk)[12] = -((Sint32 *)actionwk)[12];
+    actionwk->state.propeller.velocity_x = -actionwk->state.propeller.velocity_x;
 
-    ((Sint16 *)actionwk)[23] = 128;
+    actionwk->state.propeller.timer = 128;
 }
 
 void propera1(sprite_status *actionwk) {
@@ -130,7 +130,7 @@ void propera1(sprite_status *actionwk) {
                                        &b_open1,  &b_opend,   &b_opend1};
     Sint16 ano;
 
-    ano = ((Sint16 *)actionwk)[33];
+    ano = actionwk->state.propeller.parent_slot;
     if (actwk[ano].actno != 40) {
         frameout(actionwk);
         return;
@@ -139,7 +139,7 @@ void propera1(sprite_status *actionwk) {
     tbl[actionwk->r_no0 / 2](actionwk);
     actionwk->xposi.w.h = actwk[ano].xposi.w.h;
     actionwk->yposi.w.h = actwk[ano].yposi.w.h;
-    actionwk->yposi.w.h += ((Sint16 *)actionwk)[32];
+    actionwk->yposi.w.h += actionwk->state.propeller.offset_y;
     actionsub(actionwk);
 }
 
@@ -155,14 +155,14 @@ void b_init(sprite_status *actionwk) {
 
 void b_close(sprite_status *actionwk) {
     actionwk->patno = 6;
-    ((Sint16 *)actionwk)[23] = 5;
+    actionwk->state.propeller.timer = 5;
     actionwk->colino = 0;
     actionwk->r_no0 += 2;
     b_close1(actionwk);
 }
 
 void b_close1(sprite_status *actionwk) {
-    if (--((Sint16 *)actionwk)[23] != 0)
+    if (--actionwk->state.propeller.timer != 0)
         return;
     actionwk->r_no0 += 2;
     b_closed(actionwk);
@@ -170,13 +170,13 @@ void b_close1(sprite_status *actionwk) {
 
 void b_closed(sprite_status *actionwk) {
     actionwk->patno = 7;
-    ((Sint16 *)actionwk)[23] = 73;
+    actionwk->state.propeller.timer = 73;
     actionwk->r_no0 += 2;
     b_closed1(actionwk);
 }
 
 void b_closed1(sprite_status *actionwk) {
-    if (--((Sint16 *)actionwk)[23] != 0)
+    if (--actionwk->state.propeller.timer != 0)
         return;
     actionwk->r_no0 += 2;
     b_open(actionwk);
@@ -184,12 +184,12 @@ void b_closed1(sprite_status *actionwk) {
 
 void b_open(sprite_status *actionwk) {
     actionwk->patno = 6;
-    ((Sint16 *)actionwk)[23] = 5;
+    actionwk->state.propeller.timer = 5;
     actionwk->r_no0 += 2;
 }
 
 void b_open1(sprite_status *actionwk) {
-    if (--((Sint16 *)actionwk)[23] != 0)
+    if (--actionwk->state.propeller.timer != 0)
         return;
     actionwk->r_no0 += 2;
     b_opend(actionwk);
@@ -197,14 +197,14 @@ void b_open1(sprite_status *actionwk) {
 
 void b_opend(sprite_status *actionwk) {
     actionwk->mstno.w = 255;
-    ((Sint16 *)actionwk)[23] = 73;
+    actionwk->state.propeller.timer = 73;
     actionwk->colino = 168;
     actionwk->colicnt = 0;
     actionwk->r_no0 += 2;
 }
 
 void b_opend1(sprite_status *actionwk) {
-    if (--((Sint16 *)actionwk)[23] != 0) {
+    if (--actionwk->state.propeller.timer != 0) {
         patchg(actionwk, (Uint8 **)pchg1);
         return;
     }

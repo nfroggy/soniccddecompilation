@@ -38,23 +38,23 @@ static void act_init(sprite_status *swwk) {
     swwk->patbase = pat_sw;
     swwk->sprvsize = 8;
 
-    ((Sint16 *)swwk)[32] = swwk->userflag.b.h;
+    swwk->state.floor_switch.index = swwk->userflag.b.h;
 }
 
 static void act_move(sprite_status *swwk) {
     Sint16 switch_adr;
 
-    swwk->actfree[20] = swwk->actfree[21];
-    switch_adr = ((Sint16 *)swwk)[32];
+    swwk->state.floor_switch.contact.b.l = swwk->state.floor_switch.contact.b.h;
+    switch_adr = swwk->state.floor_switch.index;
     if (hitchk(swwk, &actwk[0]) && actwk[0].yposi.w.h <= swwk->yposi.w.h) {
-        swwk->actfree[21] = 255;
+        swwk->state.floor_switch.contact.b.h = 255;
         switchflag[switch_adr] |= 192;
     } else {
-        swwk->actfree[21] = 0;
+        swwk->state.floor_switch.contact.b.h = 0;
         switchflag[switch_adr] &= 127;
     }
 
-    if (swwk->actfree[20] == 0 && swwk->actfree[21] == 255) {
+    if (swwk->state.floor_switch.contact.b.l == 0 && swwk->state.floor_switch.contact.b.h == 255) {
 
         if ((char)swwk->actflg < 0)
             soundset(191);
@@ -66,7 +66,7 @@ static void act_move(sprite_status *swwk) {
         swwk->sprvsize -= 4;
     }
 
-    if (swwk->actfree[20] == 255 && swwk->actfree[21] == 0) {
+    if (swwk->state.floor_switch.contact.b.l == 255 && swwk->state.floor_switch.contact.b.h == 0) {
 
         actwk[0].yposi.w.h -= 12;
         swwk->yposi.w.h -= 4;

@@ -108,10 +108,10 @@ static void emie8_l2(sprite_status *pActwk) {
     add_spd(pActwk);
 
     if (pActwk->xposi.w.h >= 3808) {
-        if (++pActwk->actfree[0] >= 8) {
-            pActwk->actfree[0] = 0;
+        if (++pActwk->state.ending_amy.timer >= 8) {
+            pActwk->state.ending_amy.timer = 0;
 
-            if (++pActwk->actfree[1] >= 8) {
+            if (++pActwk->state.ending_amy.cycles >= 8) {
 
                 time_flag |= 128;
                 gameflag.w = 2;
@@ -132,7 +132,7 @@ static void add_spd(sprite_status *pActwk) {
 }
 
 static void snc_ctrl(sprite_status *pActwk) {
-    snc_act_tbl[pActwk->actfree[3] / 2](pActwk, &actwk[0]);
+    snc_act_tbl[pActwk->state.ending_amy.player_phase / 2](pActwk, &actwk[0]);
 }
 
 static void emie8_snc_r(sprite_status *pActwk, sprite_status *pPlayerwk) {
@@ -140,7 +140,7 @@ static void emie8_snc_r(sprite_status *pActwk, sprite_status *pPlayerwk) {
     if (pPlayerwk->xposi.w.h < 3984)
         return;
 
-    pActwk->actfree[3] += 2;
+    pActwk->state.ending_amy.player_phase += 2;
     emie8_snc_l(pActwk, pPlayerwk);
 }
 
@@ -149,7 +149,7 @@ static void emie8_snc_l(sprite_status *pActwk, sprite_status *pPlayerwk) {
     if (pPlayerwk->xposi.w.h > 3952)
         return;
 
-    pActwk->actfree[3] += 2;
+    pActwk->state.ending_amy.player_phase += 2;
     swdata.w = 0;
     emie8_snc_w(pActwk, pPlayerwk);
 }
@@ -157,7 +157,7 @@ static void emie8_snc_l(sprite_status *pActwk, sprite_status *pPlayerwk) {
 static void emie8_snc_w(sprite_status *pActwk, sprite_status *pPlayerwk) {
     if (pActwk->r_no0 >= 6) {
 
-        pActwk->actfree[3] += 2;
+        pActwk->state.ending_amy.player_phase += 2;
         pPlayerwk->mstno.b.h = 5;
     }
 }
@@ -194,10 +194,10 @@ static void flash_out8(void) {
 static void emie8_jisin(sprite_status *pActwk) {
     Sint16 wk;
 
-    --pActwk->actfree[4];
+    --pActwk->state.ending_amy.shake_timer;
     wk = -2;
 
-    if (pActwk->actfree[4] / 2 & 1) {
+    if (pActwk->state.ending_amy.shake_timer / 2 & 1) {
         wk = -4;
     }
     scralim_down += wk;

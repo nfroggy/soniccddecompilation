@@ -293,14 +293,14 @@ static void beam_init(sprite_status *beamwk) {
         beamwk->patno = 2;
         beamwk->patbase = beampat0;
     }
-    beamwk->actfree[0] = 1;
+    beamwk->state.shrink_beam.timer = 1;
     beam_mast(beamwk);
 }
 
 static void beam_mast(sprite_status *beamwk) {
     sprite_status *new_actwk;
 
-    if (--beamwk->actfree[0])
+    if (--beamwk->state.shrink_beam.timer)
         return;
 
     if (actwkchk2(beamwk, &new_actwk) != 0) {
@@ -319,7 +319,7 @@ static void beam_mast(sprite_status *beamwk) {
 
     new_actwk->sprvsize = 4;
 
-    beamwk->actfree[0] = 30;
+    beamwk->state.shrink_beam.timer = 30;
     if ((char)beamwk->actflg < 0) {
         if (beamwk->userflag.b.h == 0)
             soundset(197);
@@ -329,7 +329,7 @@ static void beam_mast(sprite_status *beamwk) {
 }
 
 static void beam_move0(sprite_status *beamwk) {
-    sprite_status *new_actwk, **parent;
+    sprite_status *new_actwk;
 
     beamwk->yposi.w.h += 4;
     if (!(beamwk->yposi.w.h & 15)) {
@@ -342,7 +342,7 @@ static void beam_move0(sprite_status *beamwk) {
         goto label1;
     beamwk->r_no0 += 2;
     if (actwkchk2(beamwk, &new_actwk) != 0) {
-        beamwk->actfree[21] = 255;
+        beamwk->state.shrink_beam.missing_impact = 255;
         goto label1;
     }
     new_actwk->actno = 29;
@@ -353,15 +353,14 @@ static void beam_move0(sprite_status *beamwk) {
     new_actwk->yposi.w.h = beamwk->yposi.w.h;
     new_actwk->r_no0 = 8;
     new_actwk->mstno.b.h = 8;
-    parent = &((sprite_status **)beamwk)[12];
-    *parent = new_actwk;
+    beamwk->state.shrink_beam.impact = new_actwk;
 label1:
     beam_coli0(beamwk);
 }
 
 static void beam_move1(sprite_status *beamwk) {
     Sint16 cal_yposi;
-    sprite_status **parent, *new_actwk;
+    sprite_status *new_actwk;
 
     cal_yposi = beamwk->yposi.w.h + 4;
     if (!(cal_yposi & 15)) {
@@ -375,16 +374,15 @@ static void beam_move1(sprite_status *beamwk) {
     beam_coli0(beamwk);
     return;
 label1:
-    if (beamwk->actfree[21] == 0) {
-        parent = &((sprite_status **)beamwk)[12];
-        new_actwk = *parent;
-        new_actwk->actfree[0] = 1;
+    if (beamwk->state.shrink_beam.missing_impact == 0) {
+        new_actwk = beamwk->state.shrink_beam.impact;
+        new_actwk->state.shrink_beam.timer = 1;
     }
     frameout(beamwk);
 }
 
 static void beam_move2(sprite_status *beamwk) {
-    if (beamwk->actfree[0]) {
+    if (beamwk->state.shrink_beam.timer) {
         frameout(beamwk);
         return;
     }

@@ -71,7 +71,7 @@ void togeita(sprite_status *trapwk) {
     tbl[trapwk->r_no0 / 2](trapwk);
     togeita_ridechk(trapwk);
     actionsub(trapwk);
-    frameout_s00(trapwk, ((Sint16 *)trapwk)[29]);
+    frameout_s00(trapwk, trapwk->state.trap8.origin_x);
 }
 
 static void togeita_ridechk(sprite_status *trapwk) {
@@ -99,23 +99,23 @@ static void togeita_init(sprite_status *trapwk) {
 
     setitano(trapwk);
 
-    if (trapwk->actfree[19] == 0) {
+    if (trapwk->state.trap8.part == 0) {
 
-        patchg_point = trapwk->actfree[18] * 4;
+        patchg_point = trapwk->state.trap8.pattern * 4;
         trapwk->patno = togeita_data0[patchg_point];
         trapwk->sprhsize = togeita_data0[patchg_point + 2];
         trapwk->sprvsize = togeita_data0[patchg_point + 3];
-        ((Sint16 *)trapwk)[29] = trapwk->xposi.w.h;
-        ((Sint16 *)trapwk)[27] = trapwk->yposi.w.h;
+        trapwk->state.trap8.origin_x = trapwk->xposi.w.h;
+        trapwk->state.trap8.origin_y = trapwk->yposi.w.h;
         trapwk->xposi.w.h += (char)togeita_data0[patchg_point + 1];
-        trapwk->actfree[17] = 1;
+        trapwk->state.trap8.next_plate = 1;
 
         if (actwkchk(&new_actwk) != 0) {
             tr8_fout(trapwk);
             return;
         }
         new_actwk->actno = 51;
-        new_actwk->actfree[19] = 1;
+        new_actwk->state.trap8.part = 1;
         togeita_dataset(trapwk, new_actwk, togeita_data1);
 
         if (actwkchk(&new_actwk) != 0) {
@@ -123,7 +123,7 @@ static void togeita_init(sprite_status *trapwk) {
             return;
         }
         new_actwk->actno = 51;
-        new_actwk->actfree[19] = 2;
+        new_actwk->state.trap8.part = 2;
         togeita_dataset(trapwk, new_actwk, togeita_data2);
     }
 
@@ -134,24 +134,24 @@ static void togeita_init(sprite_status *trapwk) {
     new_actwk->actno = 51;
     new_actwk->userflag.b.h = -1;
     new_actwk->xposi.w.h = trapwk->xposi.w.h;
-    new_actwk->actfree[18] = trapwk->patno;
-    ((Uint16 *)new_actwk)[28] = trapwk - actwk;
-    ((Uint16 *)trapwk)[28] = new_actwk - actwk;
+    new_actwk->state.trap8.pattern = trapwk->patno;
+    new_actwk->state.trap8.linked_slot = trapwk - actwk;
+    trapwk->state.trap8.linked_slot = new_actwk - actwk;
 }
 
 static void togeita_dataset(sprite_status *trapwk, sprite_status *new_actwk,
                             Uint8 *togeita_data) {
     Uint8 patchg_point;
 
-    patchg_point = trapwk->actfree[18] * 4;
+    patchg_point = trapwk->state.trap8.pattern * 4;
     new_actwk->patno = togeita_data[patchg_point];
     new_actwk->sprhsize = togeita_data[patchg_point + 2];
     new_actwk->sprvsize = togeita_data[patchg_point + 3];
-    ((Sint16 *)new_actwk)[29] = ((Sint16 *)trapwk)[29];
+    new_actwk->state.trap8.origin_x = trapwk->state.trap8.origin_x;
 
     new_actwk->yposi.w.h = trapwk->yposi.w.h;
     new_actwk->xposi.w.h =
-        ((Sint16 *)trapwk)[29] + (Sint16)(char)togeita_data[patchg_point + 1];
+        trapwk->state.trap8.origin_x + (Sint16)(char)togeita_data[patchg_point + 1];
 
     new_actwk->userflag.b.h = trapwk->userflag.b.h;
 }
@@ -161,7 +161,7 @@ static void setitano(sprite_status *trapwk) {
                      2, 0, 1, 2, 1, 1, 2, 1, 2, 2, 1, 2, 2, 1, 2, 1, 1, 0, 1,
                      2, 0, 1, 2, 2, 1, 0, 1, 2, 1, 1, 0, 2, 1, 0, 1, 2, 2};
 
-    trapwk->actfree[18] = tbl[trapwk->userflag.b.h];
+    trapwk->state.trap8.pattern = tbl[trapwk->userflag.b.h];
 }
 
 static void togeita_move1(sprite_status *trapwk) {
@@ -183,7 +183,7 @@ static void togeita_move1(sprite_status *trapwk) {
 static Uint8 togeita_plchk_1(sprite_status *trapwk, Sint16 cal_x) {
     Sint16 position_check;
 
-    if ((position_check = actwk[0].xposi.w.h - ((Sint16 *)trapwk)[29] + cal_x) <
+    if ((position_check = actwk[0].xposi.w.h - trapwk->state.trap8.origin_x + cal_x) <
         0)
         return 0;
     if (position_check >= cal_x * 2)
@@ -196,9 +196,9 @@ static void togeita_move2(sprite_status *trapwk) {
     Sint32 stack_yposi;
     Sint16 tbl[6] = {8, 32, 56, 80, 104, 128};
 
-    if (trapwk->userflag.b.h == 0 && trapwk->actfree[19] == 0)
+    if (trapwk->userflag.b.h == 0 && trapwk->state.trap8.part == 0)
         itaset_chk(trapwk);
-    if (trapwk->actfree[21] != 0)
+    if (trapwk->state.trap8.detached != 0)
         return;
     stack_yposi = trapwk->yposi.l;
     trapwk->yposi.w.h += tbl[trapwk->userflag.b.h];
@@ -209,8 +209,8 @@ static void togeita_move2(sprite_status *trapwk) {
         trapwk->yspeed.w = 128;
     } else {
         trapwk->yspeed.w = 0;
-        ((Sint16 *)trapwk)[28] = 0;
-        trapwk->actfree[21] = 255;
+        trapwk->state.trap8.linked_slot = 0;
+        trapwk->state.trap8.detached = 255;
     }
 }
 
@@ -225,7 +225,7 @@ static void itaset_chk(sprite_status *trapwk) {
     }
     if (togeita_plchk_1(trapwk, 160) == 0)
         return;
-    switch (++((Sint16 *)trapwk)[26]) {
+    switch (++trapwk->state.trap8.timer) {
 
     case 300:
 
@@ -240,17 +240,17 @@ static void itaset_chk(sprite_status *trapwk) {
         return;
     }
 
-    if (trapwk->actfree[17] < 5) {
+    if (trapwk->state.trap8.next_plate < 5) {
         if (actwkchk(&new_actwk) != 0)
             return;
 
         new_actwk->actno = 51;
-        new_actwk->xposi.w.h = ((Sint16 *)trapwk)[29];
+        new_actwk->xposi.w.h = trapwk->state.trap8.origin_x;
         new_actwk->yposi.w.h =
-            ((Sint16 *)trapwk)[27] - (Sint16)((char)trapwk->actfree[17] * 16);
+            trapwk->state.trap8.origin_y - (Sint16)((char)trapwk->state.trap8.next_plate * 16);
 
-        new_actwk->userflag.b.h = trapwk->actfree[17];
-        ++trapwk->actfree[17];
+        new_actwk->userflag.b.h = trapwk->state.trap8.next_plate;
+        ++trapwk->state.trap8.next_plate;
     }
 }
 
@@ -266,7 +266,7 @@ static void togeitax(sprite_status *trapwk) {
 
     trapwk->patno = 6;
 
-    ride_number = ((Uint16 *)trapwk)[28];
+    ride_number = trapwk->state.trap8.linked_slot;
     if (actwk[ride_number].actno != 51) {
         frameout(trapwk);
         return;
@@ -278,7 +278,7 @@ static void togeitax(sprite_status *trapwk) {
     trapwk->yspeed.w = actwk[ride_number].yspeed.w;
     trapwk->yposi.w.h = actwk[ride_number].yposi.w.h + 12;
 
-    trapwk->colino = colitbl[trapwk->actfree[18]];
+    trapwk->colino = colitbl[trapwk->state.trap8.pattern];
     actionsub(trapwk);
 }
 
@@ -300,7 +300,7 @@ void togedair8(sprite_status *trapwk) {
 
     tbl[trapwk->r_no0 / 2](trapwk);
     actionsub(trapwk);
-    frameout_s00(trapwk, ((Sint16 *)trapwk)[29]);
+    frameout_s00(trapwk, trapwk->state.trap8.origin_x);
 }
 
 static void dair8_init(sprite_status *trapwk) {
@@ -310,8 +310,8 @@ static void dair8_init(sprite_status *trapwk) {
 
     trapwk->sprpri = 3;
     trapwk->patbase = togedair8pat;
-    ((Sint16 *)trapwk)[29] = trapwk->xposi.w.h;
-    ((Sint16 *)trapwk)[27] = trapwk->yposi.w.h;
+    trapwk->state.trap8.origin_x = trapwk->xposi.w.h;
+    trapwk->state.trap8.origin_y = trapwk->yposi.w.h;
     trapwk->sprhsize = trapwk->sprvsize = 16;
     if (actwkchk(&new_actwk) != 0) {
         dair8_move(trapwk);
@@ -323,8 +323,8 @@ static void dair8_init(sprite_status *trapwk) {
         new_actwk->actno = 10;
         new_actwk->xposi.w.h = trapwk->xposi.w.h;
         new_actwk->yposi.w.h = trapwk->yposi.w.h;
-        new_actwk->actfree[15] = 232;
-        ((Uint16 *)new_actwk)[28] = trapwk - actwk;
+        new_actwk->spring.offset_y = -24;
+        new_actwk->spring.parent_slot = trapwk - actwk;
         new_actwk->userflag.b.h = trapwk->userflag.b.h;
         dair8_move(trapwk);
     } else {
@@ -332,8 +332,8 @@ static void dair8_init(sprite_status *trapwk) {
         new_actwk->userflag.b.h = -1;
         new_actwk->xposi.w.h = trapwk->xposi.w.h;
         new_actwk->yposi.w.h = trapwk->yposi.w.h;
-        new_actwk->actfree[15] = 232;
-        ((Uint16 *)new_actwk)[28] = trapwk - actwk;
+        new_actwk->state.trap8.offset_y = -24;
+        new_actwk->state.trap8.linked_slot = trapwk - actwk;
         dair8_move(trapwk);
     }
 }
@@ -362,20 +362,20 @@ void harir8(sprite_status *trapwk) {
 
     tbl[trapwk->r_no0 / 2](trapwk);
     actionsub(trapwk);
-    if ((master = ((Uint16 *)trapwk)[28]) != 0) {
+    if ((master = trapwk->state.trap8.linked_slot) != 0) {
 
         if (actwk[master].actno == 0) {
             frameout(trapwk);
             return;
         }
         trapwk->xposi.w.h =
-            actwk[master].xposi.w.h + (Sint16)(char)trapwk->actfree[14];
+            actwk[master].xposi.w.h + trapwk->state.trap8.offset_x;
 
         trapwk->yposi.w.h =
-            actwk[master].yposi.w.h + (Sint16)(char)trapwk->actfree[15];
+            actwk[master].yposi.w.h + trapwk->state.trap8.offset_y;
     }
 
-    frameout_s00(trapwk, ((Sint16 *)trapwk)[29]);
+    frameout_s00(trapwk, trapwk->state.trap8.origin_x);
 }
 
 static void harir8_init(sprite_status *trapwk) {
@@ -384,8 +384,8 @@ static void harir8_init(sprite_status *trapwk) {
     trapwk->sproffset = 0;
     trapwk->sprpri = 1;
     trapwk->patbase = harir8pat;
-    ((Sint16 *)trapwk)[29] = trapwk->xposi.w.h;
-    ((Sint16 *)trapwk)[27] = trapwk->yposi.w.h;
+    trapwk->state.trap8.origin_x = trapwk->xposi.w.h;
+    trapwk->state.trap8.origin_y = trapwk->yposi.w.h;
 
     trapwk->sprhsize = 16;
     trapwk->sprvsize = 8;
@@ -442,7 +442,7 @@ static void harir8_ridechk(sprite_status *trapwk) {
 
         if (actwk[0].r_no0 >= 4)
             return;
-        if (((Sint16 *)&actwk[0])[26] != 0)
+        if (actwk[0].player.hurt_timer != 0)
             return;
         actwk[0].yposi.l -= actwk[0].yspeed.w << 8;
         playdamageset(&actwk[0], trapwk);

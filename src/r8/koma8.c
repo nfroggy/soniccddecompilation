@@ -26,7 +26,7 @@ sprite_pattern *koma8pat[2] = {&kom00, &kom01};
 void koma8(sprite_status *komawk) {
     void (*tbl[3])(sprite_status *) = {&koma_init, &koma_move, &koma_move2};
     tbl[komawk->r_no0 / 2](komawk);
-    frameout_s00(komawk, ((Sint16 *)komawk)[29]);
+    frameout_s00(komawk, komawk->state.spinning_top.origin_x);
 }
 
 static void koma_init(sprite_status *komawk) {
@@ -38,7 +38,7 @@ static void koma_init(sprite_status *komawk) {
     komawk->patbase = koma8pat;
     komawk->sprhsize = 8;
     komawk->sprvsize = 6;
-    ((Sint16 *)komawk)[29] = komawk->xposi.w.h;
+    komawk->state.spinning_top.origin_x = komawk->xposi.w.h;
     komawk->xspeed.w = 256;
 
     if (actwkchk2(komawk, &sprwk) != 0) {
@@ -48,13 +48,13 @@ static void koma_init(sprite_status *komawk) {
     sprwk->actno = 10;
     sprwk->xposi.w.h = komawk->xposi.w.h;
     sprwk->yposi.w.h = komawk->yposi.w.h - 16;
-    sprwk->actfree[15] = 240;
-    ((Uint16 *)sprwk)[28] = komawk - actwk;
+    sprwk->spring.offset_y = -16;
+    sprwk->spring.parent_slot = komawk - actwk;
     sprwk->userflag.b.h = komawk->userflag.b.h & 15;
 
-    ((Sint16 *)komawk)[31] = 80;
+    komawk->state.spinning_top.travel = 80;
     if (komawk->userflag.b.h < 0)
-        ((Sint16 *)komawk)[31] = 64;
+        komawk->state.spinning_top.travel = 64;
     koma_move(komawk);
 }
 
@@ -63,7 +63,7 @@ static void koma_move(sprite_status *komawk) {
 
     if ((colli_data = emycol_d(komawk)) < 0) {
         komawk->yposi.w.h += colli_data;
-        ((Sint16 *)komawk)[27] = komawk->yposi.w.h;
+        komawk->state.spinning_top.origin_y = komawk->yposi.w.h;
         komawk->r_no0 += 2;
     } else {
         ++komawk->yposi.w.h;
@@ -80,9 +80,9 @@ static void koma_move2(sprite_status *komawk) {
     if (colli_data < 7)
         goto label1;
 
-    if ((pos_data = komawk->xposi.w.h - ((Sint16 *)komawk)[29]) < 0)
+    if ((pos_data = komawk->xposi.w.h - komawk->state.spinning_top.origin_x) < 0)
         pos_data = -pos_data;
-    if (pos_data >= ((Sint16 *)komawk)[31])
+    if (pos_data >= komawk->state.spinning_top.travel)
         goto label1;
 
     if ((colli_data = emycol_d(komawk)) < -7)

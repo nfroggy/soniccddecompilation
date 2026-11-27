@@ -34,19 +34,17 @@ void legmeca(sprite_status *pActwk) {
     if (pActwk->userflag.b.h) {
         slave(pActwk);
     } else {
-        tbl[pActwk->actfree[0] / 2](pActwk);
+        tbl[pActwk->state.walking_leg.phase / 2](pActwk);
     }
 }
 
 static void m_init(sprite_status *pActwk) {
     sprite_status *pNewActwk;
-    Sint16 a6;
     Sint16 d4;
     Sint16 d5;
     Sint16 d6;
     Sint16 i;
 
-    a6 = 4;
     d4 = pActwk->xposi.w.h;
     d5 = 8;
     d6 = 8;
@@ -69,9 +67,8 @@ static void m_init(sprite_status *pActwk) {
             pNewActwk->xposi.w.h = d4;
         }
 
-        *(Sint16 *)&pActwk->actfree[a6] = (Uint16)(pNewActwk - actwk);
-        a6 += 2;
-        ((Sint16 *)pNewActwk)[25] = (Uint16)(pActwk - actwk);
+        pActwk->state.walking_leg.links[i] = (Uint16)(pNewActwk - actwk);
+        pNewActwk->state.walking_leg.links[0] = (Uint16)(pActwk - actwk);
         pNewActwk->actflg |= 4;
         pNewActwk->sproffset = 792;
         pNewActwk->patbase = pat_legmeca;
@@ -79,16 +76,16 @@ static void m_init(sprite_status *pActwk) {
     m_init_leg(pNewActwk);
     m_init_leg(pActwk);
 
-    pActwk->actfree[0] += 2;
-    pActwk->actfree[1] = 12;
-    ((Sint16 *)pActwk)[24] = -32768;
+    pActwk->state.walking_leg.phase += 2;
+    pActwk->state.walking_leg.timer = 12;
+    pActwk->state.walking_leg.angle.w = -32768;
 
     m0move(pActwk);
 }
 
 static void m0move(sprite_status *pActwk) {
 
-    leg_center(&actwk[((Sint16 *)pActwk)[33]]);
+    leg_center(&actwk[pActwk->state.walking_leg.links[8]]);
 
     leg_radius(pActwk);
 
@@ -97,19 +94,19 @@ static void m0move(sprite_status *pActwk) {
 
 static void m_move_com(sprite_status *pActwk) {
 
-    actionsub(&actwk[((Sint16 *)pActwk)[26]]);
-    actionsub(&actwk[((Sint16 *)pActwk)[27]]);
-    actionsub(&actwk[((Sint16 *)pActwk)[28]]);
-    actionsub(&actwk[((Sint16 *)pActwk)[29]]);
-    actionsub(&actwk[((Sint16 *)pActwk)[30]]);
-    actionsub(&actwk[((Sint16 *)pActwk)[31]]);
-    actionsub(&actwk[((Sint16 *)pActwk)[32]]);
+    actionsub(&actwk[pActwk->state.walking_leg.links[1]]);
+    actionsub(&actwk[pActwk->state.walking_leg.links[2]]);
+    actionsub(&actwk[pActwk->state.walking_leg.links[3]]);
+    actionsub(&actwk[pActwk->state.walking_leg.links[4]]);
+    actionsub(&actwk[pActwk->state.walking_leg.links[5]]);
+    actionsub(&actwk[pActwk->state.walking_leg.links[6]]);
+    actionsub(&actwk[pActwk->state.walking_leg.links[7]]);
 
     frameout_s(pActwk);
 }
 
 static void m1reset(sprite_status *pActwk) {
-    pActwk->actfree[0] = 6;
+    pActwk->state.walking_leg.phase = 6;
 
     m1move(pActwk);
 }
@@ -118,13 +115,13 @@ static void m1move(sprite_status *pActwk) {
 
     leg_center(pActwk);
 
-    leg_radius(&actwk[((Sint16 *)pActwk)[33]]);
+    leg_radius(&actwk[pActwk->state.walking_leg.links[8]]);
 
     m_move_com(pActwk);
 }
 
 static void m0reset(sprite_status *pActwk) {
-    pActwk->actfree[0] = 2;
+    pActwk->state.walking_leg.phase = 2;
     m0move(pActwk);
 }
 
@@ -158,34 +155,33 @@ static void c_roll1(sprite_status *pActwk) {
     sprite_status *pLegwk;
     sprite_status *pKusariwk;
     int_union ld0, ld1, ld3, ld4, ld5;
-    Sint16 d0, d1, d6, a6;
+    Sint16 d0, d1, d6, link;
 
-    pMasterwk = &actwk[((Sint16 *)pActwk)[25]];
-    ((Sint16 *)pMasterwk)[24] += 512;
+    pMasterwk = &actwk[pActwk->state.walking_leg.links[0]];
+    pMasterwk->state.walking_leg.angle.w += 512;
 
-    a6 = 6;
+    link = 1;
     d6 = 6;
     ld5.l = pActwk->xposi.l;
     ld4.l = pActwk->yposi.l;
     ld1.l = 0;
     ld0.l = 0;
-    sinset(pMasterwk->actfree[3], &d0, &d1);
+    sinset(pMasterwk->state.walking_leg.angle.b.h, &d0, &d1);
     ld1.w.h = d1;
     ld0.w.h = d0;
     ld1.l >>= 5;
     ld0.l >>= 5;
     do {
-        pKusariwk = &actwk[*(Sint16 *)&pMasterwk->actfree[a6]];
-        a6 += 2;
+        pKusariwk = &actwk[pMasterwk->state.walking_leg.links[link++]];
         ld5.l += ld1.l;
         ld4.l += ld0.l;
         pKusariwk->xposi.l = ld5.l;
         pKusariwk->yposi.l = ld4.l;
     } while (d6--);
 
-    pLegwk = &actwk[((Sint16 *)pMasterwk)[33]];
+    pLegwk = &actwk[pMasterwk->state.walking_leg.links[8]];
     if (pActwk->userflag.b.h) {
-        pLegwk = &actwk[((Sint16 *)pMasterwk)[25]];
+        pLegwk = &actwk[pMasterwk->state.walking_leg.links[0]];
     }
     ld3.l = pLegwk->xposi.l;
     ld5.l += ld1.l;
@@ -211,11 +207,11 @@ static void r_wait(sprite_status *pActwk) {
     sprite_status *pLegwk1;
 
     if (ridechk(pActwk, &actwk[0])) {
-        pMasterwk = &actwk[((Sint16 *)pActwk)[25]];
-        if (pMasterwk->actfree[1]) {
-            --pMasterwk->actfree[1];
-            pLegwk0 = &actwk[((Sint16 *)pMasterwk)[25]];
-            pLegwk1 = &actwk[((Sint16 *)pMasterwk)[33]];
+        pMasterwk = &actwk[pActwk->state.walking_leg.links[0]];
+        if (pMasterwk->state.walking_leg.timer) {
+            --pMasterwk->state.walking_leg.timer;
+            pLegwk0 = &actwk[pMasterwk->state.walking_leg.links[0]];
+            pLegwk1 = &actwk[pMasterwk->state.walking_leg.links[8]];
             pLegwk0->r_no0 += 2;
             pLegwk1->r_no0 += 2;
         }
@@ -232,8 +228,8 @@ static void r_roll(sprite_status *pActwk) {
     _ridechk(pActwk, &actwk[0]);
     actionsub(pActwk);
 
-    pMasterwk = &actwk[((Sint16 *)pActwk)[25]];
-    d0 = ((Sint16 *)pMasterwk)[24];
+    pMasterwk = &actwk[pActwk->state.walking_leg.links[0]];
+    d0 = pMasterwk->state.walking_leg.angle.w;
     d0 += 16384;
     if (d0 >= 0) {
         d1 = emycol_d(pActwk);
@@ -241,12 +237,12 @@ static void r_roll(sprite_status *pActwk) {
             d1 += 2;
             pActwk->yposi.w.h += d1;
 
-            pMasterwk = &actwk[((Sint16 *)pActwk)[25]];
-            pMasterwk->actfree[0] += 2;
+            pMasterwk = &actwk[pActwk->state.walking_leg.links[0]];
+            pMasterwk->state.walking_leg.phase += 2;
 
-            ((Sint16 *)pMasterwk)[24] += 32768;
-            pLegwk0 = &actwk[((Sint16 *)pMasterwk)[25]];
-            pLegwk1 = &actwk[((Sint16 *)pMasterwk)[33]];
+            pMasterwk->state.walking_leg.angle.w += 32768;
+            pLegwk0 = &actwk[pMasterwk->state.walking_leg.links[0]];
+            pLegwk1 = &actwk[pMasterwk->state.walking_leg.links[8]];
             pLegwk0->r_no0 = 0;
             pLegwk1->r_no0 = 0;
             pLegwk0->xspeed.w = 0;
@@ -278,7 +274,7 @@ static void _ridechk(sprite_status *pActwk, sprite_status *pPlayerwk) {
 static void slave(sprite_status *pActwk) {
     sprite_status *pMasterwk;
 
-    pMasterwk = &actwk[((Sint16 *)pActwk)[25]];
+    pMasterwk = &actwk[pActwk->state.walking_leg.links[0]];
     if (pMasterwk->actno != 38) {
         frameout(pActwk);
     }

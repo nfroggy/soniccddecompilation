@@ -70,41 +70,41 @@ static void t_init(sprite_status *actionwk) {
     actionwk->sprpri = 4;
     actionwk->sprhsize = 8;
     actionwk->patbase = pat_friend0;
-    ((Sint16 *)actionwk)[23] = actionwk->xposi.w.h;
-    ((Sint16 *)actionwk)[24] = actionwk->yposi.w.h;
+    actionwk->state.animal.origin_x = actionwk->xposi.w.h;
+    actionwk->state.animal.origin_y = actionwk->yposi.w.h;
     actionwk->actflg ^= 1, actionwk->cddat ^= 1;
     set_sproffset(actionwk);
 
-    actionwk->actfree[4] = 1;
-    actionwk->actfree[5] = 1;
+    actionwk->state.animal.angle = 1;
+    actionwk->state.animal.angle_step = 1;
 }
 
 static void t_move(sprite_status *actionwk) {
     char d0, d1;
 
     t_roll(actionwk, 1, 1);
-    d1 = d0 = (char)actionwk->actfree[4] + (char)actionwk->actfree[5];
+    d1 = d0 = (char)actionwk->state.animal.angle + (char)actionwk->state.animal.angle_step;
     d1 += 126;
     if (d1 >= 0) {
-        d0 = actionwk->actfree[4];
-        actionwk->actfree[5] = -actionwk->actfree[5];
+        d0 = actionwk->state.animal.angle;
+        actionwk->state.animal.angle_step = -actionwk->state.animal.angle_step;
         actionwk->actflg ^= 1, actionwk->cddat ^= 1;
     }
 
-    actionwk->actfree[4] = d0;
+    actionwk->state.animal.angle = d0;
     patchg(actionwk, (Uint8 **)pchg0);
     actionsub(actionwk);
-    frameout_s00(actionwk, ((Sint16 *)actionwk)[23]);
+    frameout_s00(actionwk, actionwk->state.animal.origin_x);
 }
 
 static void t_roll(sprite_status *actionwk, Sint16 d2, Sint16 d3) {
     Sint16 sin, cos;
 
-    sinset(actionwk->actfree[4], &sin, &cos);
+    sinset(actionwk->state.animal.angle, &sin, &cos);
     cos >>= d2;
     sin >>= d3;
-    actionwk->xposi.w.h = cos + ((Sint16 *)actionwk)[23];
-    actionwk->yposi.w.h = sin + ((Sint16 *)actionwk)[24];
+    actionwk->xposi.w.h = cos + actionwk->state.animal.origin_x;
+    actionwk->yposi.w.h = sin + actionwk->state.animal.origin_y;
 }
 
 void sheep(sprite_status *actionwk) {
@@ -129,19 +129,19 @@ static void p_init(sprite_status *actionwk) {
 
     set_sproffset(actionwk);
 
-    ((Sint32 *)actionwk)[12] = 65536;
-    ((Sint32 *)actionwk)[13] = -0x40000;
+    actionwk->state.animal.velocity_x = 65536;
+    actionwk->state.animal.velocity_y = -0x40000;
 }
 
 static void p_move(sprite_status *actionwk) {
     Sint16 d1;
     Sint32 spd;
 
-    actionwk->xposi.l += ((Sint32 *)actionwk)[12];
-    actionwk->yposi.l += ((Sint32 *)actionwk)[13];
+    actionwk->xposi.l += actionwk->state.animal.velocity_x;
+    actionwk->yposi.l += actionwk->state.animal.velocity_y;
 
-    ((Sint32 *)actionwk)[13] += 8192;
-    spd = ((Sint32 *)actionwk)[13];
+    actionwk->state.animal.velocity_y += 8192;
+    spd = actionwk->state.animal.velocity_y;
     if (spd < 0)
         actionwk->patno = 0;
     else
@@ -150,8 +150,8 @@ static void p_move(sprite_status *actionwk) {
     if (d1 < 0) {
 
         actionwk->yposi.w.h += d1;
-        ((Sint32 *)actionwk)[13] = -0x40000;
-        ((Sint32 *)actionwk)[12] = -((Sint32 *)actionwk)[12];
+        actionwk->state.animal.velocity_y = -0x40000;
+        actionwk->state.animal.velocity_x = -actionwk->state.animal.velocity_x;
 
         actionwk->actflg ^= 1, actionwk->cddat ^= 1;
     }
@@ -168,6 +168,6 @@ static void set_sproffset(sprite_status *actionwk) {
     Uint16 d0;
 
     a1 = tbl0sproffset;
-    d0 = ((stageno.w + 1) << 2) + (Uint16)time_flag;
+    d0 = (stageno.b.l << 2) + (time_flag & 127);
     actionwk->sproffset = a1[d0];
 }

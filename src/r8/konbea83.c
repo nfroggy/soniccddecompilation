@@ -31,20 +31,20 @@ void konbea(sprite_status *pActwk) {
     sprite_status *pMainwk;
 
     if (pActwk->userflag.b.l) {
-        pMainwk = &actwk[((Sint16 *)pActwk)[23]];
+        pMainwk = &actwk[pActwk->state.belt8.parent_slot];
 
         if (pMainwk->actno != 42) {
             frameout(pActwk);
             return;
         }
 
-        if (((Sint16 *)pActwk)[25] != ((Sint16 *)pMainwk)[25]) {
+        if (pActwk->state.belt8.origin_x != pMainwk->state.belt8.origin_x) {
 
             frameout(pActwk);
             return;
         }
 
-        if (((Sint16 *)pActwk)[26] != ((Sint16 *)pMainwk)[26]) {
+        if (pActwk->state.belt8.origin_y != pMainwk->state.belt8.origin_y) {
 
             frameout(pActwk);
             return;
@@ -55,7 +55,7 @@ void konbea(sprite_status *pActwk) {
     actionsub(pActwk);
 
     if (!(pActwk->userflag.b.l & 128)) {
-        frameout_s00(pActwk, ((Sint16 *)pActwk)[25]);
+        frameout_s00(pActwk, pActwk->state.belt8.origin_x);
     }
 }
 
@@ -65,7 +65,7 @@ static void a_init(sprite_status *pActwk) {
 
     pTbl = a_tbl0[pActwk->userflag.b.l];
 
-    ((Sint16 *)pActwk)[24] = *pTbl++;
+    pActwk->state.belt8.timer = *pTbl++;
     pNewact = pActwk;
     a_init_sub(pActwk, pNewact);
 
@@ -77,10 +77,10 @@ static void a_init(sprite_status *pActwk) {
         }
 
         pNewact->actno = pActwk->actno;
-        ((Sint16 *)pNewact)[23] = pActwk - actwk;
+        pNewact->state.belt8.parent_slot = pActwk - actwk;
         pNewact->userflag.b.h = pActwk->userflag.b.h;
         pNewact->userflag.b.l = -1;
-        ((Sint16 *)pNewact)[24] = *pTbl++;
+        pNewact->state.belt8.timer = *pTbl++;
         pNewact->xposi.w.h = pActwk->xposi.w.h + *pTbl++;
         pNewact->yposi.w.h = pActwk->yposi.w.h + *pTbl++;
         a_init_sub(pActwk, pNewact);
@@ -95,30 +95,30 @@ static void a_init_sub(sprite_status *pActwk, sprite_status *pNewact) {
     pNewact->sprvsize = 5;
     pNewact->sproffset = 844;
     pNewact->patbase = pat_konbea;
-    ((Sint16 *)pNewact)[25] = pActwk->xposi.w.h;
-    ((Sint16 *)pNewact)[26] = pActwk->yposi.w.h;
+    pNewact->state.belt8.origin_x = pActwk->xposi.w.h;
+    pNewact->state.belt8.origin_y = pActwk->yposi.w.h;
 }
 
 static void a_stop(sprite_status *pActwk) {
     pActwk->sprvsize = 5;
-    ((Sint16 *)pActwk)[24] = 120;
+    pActwk->state.belt8.timer = 120;
     pActwk->r_no0 += 2;
     a_stop1(pActwk);
 }
 
 static void a_stop1(sprite_status *pActwk) {
     if (ridechk(pActwk, &actwk[0])) {
-        pActwk->actfree[20] = 255;
+        pActwk->state.belt8.ridden = 255;
     } else {
-        pActwk->actfree[20] = 0;
+        pActwk->state.belt8.ridden = 0;
     }
 
-    if (!(--((Sint16 *)pActwk)[24])) {
+    if (!(--pActwk->state.belt8.timer)) {
         pActwk->sprvsize = 16;
         pActwk->mstno.w = 255;
         pActwk->r_no0 += 2;
 
-        if (pActwk->actfree[20]) {
+        if (pActwk->state.belt8.ridden) {
             ride_on_clr(pActwk, &actwk[0]);
         }
     }

@@ -61,7 +61,7 @@ void shut(sprite_status *shutwk) {
 static void shut_init(sprite_status *shutwk) {
     sprite_status *new_actwk;
 
-    ((Sint16 *)shutwk)[23] = shutwk->xposi.w.h;
+    shutwk->state.shutter.origin_x = shutwk->xposi.w.h;
     shutwk->userflag.b.h = 1;
     shutwk->actflg |= 1;
 
@@ -80,7 +80,7 @@ static void shut_init(sprite_status *shutwk) {
         return;
     }
     new_actwk->actno = 61;
-    new_actwk->xposi.w.h = ((Sint16 *)new_actwk)[23] = ((Sint16 *)shutwk)[23];
+    new_actwk->xposi.w.h = new_actwk->state.shutter.origin_x = shutwk->state.shutter.origin_x;
 
     new_actwk->yposi.w.h = shutwk->yposi.w.h;
     if (new_actwk->userflag.b.h)
@@ -106,7 +106,7 @@ void shut_move(sprite_status *shutwk) {
 
     block_wrt_x = cal_xposi = shutwk->xposi.w.h - 8;
     if (!(cal_xposi & 15)) {
-        if (++shutwk->actfree[2] >= 17) {
+        if (++shutwk->state.shutter.phase >= 17) {
             frameout_s0(shutwk);
             return;
         }
@@ -155,7 +155,7 @@ void kaiten(sprite_status *loopwk) {
         frameout_s(loopwk);
         return;
     }
-    frameout_s00(loopwk, ((Sint16 *)loopwk)[23]);
+    frameout_s00(loopwk, loopwk->state.shutter.origin_x);
 }
 
 static void kaiten_init(sprite_status *loopwk) {
@@ -199,14 +199,14 @@ static void kaiten_init(sprite_status *loopwk) {
 
         new_actwk->sprhsize = 8;
         new_actwk->sprvsize = 80;
-        new_actwk->actfree[3] = tbl[2 - i];
+        new_actwk->state.shutter.angle = tbl[2 - i];
         new_actwk->patno = 2;
         new_actwk->r_no0 = 8;
-        ((Sint16 *)new_actwk)[23] = loopwk->xposi.w.h;
+        new_actwk->state.shutter.origin_x = loopwk->xposi.w.h;
         new_actwk->yposi.w.h = loopwk->yposi.w.h - 88;
-        sinset(new_actwk->actfree[3], &sin_tmp, &cos_tmp);
+        sinset(new_actwk->state.shutter.angle, &sin_tmp, &cos_tmp);
         cos_data = cos_tmp << 5 >> 8;
-        new_actwk->xposi.w.h = ((Sint16 *)new_actwk)[23] + (Sint16)cos_data;
+        new_actwk->xposi.w.h = new_actwk->state.shutter.origin_x + (Sint16)cos_data;
     }
 }
 
@@ -220,18 +220,18 @@ void kaiten_move0(sprite_status *loopwk) {
     }
 
     if (ridechk_k(loopwk) == 0) {
-        loopwk->actfree[2] = 0;
+        loopwk->state.shutter.phase = 0;
         return;
     }
     cal_xposi = loopwk->xposi.w.h - actwk[0].xposi.w.h + 8;
     if (cal_xposi < 0 || cal_xposi >= 16) {
-        loopwk->actfree[2] = 0;
+        loopwk->state.shutter.phase = 0;
         return;
     }
-    if (loopwk->actfree[2] & 1)
+    if (loopwk->state.shutter.phase & 1)
         return;
-    loopwk->actfree[2] |= 1;
-    actwk[0].actfree[2] |= 1;
+    loopwk->state.shutter.phase |= 1;
+    actwk[0].player.movement_flags |= 1;
     actwk[0].xposi.w.h = loopwk->xposi.w.h;
     actwk[0].xspeed.w = actwk[0].mspeed.w = 0;
     actwk[0].mstno.b.h = 51;
@@ -251,7 +251,7 @@ void kaiten_move1(sprite_status *loopwk) {
 }
 
 void kaiten_move2(sprite_status *loopwk) {
-    actwk[0].actfree[2] &= 254;
+    actwk[0].player.movement_flags &= 254;
     ridechk_k(loopwk);
     prio_flag ^= 1;
     actwk[0].actflg ^= 1;
@@ -262,13 +262,13 @@ void kaiten_move2(sprite_status *loopwk) {
     loopwk->r_no0 = 2;
 }
 
-Sint16 ridechk_k(sprite_status *loopwk) { ridechk(loopwk, &actwk[0]); }
+Sint16 ridechk_k(sprite_status *loopwk) { return ridechk(loopwk, &actwk[0]); }
 
 void kaiten_bou0(sprite_status *loopwk) {
     if (actwk[0].mstno.b.h < 51)
         return;
     loopwk->r_no0 += 2;
-    loopwk->actfree[4] = loopwk->actfree[3] + 128;
+    loopwk->state.shutter.opposite_angle = loopwk->state.shutter.angle + 128;
 }
 
 void kaiten_bou1(sprite_status *loopwk) {
@@ -278,7 +278,7 @@ void kaiten_bou1(sprite_status *loopwk) {
 
     if (actwk[0].mstno.b.h < 51) {
         loopwk->r_no0 -= 2;
-        loopwk->actfree[3] = loopwk->actfree[4];
+        loopwk->state.shutter.angle = loopwk->state.shutter.opposite_angle;
     } else {
         cal_dir = 4;
         if (!(actwk[0].cddat & 1)) {
@@ -289,13 +289,13 @@ void kaiten_bou1(sprite_status *loopwk) {
             if (!prio_flag)
                 cal_dir = -cal_dir;
         }
-        loopwk->actfree[3] += cal_dir;
+        loopwk->state.shutter.angle += cal_dir;
     }
-    sinset(loopwk->actfree[3], &sin_tmp, &cos_tmp);
+    sinset(loopwk->state.shutter.angle, &sin_tmp, &cos_tmp);
     cos_data = cos_tmp * 24 >> 8;
-    loopwk->xposi.w.h = ((Sint16 *)loopwk)[23] + (Sint16)cos_data;
+    loopwk->xposi.w.h = loopwk->state.shutter.origin_x + (Sint16)cos_data;
 
     loopwk->sprpri = 1;
-    if ((char)loopwk->actfree[3] >= 0)
+    if ((char)loopwk->state.shutter.angle >= 0)
         loopwk->sprpri = 4;
 }

@@ -175,40 +175,41 @@ The scripted races exercise both winners in both futures. Sonic's winning
 runs continue through Eggman's departure, Amy's rescue, and the results
 screen. AddressSanitizer passed all 1,424 scenarios in R71A, R72B, and R73C.
 
-### Remaining actor layout dependencies
+### Metallic Madness (R81A–D, R82A–D, R83C/D)
 
-On 64-bit, `sprite_pattern **patbase` becomes 8 bytes and requires 8-byte
-alignment. That changes the offsets of the fields that follow it and grows the
-struct. Code like this then stops referring to the intended bytes:
+The shrinking beam keeps a native pointer to its impact sprite. The transport
+tube keeps a pointer to its waypoints, and the scarab keeps pointers to its
+placement flags and animation. The springs spawned by the spinning tops and
+spike platforms use the same parent slot and offsets as the shared spring
+handler. The final boss updates its packed vertical speed through the public
+speed fields. Its mechanism waits for four free slots before creating the wings.
 
-- `src/r8/bigbom8.c` uses `((Sint32 *)pActwk)[12]`.
-- `src/r8/boss_8.c` uses `((Sint16 *)pActwk)[23]`.
+The pre-port Win32 stage supplied the reference. Both builds use the act and
+period for animal and capsule sprite selection, start the R82A parallax
+interpolation with a zero fraction, terminate the disappearing platform's
+animation tables, and explicitly return the door, rotating bar, and boss spark
+callback results. The R81C palette cycle addresses two colors beyond its
+three-entry array and reads its final index from padding. The port stores all
+six steps and both extra colors explicitly. The reference uses the palette
+bytes at file offsets 0x3e170 and 0x3e180 in the repository's PS2 R81C.ELF.
 
-For example, on the 32-bit layout `((Sint32 *)pActwk)[12]` means byte offset
-`48`, which is inside `actfree`. On a natural 64-bit layout, byte offset `48`
-lands around `direc`/`userflag`, not the same scratch field.
+All 3,204 scenarios matched over 857,257 frames per build on converted Win32,
+Windows x64, native Linux with alignment sanitization, and emulated big-endian
+s390x. They cover all 2,197 period-specific placements, all 62 distinct active
+dispatch handlers, the shipped KEY82A.BIN recording, and scripted four-hit
+fights in both futures through Amy's ending transition. Comparisons include
+actor state, sprite and sound events, the visible palette, and all 224 scroll
+lines. AddressSanitizer passed the 900 scenarios in R81A, R82B, and R83C.
+Separate checks exercise boss allocation with zero through four available
+slots, recovery when a fifth becomes free, and the bomb's fire burst with
+zero through seven free slots.
 
-Packing the struct is not enough to fix this, because the pointer field is still
-8 bytes. The actor layout needs either pointer-free 32-bit storage for the
-decompiled work area, or the cast-slot accesses need to be replaced with named
-fields that do not depend on the old byte offsets.
+## Remaining actor layout dependencies
 
-## Pointers Stored In Actor Scratch Slots
-
-Several actors store real C pointers inside `sprite_status` by casting the whole
-actor to a pointer array. This only works when a pointer is 4 bytes.
-
-Examples:
-
-- `src/r8/scarab.c` stores an animation table pointer in `((Uint8 ***)pActwk)[15]`.
-- `src/special/ens.c`: `((Sint16 **)a2)[20] = a1tbl;`
-
-On 32-bit, `((Uint8 ***)pActwk)[13]` writes at byte offset `52`, inside
-`actfree`. On 64-bit, slot `13` is byte offset `104`. Such writes can damage
-another member or reach the next actor in the pool.
-
-This category should be fixed by replacing pointer-in-scratch-slot storage with
-explicit fields, stable indices, or side tables keyed by actor index.
+Special stages use a separate actor type, `sprite_status_sp`. For example,
+`src/special/ens.c` reads word 44 through a cast of the actor and stores native
+waypoint pointers in slots 20 and 21 through a `Sint16 **` cast. Those slots
+move when pointers widen. The special-stage actors still need typed state.
 
 ## Shared DLL ABI Uses Untyped Positional Tables
 

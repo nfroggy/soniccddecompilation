@@ -243,7 +243,7 @@ static void z82bline0(Sint16 **ppHscw) {
     lXwk = scrc_h_posit.w.h - scrz_h_posit.w.h;
     lXwk = (Uint32)(lXwk << 7) / 5 << 9;
 
-    ldwk.w.l = scrz_h_posit.w.h;
+    ldwk.l = (Uint16)scrz_h_posit.w.h;
 
     for (i = 6; i >= 0; --i) {
 
@@ -271,7 +271,7 @@ static void z82bline1(Sint16 **ppHscw) {
     lXwk = scrc_h_posit.w.h - scrz_h_posit.w.h;
     lXwk = (Uint32)(lXwk << 7) / 5 << 9;
 
-    ldwk.w.l = scrz_h_posit.w.h;
+    ldwk.l = (Uint16)scrz_h_posit.w.h;
     *ppHscw += 18;
 
     for (i = 6; i >= 0; --i) {

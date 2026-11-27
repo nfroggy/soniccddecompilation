@@ -8,7 +8,6 @@ void m_move3(sprite_status *pActwk);
 void m_move4(sprite_status *pActwk);
 void m_move5(sprite_status *pActwk);
 void m_move6(sprite_status *pActwk);
-void make_fire(sprite_status *pActwk, sprite_status **pNewActwk);
 void bigbom1(sprite_status *pActwk);
 void s0_init(sprite_status *pActwk);
 void s0_fall(sprite_status *pActwk);

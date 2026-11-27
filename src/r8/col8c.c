@@ -23,8 +23,11 @@ PALETTEENTRY col8a1col[3] = {
 Uint8 col8a2cnt[8] = {40, 3, 4, 2, 4, 1, 4, 0};
 PALETTEENTRY col8a2col[3] = {
     {0, 96, 160, 1}, {96, 224, 224, 1}, {0, 160, 192, 1}};
-Uint8 col8a3cnt[13] = {49, 6, 2, 0, 2, 1, 2, 22, 0, 2, 1, 66, 2};
-PALETTEENTRY col8a3col[3] = {{224, 224, 0, 1}, {0, 224, 224, 1}, {0, 0, 0, 1}};
+/* The PS2 cycle also reads colors 22 and 66 beyond its three-entry table. */
+Uint8 col8a3cnt[14] = {49, 6, 2, 0, 2, 1, 2, 3, 0, 2, 1, 4, 2, 0};
+PALETTEENTRY col8a3col[5] = {
+    {224, 224, 0, 1}, {0, 224, 224, 1}, {0, 0, 0, 1},
+    {32, 32, 224, 1}, {192, 96, 0, 1}};
 PALETTEENTRY advacolor[64] = {
     {0, 32, 160, 1},    {0, 0, 96, 1},      {0, 0, 192, 1},
     {64, 64, 224, 1},   {96, 96, 224, 1},   {128, 128, 224, 1},

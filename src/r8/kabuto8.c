@@ -39,13 +39,13 @@ static void kabuto0(sprite_status *kabutowk) {
         return;
     tbl[kabutowk->r_no0 / 2](kabutowk);
     actionsub(kabutowk);
-    frameout_s00(kabutowk, ((Sint16 *)kabutowk)[26]);
+    frameout_s00(kabutowk, kabutowk->state.horn_beetle.origin_x);
 }
 
 static void a_init(sprite_status *kabutowk) {
     sprite_status *new_actwk;
 
-    ((Sint16 *)kabutowk)[26] = kabutowk->xposi.w.h;
+    kabutowk->state.horn_beetle.origin_x = kabutowk->xposi.w.h;
 
     kabutowk->actflg |= 4;
     kabutowk->sprpri = 4;
@@ -54,7 +54,7 @@ static void a_init(sprite_status *kabutowk) {
     kabutowk->sprhsize = 24;
     kabutowk->sprvsize = 14;
     kabutowk->colino = 42;
-    ((Sint32 *)kabutowk)[12] = -20480;
+    kabutowk->state.horn_beetle.velocity_x = -20480;
     kabutowk->r_no0 += 2;
     if (actwkchk2(kabutowk, &new_actwk) != 0) {
         frameout(kabutowk);
@@ -65,7 +65,7 @@ static void a_init(sprite_status *kabutowk) {
     new_actwk->userflag.b.l = -1;
     new_actwk->xposi.w.h = kabutowk->xposi.w.h;
     new_actwk->yposi.w.h = kabutowk->yposi.w.h;
-    ((Uint16 *)new_actwk)[33] = kabutowk - actwk;
+    new_actwk->state.horn_beetle.parent_slot = kabutowk - actwk;
     if (kabutowk->userflag.b.l != 0) {
         kabutowk->actflg |= 1;
         kabutowk->cddat |= 1;
@@ -86,17 +86,17 @@ static void a_fall(sprite_status *kabutowk) {
 }
 
 static void a_move(sprite_status *kabutowk) {
-    if ((char)kabutowk->actflg < 0 && !(++((Sint16 *)kabutowk)[27] & 31)) {
+    if ((char)kabutowk->actflg < 0 && !(++kabutowk->state.horn_beetle.sound_timer & 31)) {
 
         soundset(177);
     }
-    kabutowk->xposi.l += ((Sint32 *)kabutowk)[12];
+    kabutowk->xposi.l += kabutowk->state.horn_beetle.velocity_x;
 
     kabutowk->yposi.w.h += emycol_d(kabutowk);
 
-    if (--((Sint16 *)kabutowk)[23] < 0) {
-        ((Sint16 *)kabutowk)[23] = 409;
-        ((Sint32 *)kabutowk)[12] = -((Sint32 *)kabutowk)[12];
+    if (--kabutowk->state.horn_beetle.timer < 0) {
+        kabutowk->state.horn_beetle.timer = 409;
+        kabutowk->state.horn_beetle.velocity_x = -kabutowk->state.horn_beetle.velocity_x;
     }
 }
 
@@ -136,7 +136,7 @@ static void b_init(sprite_status *tunowk) {
 static void b_move(sprite_status *tunowk) {
     sprite_status *bodywk;
 
-    bodywk = &actwk[((Uint16 *)tunowk)[33]];
+    bodywk = &actwk[tunowk->state.horn_beetle.parent_slot];
     if (bodywk->actno != 36) {
         frameout(tunowk);
         return;
@@ -144,23 +144,23 @@ static void b_move(sprite_status *tunowk) {
     if (tunowk->userflag.b.h)
         goto label1;
 
-    if (--((Sint16 *)tunowk)[23] < 0) {
-        ((Sint16 *)tunowk)[23] = 60;
+    if (--tunowk->state.horn_beetle.timer < 0) {
+        tunowk->state.horn_beetle.timer = 60;
         tunowk->mstno.b.h ^= 1;
     label1:
-        ((Sint16 *)tunowk)[24] = -25;
-        ((Sint16 *)tunowk)[25] = 0;
+        tunowk->state.horn_beetle.offset_x = -25;
+        tunowk->state.horn_beetle.offset_y = 0;
         if (tunowk->mstno.b.h) {
-            ((Sint16 *)tunowk)[24] = -19;
-            ((Sint16 *)tunowk)[25] = -15;
+            tunowk->state.horn_beetle.offset_x = -19;
+            tunowk->state.horn_beetle.offset_y = -15;
         }
         if (tunowk->actflg & 1) {
-            ((Sint16 *)tunowk)[24] = -((Sint16 *)tunowk)[24];
+            tunowk->state.horn_beetle.offset_x = -tunowk->state.horn_beetle.offset_x;
         }
     }
 
-    tunowk->xposi.w.h = bodywk->xposi.w.h + ((Sint16 *)tunowk)[24];
-    tunowk->yposi.w.h = bodywk->yposi.w.h + ((Sint16 *)tunowk)[25];
+    tunowk->xposi.w.h = bodywk->xposi.w.h + tunowk->state.horn_beetle.offset_x;
+    tunowk->yposi.w.h = bodywk->yposi.w.h + tunowk->state.horn_beetle.offset_y;
 
     patchg(tunowk, pchg);
 }

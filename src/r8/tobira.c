@@ -26,9 +26,9 @@ sprite_pattern *pat_tobira2[2] = {&pat03, &pat04};
 
 void tobira(sprite_status *actionwk) {
     Sint16 a;
-    a = ((Sint16 *)actionwk)[23];
+    a = actionwk->state.paired_door.parent_slot;
     if (a != 0) {
-        slave(actionwk, ((Sint16 *)actionwk)[23]);
+        slave(actionwk, actionwk->state.paired_door.parent_slot);
         return;
     }
     master(actionwk);
@@ -59,7 +59,7 @@ void m_init(sprite_status *actionwk) {
     sprite_status *a1;
 
     actionwk->r_no0 += 2;
-    ((Sint16 *)actionwk)[25] = actionwk->yposi.w.h - 16;
+    actionwk->state.paired_door.origin_y = actionwk->yposi.w.h - 16;
 
     if (actionwk->userflag.b.h == 0)
         actionwk->patbase = pat_tobira0;
@@ -74,18 +74,18 @@ void m_init(sprite_status *actionwk) {
     a1->actno = actionwk->actno;
     a1->xposi.w.h = actionwk->xposi.w.h;
     a1->patbase = actionwk->patbase;
-    ((Uint16 *)a1)[23] = actionwk - actwk;
-    ((Uint16 *)actionwk)[24] = a1 - actwk;
+    a1->state.paired_door.parent_slot = actionwk - actwk;
+    actionwk->state.paired_door.child_slot = a1 - actwk;
     d0 = d1 = 0;
     ini_com(actionwk, a1, &d0, &d1);
     a1->yposi.w.h -= d0;
-    ((Sint16 *)a1)[26] -= d0;
-    ((Sint16 *)a1)[27] -= d1;
+    a1->state.paired_door.closed_y -= d0;
+    a1->state.paired_door.open_y -= d1;
     a1 = actionwk;
     ini_com(actionwk, a1, &d0, &d1);
     a1->yposi.w.h += d0;
-    ((Sint16 *)a1)[26] += d0;
-    ((Sint16 *)a1)[27] += d1;
+    a1->state.paired_door.closed_y += d0;
+    a1->state.paired_door.open_y += d1;
 }
 
 void ini_com(sprite_status *actionwk, sprite_status *a1, Sint16 *d0,
@@ -95,9 +95,9 @@ void ini_com(sprite_status *actionwk, sprite_status *a1, Sint16 *d0,
     a1->sproffset = 1150;
     a1->sprhsize = 8;
     a1->sprvsize = 16;
-    a1->yposi.w.h = ((Sint16 *)actionwk)[25];
-    ((Sint16 *)a1)[26] = ((Sint16 *)actionwk)[25];
-    ((Sint16 *)a1)[27] = ((Sint16 *)actionwk)[25];
+    a1->yposi.w.h = actionwk->state.paired_door.origin_y;
+    a1->state.paired_door.closed_y = actionwk->state.paired_door.origin_y;
+    a1->state.paired_door.open_y = actionwk->state.paired_door.origin_y;
     *d0 = 16;
     *d1 = 49;
 }
@@ -106,8 +106,8 @@ void m_closed(sprite_status *actionwk) {
     Sint16 d0, d4, d5;
 
     ms_hitchk(actionwk);
-    if (actionwk->actfree[21] != 0) {
-        actionwk->actfree[21] = 0;
+    if (actionwk->state.paired_door.open_request != 0) {
+        actionwk->state.paired_door.open_request = 0;
     } else {
         d0 = actionwk->userflag.b.h;
         if (d0 == 0)
@@ -131,7 +131,7 @@ void ms_end(sprite_status *actionwk) {
     Sint16 ano;
 
     patchg(actionwk, (Uint8 **)pchg);
-    ano = ((Uint16 *)actionwk)[24];
+    ano = actionwk->state.paired_door.child_slot;
     actwk[ano].patno = actionwk->patno;
 
     actionsub(&actwk[ano]);
@@ -144,13 +144,13 @@ void m_open(sprite_status *actionwk) {
 
     ms_hitchk(actionwk);
 
-    ano = ((Uint16 *)actionwk)[24];
+    ano = actionwk->state.paired_door.child_slot;
     actionwk->yposi.w.h += 2;
     actwk[ano].yposi.w.h -= 2;
-    if (((Sint16 *)actionwk)[27] <= actionwk->yposi.w.h) {
+    if (actionwk->state.paired_door.open_y <= actionwk->yposi.w.h) {
         actionwk->r_no0 += 2;
-        actionwk->yposi.w.h = ((Sint16 *)actionwk)[27];
-        actwk[ano].yposi.w.h = ((Sint16 *)&actwk[ano])[27];
+        actionwk->yposi.w.h = actionwk->state.paired_door.open_y;
+        actwk[ano].yposi.w.h = actwk[ano].state.paired_door.open_y;
     }
 
     ms_end(actionwk);
@@ -181,14 +181,14 @@ void m_close(sprite_status *actionwk) {
 
     ms_hitchk(actionwk);
 
-    ano = ((Uint16 *)actionwk)[24];
+    ano = actionwk->state.paired_door.child_slot;
     actionwk->yposi.w.h -= 2;
     actwk[ano].yposi.w.h += 2;
 
-    if (((Sint16 *)actionwk)[26] >= actionwk->yposi.w.h) {
+    if (actionwk->state.paired_door.closed_y >= actionwk->yposi.w.h) {
         actionwk->r_no0 = 2;
-        actionwk->yposi.w.h = ((Sint16 *)actionwk)[26];
-        actwk[ano].yposi.w.h = ((Sint16 *)&actwk[ano])[26];
+        actionwk->yposi.w.h = actionwk->state.paired_door.closed_y;
+        actwk[ano].yposi.w.h = actwk[ano].state.paired_door.closed_y;
     }
     ms_end(actionwk);
 }
@@ -196,9 +196,9 @@ void m_close(sprite_status *actionwk) {
 Sint16 ms_hitchk(sprite_status *actionwk) {
     Sint16 ano;
 
-    ano = ((Uint16 *)actionwk)[24];
+    ano = actionwk->state.paired_door.child_slot;
     hitchk(&actwk[ano], &actwk[0]);
-    hitchk(actionwk, &actwk[0]);
+    return hitchk(actionwk, &actwk[0]);
 }
 
 Sint16 m_area(sprite_status *actionwk, Sint16 d4, Sint16 d5) {
@@ -207,7 +207,7 @@ Sint16 m_area(sprite_status *actionwk, Sint16 d4, Sint16 d5) {
     d0 = actwk[0].xposi.w.h - actionwk->xposi.w.h - d4;
     if ((Uint16)d5 <= (Uint16)d0)
         return 0;
-    d0 = actwk[0].yposi.w.h - ((Sint16 *)actionwk)[25] + 48;
+    d0 = actwk[0].yposi.w.h - actionwk->state.paired_door.origin_y + 48;
 
     if ((Uint16)d0 >= 96)
         return 0;

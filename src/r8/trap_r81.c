@@ -31,7 +31,7 @@ void togedair8(sprite_status *trapwk) {
     }
     tbl[trapwk->r_no0 / 2](trapwk);
     actionsub(trapwk);
-    frameout_s00(trapwk, ((Sint16 *)trapwk)[29]);
+    frameout_s00(trapwk, trapwk->state.trap8.origin_x);
 }
 
 static void dair8_init(sprite_status *trapwk) {
@@ -42,8 +42,8 @@ static void dair8_init(sprite_status *trapwk) {
 
     trapwk->sprpri = 3;
     trapwk->patbase = togedair8pat;
-    ((Sint16 *)trapwk)[29] = trapwk->xposi.w.h;
-    ((Sint16 *)trapwk)[27] = trapwk->yposi.w.h;
+    trapwk->state.trap8.origin_x = trapwk->xposi.w.h;
+    trapwk->state.trap8.origin_y = trapwk->yposi.w.h;
     trapwk->sprhsize = trapwk->sprvsize = 16;
     if (actwkchk(&new_actwk) != 0) {
         frameout(trapwk);
@@ -54,8 +54,8 @@ static void dair8_init(sprite_status *trapwk) {
         new_actwk->actno = 10;
         new_actwk->xposi.w.h = trapwk->xposi.w.h;
         new_actwk->yposi.w.h = trapwk->yposi.w.h;
-        new_actwk->actfree[15] = 232;
-        ((Uint16 *)new_actwk)[28] = trapwk - actwk;
+        new_actwk->spring.offset_y = -24;
+        new_actwk->spring.parent_slot = trapwk - actwk;
         new_actwk->userflag.b.h = trapwk->userflag.b.h;
         dair8_move(trapwk);
     } else {
@@ -63,8 +63,8 @@ static void dair8_init(sprite_status *trapwk) {
         new_actwk->userflag.b.h = -1;
         new_actwk->xposi.w.h = trapwk->xposi.w.h;
         new_actwk->yposi.w.h = trapwk->yposi.w.h;
-        new_actwk->actfree[15] = 232;
-        ((Uint16 *)new_actwk)[28] = trapwk - actwk;
+        new_actwk->state.trap8.offset_y = -24;
+        new_actwk->state.trap8.linked_slot = trapwk - actwk;
         dair8_move(trapwk);
     }
 }
@@ -93,20 +93,20 @@ void harir8(sprite_status *trapwk) {
 
     tbl[trapwk->r_no0 / 2](trapwk);
     actionsub(trapwk);
-    if ((master = ((Uint16 *)trapwk)[28]) != 0) {
+    if ((master = trapwk->state.trap8.linked_slot) != 0) {
 
         if (actwk[master].actno == 0) {
             frameout(trapwk);
             return;
         }
         trapwk->xposi.w.h =
-            actwk[master].xposi.w.h + (Sint16)(char)trapwk->actfree[14];
+            actwk[master].xposi.w.h + trapwk->state.trap8.offset_x;
 
         trapwk->yposi.w.h =
-            actwk[master].yposi.w.h + (Sint16)(char)trapwk->actfree[15];
+            actwk[master].yposi.w.h + trapwk->state.trap8.offset_y;
     }
 
-    frameout_s00(trapwk, ((Sint16 *)trapwk)[29]);
+    frameout_s00(trapwk, trapwk->state.trap8.origin_x);
 }
 
 static void harir8_init(sprite_status *trapwk) {
@@ -115,8 +115,8 @@ static void harir8_init(sprite_status *trapwk) {
 
     trapwk->sprpri = 4;
     trapwk->patbase = harir8pat;
-    ((Sint16 *)trapwk)[29] = trapwk->xposi.w.h;
-    ((Sint16 *)trapwk)[27] = trapwk->yposi.w.h;
+    trapwk->state.trap8.origin_x = trapwk->xposi.w.h;
+    trapwk->state.trap8.origin_y = trapwk->yposi.w.h;
 
     trapwk->sprhsize = 16;
     trapwk->sprvsize = 8;
@@ -147,7 +147,7 @@ static void harir8_move(sprite_status *trapwk) {
 
         if (actwk[0].r_no0 >= 4)
             return;
-        if (((Sint16 *)&actwk[0])[26] != 0)
+        if (actwk[0].player.hurt_timer != 0)
             return;
         actwk[0].yposi.l -= actwk[0].yspeed.w << 8;
         playdamageset(&actwk[0], trapwk);
@@ -200,7 +200,7 @@ void anar8(sprite_status *trapwk) {
 
     tbl[trapwk->r_no0 / 2](trapwk);
     actionsub(trapwk);
-    frameout_s00(trapwk, ((Sint16 *)trapwk)[29]);
+    frameout_s00(trapwk, trapwk->state.trap8.origin_x);
 }
 
 static void anar8_ridechk(sprite_status *trapwk) { ridechk(trapwk, &actwk[0]); }
@@ -221,13 +221,13 @@ static void anar8_init(sprite_status *trapwk) {
     trapwk->sprhsize = 4;
     trapwk->patno = 16;
 
-    if (trapwk->actfree[20] != 0) {
+    if (trapwk->state.trap8.secondary != 0) {
         anar8_move1(trapwk);
         return;
     }
 
     trapwk->xposi.w.h -= 4;
-    ((Sint16 *)trapwk)[29] = trapwk->xposi.w.h;
+    trapwk->state.trap8.origin_x = trapwk->xposi.w.h;
     if (actwkchk(&new_actwk) != 0) {
         frameout(trapwk);
         return;
@@ -235,10 +235,10 @@ static void anar8_init(sprite_status *trapwk) {
     new_actwk->actno = 55;
     new_actwk->xposi.w.h = trapwk->xposi.w.h + 128;
     new_actwk->yposi.w.h = trapwk->yposi.w.h;
-    ((Sint16 *)new_actwk)[29] = ((Sint16 *)trapwk)[29];
+    new_actwk->state.trap8.origin_x = trapwk->state.trap8.origin_x;
 
     new_actwk->mstno.w = 1;
-    new_actwk->actfree[20] = 1;
+    new_actwk->state.trap8.secondary = 1;
     anar8_move1(trapwk);
 }
 
@@ -246,13 +246,13 @@ static void anar8_move1(sprite_status *trapwk) {
     Sint16 x_adder;
     Uint8 *patchg_data;
 
-    if (trapwk->actfree[16] != 0) {
-        --trapwk->actfree[16];
+    if (trapwk->state.trap8.delay != 0) {
+        --trapwk->state.trap8.delay;
         anar8_rideclr(trapwk);
         return;
     }
 
-    if (trapwk->actfree[20] == 0) {
+    if (trapwk->state.trap8.secondary == 0) {
         patchg_data = gater8pchgl;
         x_adder = 4;
     } else {
@@ -263,12 +263,12 @@ static void anar8_move1(sprite_status *trapwk) {
     if (trapwk->actflg & 128)
         soundset(164);
 
-    trapwk->patno = patchg_data[trapwk->actfree[19] * 2];
-    trapwk->sprhsize = patchg_data[trapwk->actfree[19] * 2 + 1];
+    trapwk->patno = patchg_data[trapwk->state.trap8.part * 2];
+    trapwk->sprhsize = patchg_data[trapwk->state.trap8.part * 2 + 1];
     trapwk->xposi.w.h += x_adder;
-    if (++trapwk->actfree[19] == 8) {
-        trapwk->actfree[16] = 60;
-        trapwk->actfree[19] = 0;
+    if (++trapwk->state.trap8.part == 8) {
+        trapwk->state.trap8.delay = 60;
+        trapwk->state.trap8.part = 0;
         trapwk->r_no0 += 2;
     }
     anar8_ridechk(trapwk);
@@ -278,13 +278,13 @@ static void anar8_move2(sprite_status *trapwk) {
     Sint16 x_adder;
     Uint8 *patchg_data;
 
-    if (trapwk->actfree[16] != 0) {
-        --trapwk->actfree[16];
+    if (trapwk->state.trap8.delay != 0) {
+        --trapwk->state.trap8.delay;
         anar8_ridechk(trapwk);
         return;
     }
 
-    if (trapwk->actfree[20] == 0) {
+    if (trapwk->state.trap8.secondary == 0) {
         patchg_data = anar8pchgl;
         x_adder = -4;
     } else {
@@ -295,12 +295,12 @@ static void anar8_move2(sprite_status *trapwk) {
     if (trapwk->actflg & 128)
         soundset(164);
 
-    trapwk->patno = patchg_data[trapwk->actfree[19] * 2];
-    trapwk->sprhsize = patchg_data[trapwk->actfree[19] * 2 + 1];
+    trapwk->patno = patchg_data[trapwk->state.trap8.part * 2];
+    trapwk->sprhsize = patchg_data[trapwk->state.trap8.part * 2 + 1];
     trapwk->xposi.w.h += x_adder;
-    if (++trapwk->actfree[19] == 8) {
-        trapwk->actfree[16] = 60;
-        trapwk->actfree[19] = 0;
+    if (++trapwk->state.trap8.part == 8) {
+        trapwk->state.trap8.delay = 60;
+        trapwk->state.trap8.part = 0;
         trapwk->patno = 16;
         trapwk->sprhsize = 0;
         trapwk->r_no0 -= 2;
@@ -356,7 +356,7 @@ void futagor8(sprite_status *trapwk) {
     tbl[trapwk->r_no0 / 2](trapwk);
     futagor8_ridechk(trapwk);
     actionsub(trapwk);
-    frameout_s00(trapwk, ((Sint16 *)trapwk)[29]);
+    frameout_s00(trapwk, trapwk->state.trap8.origin_x);
 }
 
 static void futagor8_ridechk(sprite_status *trapwk) {
@@ -369,23 +369,23 @@ static void futagor8_init(sprite_status *trapwk) {
     trapwk->sprpri = 3;
 
     trapwk->patbase = futagor8pat;
-    ((Sint16 *)trapwk)[29] = trapwk->xposi.w.h;
-    ((Sint16 *)trapwk)[27] = trapwk->yposi.w.h;
+    trapwk->state.trap8.origin_x = trapwk->xposi.w.h;
+    trapwk->state.trap8.origin_y = trapwk->yposi.w.h;
     futagor8_move1(trapwk);
 }
 
 static void futagor8_move1(sprite_status *trapwk) {
     Uint8 patchg_point;
 
-    if (trapwk->actfree[16] == 0) {
-        patchg_point = trapwk->actfree[18] * 4;
+    if (trapwk->state.trap8.delay == 0) {
+        patchg_point = trapwk->state.trap8.pattern * 4;
         trapwk->patno = futagor8_pchg[patchg_point];
-        trapwk->actfree[16] = futagor8_pchg[patchg_point + 1];
+        trapwk->state.trap8.delay = futagor8_pchg[patchg_point + 1];
         trapwk->sprhsize = futagor8_pchg[patchg_point + 2];
         trapwk->sprvsize = futagor8_pchg[patchg_point + 3];
-    } else if (--trapwk->actfree[16] == 0) {
-        if (++trapwk->actfree[18] >= 12)
-            trapwk->actfree[18] = 0;
+    } else if (--trapwk->state.trap8.delay == 0) {
+        if (++trapwk->state.trap8.pattern >= 12)
+            trapwk->state.trap8.pattern = 0;
     }
 
     if (trapwk->patno != 0)

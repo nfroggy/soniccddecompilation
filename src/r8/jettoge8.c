@@ -31,9 +31,9 @@ void a_init(sprite_status *actionwk) {
     actionwk->actflg |= 4;
     actionwk->patbase = pat_jettoge;
     actionwk->sproffset = 33856;
-    ((Sint16 *)actionwk)[26] = actionwk->xposi.w.h;
-    actionwk->actfree[9] = 177;
-    ((Sint32 *)actionwk)[12] = 20480;
+    actionwk->state.patrol_spike.origin_x = actionwk->xposi.w.h;
+    actionwk->state.patrol_spike.collision_type = 177;
+    actionwk->state.patrol_spike.velocity_x = 20480;
     actionwk->sprvsize = 76;
     actionwk->sprpri = 1;
     actionwk->sprhsize = 16;
@@ -42,20 +42,20 @@ void a_init(sprite_status *actionwk) {
 void a_move(sprite_status *actionwk) {
     Sint16 t;
 
-    actionwk->xposi.l += ((Sint32 *)actionwk)[12];
+    actionwk->xposi.l += actionwk->state.patrol_spike.velocity_x;
     if (prio_flag == 0)
-        actionwk->colino = actionwk->actfree[9];
+        actionwk->colino = actionwk->state.patrol_spike.collision_type;
     else
         actionwk->colino = 0;
-    t = ((Sint16 *)actionwk)[23]--;
+    t = actionwk->state.patrol_spike.timer--;
     if (t <= 0) {
-        ((Sint16 *)actionwk)[23] = 409;
-        ((Sint32 *)actionwk)[12] = -((Sint32 *)actionwk)[12];
+        actionwk->state.patrol_spike.timer = 409;
+        actionwk->state.patrol_spike.velocity_x = -actionwk->state.patrol_spike.velocity_x;
 
         actionwk->actflg ^= 1;
         actionwk->cddat ^= 1;
     }
     patchg(actionwk, (Uint8 **)pchg);
     actionsub(actionwk);
-    frameout_s00(actionwk, ((Sint16 *)actionwk)[26]);
+    frameout_s00(actionwk, actionwk->state.patrol_spike.origin_x);
 }

@@ -28,6 +28,8 @@ static sprite_pattern pat300 = {1, {{-8, -8, 0, 503}}};
 static sprite_pattern pat301 = {1, {{-8, -8, 0, 504}}};
 sprite_pattern *pat3[2] = {&pat300, &pat301};
 
+static int make_fire(sprite_status *pActwk, Sint32 velocity_x, Sint32 velocity_y);
+
 void bigbom(sprite_status *pActwk) {
     void (*tbl[5])(sprite_status *) = {&bigbom0, &bigbom1, &bigbom2, &bigbom3,
                                        &bigbom4};
@@ -41,14 +43,14 @@ void bigbom0(sprite_status *pActwk) {
 
     tbl[pActwk->r_no0 / 2](pActwk);
     if (pActwk->userflag.b.l != 2) {
-        frameout_s00(pActwk, ((Sint16 *)pActwk)[24]);
+        frameout_s00(pActwk, pActwk->state.bomb_platform.origin_x);
     }
 }
 
 void m_move0(sprite_status *pActwk) {
     sprite_status *pNewActwk;
 
-    ((Sint16 *)pActwk)[24] = pActwk->xposi.w.h;
+    pActwk->state.bomb_platform.origin_x = pActwk->xposi.w.h;
 
     if (actwkchk(&pNewActwk) != 0) {
         frameout_s0(pActwk);
@@ -58,9 +60,9 @@ void m_move0(sprite_status *pActwk) {
         pNewActwk->userflag.b.l = pActwk->userflag.b.l;
         pNewActwk->xposi.w.h = pActwk->xposi.w.h;
         pNewActwk->yposi.w.h = pActwk->yposi.w.h;
-        ((Sint16 *)pNewActwk)[33] = (Uint16)(pActwk - actwk);
+        pNewActwk->state.bomb_platform.parent_slot = (Uint16)(pActwk - actwk);
 
-        ((Sint16 *)pActwk)[32] = (Uint16)(pNewActwk - actwk);
+        pActwk->state.bomb_platform.child_slot = (Uint16)(pNewActwk - actwk);
         pActwk->r_no0 += 2;
 
         m_move1(pActwk);
@@ -70,7 +72,7 @@ void m_move0(sprite_status *pActwk) {
 void m_move1(sprite_status *pActwk) {}
 
 void m_move2(sprite_status *pActwk) {
-    ((Sint16 *)pActwk)[23] = 30;
+    pActwk->state.bomb_platform.timer = 30;
     pActwk->r_no0 += 2;
 
     m_move3(pActwk);
@@ -80,10 +82,10 @@ void m_move3(sprite_status *pActwk) {
     sprite_status *pObj1wk;
     sprite_status *pNewActwk;
 
-    --((Sint16 *)pActwk)[23];
-    if (((Sint16 *)pActwk)[23] == 0) {
+    --pActwk->state.bomb_platform.timer;
+    if (pActwk->state.bomb_platform.timer == 0) {
 
-        pObj1wk = &actwk[((Sint16 *)pActwk)[32]];
+        pObj1wk = &actwk[pActwk->state.bomb_platform.child_slot];
         pObj1wk->r_no0 += 2;
 
         if (actwkchk(&pNewActwk) != 0) {
@@ -92,10 +94,10 @@ void m_move3(sprite_status *pActwk) {
             pNewActwk->actno = pActwk->actno;
             pNewActwk->userflag.b.h = 4;
 
-            ((Sint16 *)pNewActwk)[33] = (Uint16)(pActwk - actwk);
+            pNewActwk->state.bomb_platform.parent_slot = (Uint16)(pActwk - actwk);
             pNewActwk->xposi.w.h = pActwk->xposi.w.h;
             pNewActwk->yposi.w.h = pActwk->yposi.w.h - 31;
-            pObj1wk = &actwk[((Sint16 *)pActwk)[32]];
+            pObj1wk = &actwk[pActwk->state.bomb_platform.child_slot];
             if (pObj1wk->actflg & 1) {
                 pNewActwk->actflg ^= 1;
                 pNewActwk->cddat ^= 1;
@@ -108,7 +110,7 @@ void m_move3(sprite_status *pActwk) {
 void m_move4(sprite_status *pActwk) {}
 
 void m_move5(sprite_status *pActwk) {
-    ((Sint16 *)pActwk)[23] = 0;
+    pActwk->state.bomb_platform.timer = 0;
     pActwk->r_no0 += 2;
 
     m_move6(pActwk);
@@ -117,16 +119,15 @@ void m_move5(sprite_status *pActwk) {
 void m_move6(sprite_status *pActwk) {
     sprite_status *pObj1wk;
     sprite_status *pNewActwk;
-    sprite_status *pAct1;
 
-    ++((Sint16 *)pActwk)[23];
+    ++pActwk->state.bomb_platform.timer;
 
-    if (((Sint16 *)pActwk)[23] == 32) {
-        pObj1wk = &actwk[((Sint16 *)pActwk)[32]];
+    if (pActwk->state.bomb_platform.timer == 32) {
+        pObj1wk = &actwk[pActwk->state.bomb_platform.child_slot];
         pObj1wk->r_no0 += 2;
     }
 
-    if (((Sint16 *)pActwk)[23] == 30) {
+    if (pActwk->state.bomb_platform.timer == 30) {
         if (actwkchk(&pNewActwk) != 0) {
             frameout(pActwk);
             return;
@@ -138,47 +139,37 @@ void m_move6(sprite_status *pActwk) {
         pNewActwk->yposi.w.h = pActwk->yposi.w.h;
     }
 
-    if (((Sint16 *)pActwk)[23] == 31) {
-        make_fire(pActwk, &pAct1);
-        *(Sint32 *)&pAct1->actfree[0] = -65536;
-        *(Sint32 *)&pAct1->actfree[4] = -270336;
-        make_fire(pActwk, &pAct1);
-        *(Sint32 *)&pAct1->actfree[0] = -0x20000;
-        *(Sint32 *)&pAct1->actfree[4] = -335872;
-        make_fire(pActwk, &pAct1);
-        *(Sint32 *)&pAct1->actfree[0] = -196608;
-        *(Sint32 *)&pAct1->actfree[4] = -401408;
-        make_fire(pActwk, &pAct1);
-        *(Sint32 *)&pAct1->actfree[0] = 65536;
-        *(Sint32 *)&pAct1->actfree[4] = -270336;
-        make_fire(pActwk, &pAct1);
-        *(Sint32 *)&pAct1->actfree[0] = 0x20000;
-        *(Sint32 *)&pAct1->actfree[4] = -335872;
-        make_fire(pActwk, &pAct1);
-        *(Sint32 *)&pAct1->actfree[0] = 196608;
-        *(Sint32 *)&pAct1->actfree[4] = -401408;
-        make_fire(pActwk, &pAct1);
-        *(Sint32 *)&pAct1->actfree[0] = 0;
-        *(Sint32 *)&pAct1->actfree[4] = -204800;
+    if (pActwk->state.bomb_platform.timer == 31) {
+        static const Sint32 velocities[7][2] = {
+            {-65536, -270336}, {-131072, -335872}, {-196608, -401408},
+            {65536, -270336}, {131072, -335872}, {196608, -401408}, {0, -204800}
+        };
+        for (int i = 0; i < 7; ++i) {
+            if (!make_fire(pActwk, velocities[i][0], velocities[i][1]))
+                break;
+        }
     }
 
-    if (((Sint16 *)pActwk)[23] == 40) {
+    if (pActwk->state.bomb_platform.timer == 40) {
         frameout(pActwk);
     }
 }
 
-void make_fire(sprite_status *pActwk, sprite_status **pNewActwk) {
-    if (actwkchk(pNewActwk) != 0) {
+static int make_fire(sprite_status *pActwk, Sint32 velocity_x, Sint32 velocity_y) {
+    sprite_status *fire;
+    if (actwkchk(&fire) != 0) {
         frameout_s0(pActwk);
-    } else {
-        (*pNewActwk)->actno = pActwk->actno;
-        (*pNewActwk)->userflag.b.h = 8;
-        (*pNewActwk)->userflag.b.l = pActwk->userflag.b.l;
-        (*pNewActwk)->xposi.w.h = pActwk->xposi.w.h;
-        (*pNewActwk)->yposi.w.h = pActwk->yposi.w.h;
-        *(Sint32 *)&(*pNewActwk)->actfree[8] = 0;
-        *(Sint32 *)&(*pNewActwk)->actfree[12] = 8192;
+        return 0;
     }
+    fire->actno = pActwk->actno;
+    fire->userflag.b.h = 8;
+    fire->userflag.b.l = pActwk->userflag.b.l;
+    fire->xposi.w.h = pActwk->xposi.w.h;
+    fire->yposi.w.h = pActwk->yposi.w.h;
+    fire->state.projectile.velocity_x = velocity_x;
+    fire->state.projectile.velocity_y = velocity_y;
+    fire->state.projectile.acceleration_y = 8192;
+    return 1;
 }
 
 void bigbom1(sprite_status *pActwk) {
@@ -190,7 +181,7 @@ void bigbom1(sprite_status *pActwk) {
         &s0_move1,      &s0_stop1, &s0_die};
 
     tbl[pActwk->r_no0 / 2](pActwk);
-    pMainwk = &actwk[((Sint16 *)pActwk)[33]];
+    pMainwk = &actwk[pActwk->state.bomb_platform.parent_slot];
     if (pMainwk->actno == 35) {
         pMainwk->xposi.w.h = pActwk->xposi.w.h;
         pMainwk->yposi.w.h = pActwk->yposi.w.h;
@@ -207,7 +198,7 @@ void s0_init(sprite_status *pActwk) {
     pActwk->patbase = pat_bigbom;
     pActwk->sprhsize = 20;
     pActwk->sprvsize = 26;
-    pActwk->actfree[19] = 166;
+    pActwk->state.bomb_platform.collision_type = 166;
     pActwk->r_no0 += 2;
 
     s0_fall(pActwk);
@@ -248,9 +239,9 @@ void s0_wait(sprite_status *pActwk) {
 
 void s0_move_const0(sprite_status *pActwk) {
     pActwk->r_no0 += 2;
-    ((Sint32 *)pActwk)[12] = 163840;
-    ((Sint16 *)pActwk)[23] = 230;
-    ((Sint16 *)pActwk)[26] = 18;
+    pActwk->state.bomb_platform.velocity_x = 163840;
+    pActwk->state.bomb_platform.timer = 230;
+    pActwk->state.bomb_platform.animation_timer = 18;
     pActwk->patno = 3;
 
     s0_move_const(pActwk);
@@ -262,20 +253,20 @@ void s0_move_const(sprite_status *pActwk) {
 
     bd0 = 0;
     if (prio_flag == 0) {
-        bd0 = pActwk->actfree[19];
+        bd0 = pActwk->state.bomb_platform.collision_type;
     }
     pActwk->colino = bd0;
 
-    pActwk->xposi.l += ((Sint32 *)pActwk)[12];
+    pActwk->xposi.l += pActwk->state.bomb_platform.velocity_x;
 
-    --((Sint16 *)pActwk)[26];
-    if (((Sint16 *)pActwk)[26] < 0) {
+    --pActwk->state.bomb_platform.animation_timer;
+    if (pActwk->state.bomb_platform.animation_timer < 0) {
         ++pActwk->patno;
         pActwk->patno &= 3;
-        ((Sint16 *)pActwk)[26] = tbl[pActwk->patno];
+        pActwk->state.bomb_platform.animation_timer = tbl[pActwk->patno];
     }
-    --((Sint16 *)pActwk)[23];
-    if (((Sint16 *)pActwk)[23] < 0) {
+    --pActwk->state.bomb_platform.timer;
+    if (pActwk->state.bomb_platform.timer < 0) {
         pActwk->r_no0 += 2;
     }
 }
@@ -285,7 +276,7 @@ void s0_prio_const(sprite_status *pActwk) {
 
     bd0 = 0;
     if (prio_flag == 0) {
-        bd0 = pActwk->actfree[19];
+        bd0 = pActwk->state.bomb_platform.collision_type;
     }
     pActwk->colino = bd0;
 
@@ -298,9 +289,9 @@ void s0_prio_const(sprite_status *pActwk) {
 
 void s0_move0(sprite_status *pActwk) {
     pActwk->r_no0 += 2;
-    ((Sint32 *)pActwk)[12] = -40960;
-    ((Sint16 *)pActwk)[23] = 0;
-    ((Sint16 *)pActwk)[26] = 0;
+    pActwk->state.bomb_platform.velocity_x = -40960;
+    pActwk->state.bomb_platform.timer = 0;
+    pActwk->state.bomb_platform.animation_timer = 0;
     pActwk->patno = 3;
 
     s0_move(pActwk);
@@ -310,27 +301,27 @@ void s0_move(sprite_status *pActwk) {
     Sint16 d0, d1;
     Sint16 tbl[4] = {25, 15, 25, 18};
 
-    pActwk->xposi.l += ((Sint32 *)pActwk)[12];
+    pActwk->xposi.l += pActwk->state.bomb_platform.velocity_x;
 
     d1 = emycol_d(pActwk);
     pActwk->yposi.w.h += d1;
 
-    --((Sint16 *)pActwk)[23];
-    if (((Sint16 *)pActwk)[23] < 0) {
-        ((Sint32 *)pActwk)[12] *= -1;
+    --pActwk->state.bomb_platform.timer;
+    if (pActwk->state.bomb_platform.timer < 0) {
+        pActwk->state.bomb_platform.velocity_x *= -1;
         pActwk->actflg ^= 1;
         pActwk->cddat ^= 1;
         d0 = 204;
         if (pActwk->userflag.b.l) {
             d0 = 25;
         }
-        ((Sint16 *)pActwk)[23] = d0;
+        pActwk->state.bomb_platform.timer = d0;
     }
-    --((Sint16 *)pActwk)[26];
-    if (((Sint16 *)pActwk)[26] < 0) {
+    --pActwk->state.bomb_platform.animation_timer;
+    if (pActwk->state.bomb_platform.animation_timer < 0) {
         ++pActwk->patno;
         pActwk->patno &= 3;
-        ((Sint16 *)pActwk)[26] = tbl[pActwk->patno];
+        pActwk->state.bomb_platform.animation_timer = tbl[pActwk->patno];
     }
     if (pActwk->patno == 0) {
         if (s0_check(pActwk, &actwk[0])) {
@@ -370,7 +361,7 @@ void s0_stop(sprite_status *pActwk) {
     sprite_status *pMainwk;
 
     pActwk->r_no0 += 2;
-    pMainwk = &actwk[((Sint16 *)pActwk)[33]];
+    pMainwk = &actwk[pActwk->state.bomb_platform.parent_slot];
     pMainwk->r_no0 += 2;
 
     s0_stop0(pActwk);
@@ -382,7 +373,7 @@ void s0_stop0(sprite_status *pActwk) {
     if (pActwk->userflag.b.l == 2) {
         bd0 = 0;
         if (prio_flag == 0) {
-            bd0 = pActwk->actfree[19];
+            bd0 = pActwk->state.bomb_platform.collision_type;
         }
         pActwk->colino = bd0;
     }
@@ -415,7 +406,7 @@ void s1_init(sprite_status *pActwk) {
     pActwk->patbase = pat1;
     pActwk->sprhsize = 4;
     pActwk->sprvsize = 12;
-    ((Sint16 *)pActwk)[23] = 60;
+    pActwk->state.bomb_platform.timer = 60;
 
     s1_wait(pActwk);
 }
@@ -424,9 +415,9 @@ void s1_wait(sprite_status *pActwk) {
     static Uint8 pat00[4] = {2, 0, 1, 255};
     static Uint8 *pchg1[1] = {pat00};
 
-    --((Sint16 *)pActwk)[23];
-    if (((Sint16 *)pActwk)[23] == 0) {
-        ((Sint16 *)pActwk)[23] = 76;
+    --pActwk->state.bomb_platform.timer;
+    if (pActwk->state.bomb_platform.timer == 0) {
+        pActwk->state.bomb_platform.timer = 76;
         pActwk->r_no0 += 2;
     }
     patchg(pActwk, pchg1);
@@ -437,8 +428,8 @@ void s1_move(sprite_status *pActwk) {
     static Uint8 *pchg1[1] = {pat00};
 
     pActwk->yposi.l += 20480;
-    --((Sint16 *)pActwk)[23];
-    if (((Sint16 *)pActwk)[23] < 0) {
+    --pActwk->state.bomb_platform.timer;
+    if (pActwk->state.bomb_platform.timer < 0) {
         pActwk->r_no0 += 2;
     }
     patchg(pActwk, pchg1);
@@ -447,7 +438,7 @@ void s1_move(sprite_status *pActwk) {
 void s1_die(sprite_status *pActwk) {
     sprite_status *pMainwk;
 
-    pMainwk = &actwk[((Sint16 *)pActwk)[33]];
+    pMainwk = &actwk[pActwk->state.bomb_platform.parent_slot];
     if (pMainwk->actno == 35) {
         pMainwk->r_no0 += 2;
     }
@@ -467,7 +458,7 @@ void s2_init(sprite_status *pActwk) {
     pActwk->sprpri = 1;
     pActwk->sproffset = 34432;
     pActwk->patbase = pat2;
-    ((Sint16 *)pActwk)[23] = 40;
+    pActwk->state.bomb_platform.timer = 40;
 
     s2_move(pActwk);
 }
@@ -476,8 +467,8 @@ void s2_move(sprite_status *pActwk) {
     static Uint8 pat00[7] = {3, 0, 1, 2, 3, 4, 255};
     static Uint8 *pchg2[1] = {pat00};
 
-    --((Sint16 *)pActwk)[23];
-    if (((Sint16 *)pActwk)[23] == 0) {
+    --pActwk->state.bomb_platform.timer;
+    if (pActwk->state.bomb_platform.timer == 0) {
         frameout(pActwk);
     } else {
         patchg(pActwk, pchg2);
@@ -500,7 +491,6 @@ void s3_init(sprite_status *pActwk) {
     pActwk->sproffset = 33600;
     pActwk->patbase = pat3;
     pActwk->colino = 167;
-    pActwk->actfree[19] = 167;
 
     s3_move(pActwk);
 }
@@ -515,15 +505,15 @@ void s3_move(sprite_status *pActwk) {
     if (pActwk->userflag.b.l == 2) {
         bd0 = 0;
         if (prio_flag == 0) {
-            bd0 = pActwk->actfree[19];
+            bd0 = 167;
         }
         pActwk->colino = bd0;
     }
 
-    pActwk->xposi.l += *(Sint32 *)&pActwk->actfree[0];
-    pActwk->yposi.l += *(Sint32 *)&pActwk->actfree[4];
-    *(Sint32 *)&pActwk->actfree[0] += *(Sint32 *)&pActwk->actfree[8];
-    *(Sint32 *)&pActwk->actfree[4] += *(Sint32 *)&pActwk->actfree[12];
+    pActwk->xposi.l += pActwk->state.projectile.velocity_x;
+    pActwk->yposi.l += pActwk->state.projectile.velocity_y;
+    pActwk->state.projectile.velocity_x += pActwk->state.projectile.acceleration_x;
+    pActwk->state.projectile.velocity_y += pActwk->state.projectile.acceleration_y;
 
     pPlayerwk = &actwk[0];
     d0 = pActwk->yposi.w.h;

@@ -54,21 +54,21 @@ void body(sprite_status *actionwk) {
     actionwk->sprvsize = 16;
     actionwk->colino = 46;
     actionwk->sproffset = 9301;
-    ((Sint16 *)actionwk)[30] = actionwk->xposi.w.h;
-    ((Sint16 *)actionwk)[31] = actionwk->yposi.w.h;
-    ((Sint16 *)actionwk)[26] = 0;
+    actionwk->state.bee.origin_x = actionwk->xposi.w.h;
+    actionwk->state.bee.origin_y = actionwk->yposi.w.h;
+    actionwk->state.bee.timer = 0;
     if (actionwk->userflag.b.h == 0) {
         actionwk->patbase = pat_hachi8_e;
-        *(Sint32 *)&actionwk->actfree[0] = -65536;
-        ((Sint16 *)actionwk)[25] = 128;
-        ((Sint16 *)actionwk)[28] = 1024;
-        ((Sint16 *)actionwk)[29] = 3;
+        actionwk->state.bee.velocity_x = -65536;
+        actionwk->state.bee.period = 128;
+        actionwk->state.bee.phase_step = 1024;
+        actionwk->state.bee.amplitude_shift = 3;
     } else {
         actionwk->patbase = pat_hachi8_b;
-        *(Sint32 *)&actionwk->actfree[0] = -32768;
-        ((Sint16 *)actionwk)[25] = 256;
-        ((Sint16 *)actionwk)[28] = 768;
-        ((Sint16 *)actionwk)[29] = 4;
+        actionwk->state.bee.velocity_x = -32768;
+        actionwk->state.bee.period = 256;
+        actionwk->state.bee.phase_step = 768;
+        actionwk->state.bee.amplitude_shift = 4;
     }
 
     if (actwkchk2(actionwk, &a1) != 0) {
@@ -76,8 +76,8 @@ void body(sprite_status *actionwk) {
         return;
     }
     a1->actno = actionwk->actno;
-    ((Uint16 *)actionwk)[32] = a1 - actwk;
-    ((Uint16 *)a1)[33] = actionwk - actwk;
+    actionwk->state.bee.first_ball = a1 - actwk;
+    a1->state.bee_chain.body_slot = actionwk - actwk;
     a1->actflg = actionwk->actflg;
     a1->sproffset = actionwk->sproffset;
     a1->patbase = actionwk->patbase;
@@ -96,8 +96,8 @@ void body(sprite_status *actionwk) {
     }
 
     a1->actno = actionwk->actno;
-    ((Uint16 *)actionwk)[33] = a1 - actwk;
-    ((Uint16 *)a1)[33] = actionwk - actwk;
+    actionwk->state.bee.second_ball = a1 - actwk;
+    a1->state.bee_chain.body_slot = actionwk - actwk;
     a1->actflg = actionwk->actflg;
     a1->sproffset = actionwk->sproffset;
     a1->patbase = actionwk->patbase;
@@ -112,30 +112,31 @@ void body_move(sprite_status *actionwk) {
     Sint32 d0l;
     Sint16 t;
 
-    actionwk->xposi.l += *(Sint32 *)&actionwk->actfree[0];
-    --((Sint16 *)actionwk)[26];
-    t = ((Sint16 *)actionwk)[26];
+    actionwk->xposi.l += actionwk->state.bee.velocity_x;
+    --actionwk->state.bee.timer;
+    t = actionwk->state.bee.timer;
     if (t < 0) {
-        ((Sint32 *)actionwk)[13] = ((Sint16 *)actionwk)[25];
+        actionwk->state.bee.timer = actionwk->state.bee.period;
+        actionwk->state.bee.phase = 0;
 
-        *(Sint32 *)&actionwk->actfree[0] = -*(Sint32 *)&actionwk->actfree[0];
+        actionwk->state.bee.velocity_x = -actionwk->state.bee.velocity_x;
 
         actionwk->actflg ^= 1;
         actionwk->cddat ^= 1;
     }
 
-    actionwk->yposi.w.h = ((Sint16 *)actionwk)[31];
+    actionwk->yposi.w.h = actionwk->state.bee.origin_y;
     actionwk->yposi.w.l = 0;
-    ((Sint16 *)actionwk)[27] += ((Sint16 *)actionwk)[28];
+    actionwk->state.bee.phase += actionwk->state.bee.phase_step;
 
-    d0 = ((Sint16 *)actionwk)[27] >> 8;
+    d0 = actionwk->state.bee.phase >> 8;
     sinset(d0, (Sint16 *)&sin, (Sint16 *)&cos);
     d0l = sin << 16;
-    d0l >>= ((Sint16 *)actionwk)[29];
+    d0l >>= actionwk->state.bee.amplitude_shift;
     actionwk->yposi.l += d0l;
     patchg(actionwk, (Uint8 **)pchg);
     actionsub(actionwk);
-    frameout_s00(actionwk, ((Sint16 *)actionwk)[30]);
+    frameout_s00(actionwk, actionwk->state.bee.origin_x);
 }
 
 static void ball(sprite_status *actionwk) {
@@ -155,16 +156,16 @@ static void ball(sprite_status *actionwk) {
     actionwk->patno = 3;
     actionwk->colino = 175;
     if (actionwk->userflag.b.l == -1) {
-        ((Sint16 *)actionwk)[23] = 2048;
-        ((Sint16 *)actionwk)[25] = 8;
-        ((Sint16 *)actionwk)[26] = 9;
+        actionwk->state.bee_chain.angle = 2048;
+        actionwk->state.bee_chain.acceleration = 8;
+        actionwk->state.bee_chain.last_link = 9;
     } else {
-        ((Sint16 *)actionwk)[23] = 4096;
-        ((Sint16 *)actionwk)[25] = 8;
-        ((Sint16 *)actionwk)[26] = 3;
+        actionwk->state.bee_chain.angle = 4096;
+        actionwk->state.bee_chain.acceleration = 8;
+        actionwk->state.bee_chain.last_link = 3;
     }
 
-    d6 = ((Sint16 *)actionwk)[26];
+    d6 = actionwk->state.bee_chain.last_link;
 
     for (i = 0; i <= d6; ++i) {
         if (actwkchk2(actionwk, &a1) != 0) {
@@ -174,8 +175,8 @@ static void ball(sprite_status *actionwk) {
         }
 
         a1->actno = actionwk->actno;
-        actionwk->actfree[i + 8] = a1 - actwk;
-        ((Uint16 *)a1)[33] = ((Uint16 *)actionwk)[33];
+        actionwk->state.bee_chain.links[i] = a1 - actwk;
+        a1->state.bee_chain.body_slot = actionwk->state.bee_chain.body_slot;
 
         a1->actflg = actionwk->actflg;
         a1->sproffset = actionwk->sproffset;
@@ -194,23 +195,22 @@ static void ball_move(sprite_status *actionwk) {
     Uint16 sin, cos;
     Sint32 d4, d5;
 
-    ((Sint16 *)actionwk)[24] += ((Sint16 *)actionwk)[25];
+    actionwk->state.bee_chain.angular_speed += actionwk->state.bee_chain.acceleration;
 
-    d6 = ((Sint16 *)actionwk)[23];
-    ((Sint16 *)actionwk)[23] += ((Sint16 *)actionwk)[24];
+    actionwk->state.bee_chain.angle += actionwk->state.bee_chain.angular_speed;
 
-    if ((((Sint16 *)actionwk)[25] >= 0 && ((Uint16 *)actionwk)[24] < 16384 &&
-         ((Uint16 *)actionwk)[23] >= 16384) ||
-        (((Sint16 *)actionwk)[25] < 0 && ((Uint16 *)actionwk)[24] >= 16384 &&
-         ((Uint16 *)actionwk)[23] < 16384)) {
-        ((Sint16 *)actionwk)[25] = -((Sint16 *)actionwk)[25];
+    if ((actionwk->state.bee_chain.acceleration >= 0 && (Uint16)actionwk->state.bee_chain.angular_speed < 16384 &&
+         actionwk->state.bee_chain.angle >= 16384) ||
+        (actionwk->state.bee_chain.acceleration < 0 && (Uint16)actionwk->state.bee_chain.angular_speed >= 16384 &&
+         actionwk->state.bee_chain.angle < 16384)) {
+        actionwk->state.bee_chain.acceleration = -actionwk->state.bee_chain.acceleration;
     }
 
-    d6 = ((Sint16 *)actionwk)[26];
-    ano = ((Uint16 *)actionwk)[33];
+    d6 = actionwk->state.bee_chain.last_link;
+    ano = actionwk->state.bee_chain.body_slot;
     d5 = actwk[ano].yposi.l + 786432;
     d4 = actwk[ano].xposi.l;
-    d0 = ((Sint16 *)actionwk)[23] >> 8;
+    d0 = actionwk->state.bee_chain.angle >> 8;
     sinset(d0, (Sint16 *)&sin, (Sint16 *)&cos);
     d3.l = sin;
     d2.l = cos;
@@ -224,7 +224,7 @@ static void ball_move(sprite_status *actionwk) {
     for (i = 0; i <= d6; ++i) {
         d5 += d3.l;
         d4 += d2.l;
-        ano = actionwk->actfree[i + 8];
+        ano = actionwk->state.bee_chain.links[i];
         actwk[ano].yposi.l = d5;
         actwk[ano].xposi.l = d4;
     }
@@ -253,7 +253,7 @@ void kusari(sprite_status *actionwk) {
 void kusari_move(sprite_status *actionwk) {
     Sint16 ano;
 
-    ano = ((Uint16 *)actionwk)[33];
+    ano = actionwk->state.bee_chain.body_slot;
     if (actwk[ano].actno != 46) {
         frameout(actionwk);
         return;

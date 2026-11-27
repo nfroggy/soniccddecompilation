@@ -49,21 +49,21 @@ static void piston_init(sprite_status *pistonwk) {
     pistonwk->patbase = pistonpat;
 
     pistonwk->sprpri = 3;
-    ((Sint16 *)pistonwk)[26] = pistonwk->yposi.w.h;
+    pistonwk->state.oscillating_piston.origin_y = pistonwk->yposi.w.h;
     pistonwk->yspeed.w = pistonwk->xspeed.w = 0;
 
     tbl_index = pistonwk->userflag.b.h & 48;
     tbl_index >>= 4;
 
-    cal_rad = ((Sint16 *)pistonwk)[27] = rad_tbl[tbl_index];
+    cal_rad = pistonwk->state.oscillating_piston.angle = rad_tbl[tbl_index];
     tbl_index = pistonwk->userflag.b.h & 64;
     tbl_index >>= 6;
-    cal_radius = ((Sint16 *)pistonwk)[29] = radius_tbl[tbl_index];
+    cal_radius = pistonwk->state.oscillating_piston.radius = radius_tbl[tbl_index];
     sinset((char)(cal_rad >> 2), &sin_tmp, &cos_tmp);
     sin_data = sin_tmp;
     sin_data *= cal_radius;
     sin_data >>= 8;
-    sin_data += ((Sint16 *)pistonwk)[26];
+    sin_data += pistonwk->state.oscillating_piston.origin_y;
     act_tbl[pistonwk->userflag.b.h & 3](pistonwk);
 }
 
@@ -72,7 +72,7 @@ static Sint16 spd_tbl[4] = {4, 8, 16, 32};
 static void init_piston0(sprite_status *pistonwk) {
     pistonwk->patno = 0;
     pistonwk->sprhsize = pistonwk->sprvsize = 32;
-    ((Sint16 *)pistonwk)[28] = spd_tbl[(pistonwk->userflag.b.h & 12) / 4];
+    pistonwk->state.oscillating_piston.step = spd_tbl[(pistonwk->userflag.b.h & 12) / 4];
 }
 
 static void init_piston1(sprite_status *pistonwk) {
@@ -81,11 +81,11 @@ static void init_piston1(sprite_status *pistonwk) {
     pistonwk->patno = 1;
     pistonwk->sprhsize = 32;
     pistonwk->sprvsize = 96;
-    ((Sint16 *)pistonwk)[28] = spd_tbl[(pistonwk->userflag.b.h & 4) / 4];
+    pistonwk->state.oscillating_piston.step = spd_tbl[(pistonwk->userflag.b.h & 4) / 4];
 
-    pistonwk->actfree[14] = delay_time_tbl[(pistonwk->userflag.b.h & 8) / 8];
+    pistonwk->state.oscillating_piston.delay = delay_time_tbl[(pistonwk->userflag.b.h & 8) / 8];
 
-    pistonwk->actfree[20] = 0;
+    pistonwk->state.oscillating_piston.flags = 0;
 }
 
 static void piston_move(sprite_status *pistonwk) {
@@ -98,33 +98,33 @@ static void piston_move(sprite_status *pistonwk) {
     stack_yposi = pistonwk->yposi.l;
     if ((pistonwk->userflag.b.h & 3) == 1) {
 
-        if (pistonwk->actfree[20] & 128) {
+        if (pistonwk->state.oscillating_piston.flags & 128) {
             cal_posi = pistonwk->yposi.w.h;
-            if ((char)--pistonwk->actfree[16] >= 0)
+            if ((char)--pistonwk->state.oscillating_piston.timer >= 0)
                 goto label1;
 
-            pistonwk->actfree[20] &= 127;
+            pistonwk->state.oscillating_piston.flags &= 127;
         } else {
-            cal_posi = ((Sint16 *)pistonwk)[27];
+            cal_posi = pistonwk->state.oscillating_piston.angle;
             if (cal_posi == 256 || cal_posi == 768) {
 
-                pistonwk->actfree[20] |= 128;
-                pistonwk->actfree[16] = pistonwk->actfree[14];
+                pistonwk->state.oscillating_piston.flags |= 128;
+                pistonwk->state.oscillating_piston.timer = pistonwk->state.oscillating_piston.delay;
                 cal_posi = pistonwk->yposi.w.h;
                 goto label1;
             }
         }
     }
 
-    cal_rad = ((Sint16 *)pistonwk)[27] + ((Sint16 *)pistonwk)[28];
+    cal_rad = pistonwk->state.oscillating_piston.angle + pistonwk->state.oscillating_piston.step;
 
     cal_rad &= 1023;
-    ((Sint16 *)pistonwk)[27] = cal_rad;
+    pistonwk->state.oscillating_piston.angle = cal_rad;
     sinset((char)(cal_rad >> 2), &sin_tmp, &cos_tmp);
     sin_data = sin_tmp;
-    sin_data *= ((Sint16 *)pistonwk)[29];
+    sin_data *= pistonwk->state.oscillating_piston.radius;
     sin_data >>= 8;
-    sin_data += ((Sint16 *)pistonwk)[26];
+    sin_data += pistonwk->state.oscillating_piston.origin_y;
     cal_posi = sin_data;
 label1:
     pistonwk->yposi.w.h = cal_posi;
@@ -132,7 +132,7 @@ label1:
     pistonwk->yspeed.w = cal_yposi >> 8;
     if ((pistonwk->userflag.b.h & 3) == 1) {
 
-        if (((Sint16 *)pistonwk)[27] == 528) {
+        if (pistonwk->state.oscillating_piston.angle == 528) {
 
             if (ride_on_chk(pistonwk, &actwk[0]) == 0)
                 return;

@@ -52,7 +52,7 @@ extern Uint8 *itemchg[];
 void scarab(sprite_status *pActwk) {
     if ((Uint8)pActwk->userflag.b.h == 2) {
 
-        if (actwk[((Sint16 *)pActwk)[23]].actno != 47) {
+        if (actwk[pActwk->state.scarab.parent_slot].actno != 47) {
 
             frameout(pActwk);
             return;
@@ -74,7 +74,7 @@ static void c_init(sprite_status *pActwk) {
     pActwk->r_no0 += 2;
     flgwk = pActwk->cdsts;
     flgwk = (time_flag & 127) + flgwk * 3;
-    *(Uint8 **)&pActwk->actfree[0] = &flagwork[flgwk];
+    pActwk->state.scarab.placement_flags = &flagwork[flgwk];
 
     c_wait(pActwk);
 }
@@ -97,7 +97,7 @@ static void c_make(sprite_status *pActwk) {
     sprite_status *pNewact;
 
     pActwk->r_no0 += 2;
-    pFlagWork = *(Uint8 **)&pActwk->actfree[0];
+    pFlagWork = pActwk->state.scarab.placement_flags;
 
     if (!(*pFlagWork & 1)) {
         if (actwkchk2(pActwk, &pNewact) != 0) {
@@ -106,7 +106,7 @@ static void c_make(sprite_status *pActwk) {
         }
 
         ini_e_i(pActwk, pNewact);
-        ((Sint16 *)pActwk)[25] = pNewact - actwk;
+        pActwk->state.scarab.enemy_slot = pNewact - actwk;
         pNewact->userflag.b.h = (Uint8)(pActwk->userflag.b.h & 1);
 
         if (pActwk->userflag.b.h & 16) {
@@ -130,7 +130,7 @@ static void c_make(sprite_status *pActwk) {
             }
 
             ini_e_i(pActwk, pNewact);
-            ((Sint16 *)pActwk)[26] = pNewact - actwk;
+            pActwk->state.scarab.item_slot = pNewact - actwk;
             pNewact->userflag.b.h = 2;
             pNewact->userflag.b.l = flg;
             pNewact->yposi.w.h -= 4;
@@ -145,12 +145,12 @@ static void c_make(sprite_status *pActwk) {
 }
 
 static void ini_e_i(sprite_status *pActwk, sprite_status *pNewact) {
-    ((Sint16 *)pNewact)[23] = pActwk - actwk;
+    pNewact->state.scarab.parent_slot = pActwk - actwk;
     pNewact->actno = 47;
     pNewact->xposi.w.h = pActwk->xposi.w.h;
     pNewact->yposi.w.h = pActwk->yposi.w.h;
 
-    ((Sint16 *)pNewact)[27] = -1;
+    pNewact->state.scarab.captive_slot = -1;
 }
 
 static void c_move(sprite_status *pActwk) {
@@ -159,38 +159,38 @@ static void c_move(sprite_status *pActwk) {
     sprite_status *pChildAct;
     ushort_union flagwk;
 
-    pFlagWork = *(Uint8 **)&pActwk->actfree[0];
+    pFlagWork = pActwk->state.scarab.placement_flags;
 
     if (!(*pFlagWork & 1)) {
-        if ((idx = ((Sint16 *)pActwk)[25]) != 0) {
+        if ((idx = pActwk->state.scarab.enemy_slot) != 0) {
             pChildAct = &actwk[idx];
 
             if (pChildAct->actno != 47) {
 
                 *pFlagWork |= 1;
-                ((Sint16 *)pActwk)[25] = 0;
+                pActwk->state.scarab.enemy_slot = 0;
 
-                if ((idx = ((Sint16 *)pActwk)[26]) != 0) {
+                if ((idx = pActwk->state.scarab.item_slot) != 0) {
                     pChildAct = &actwk[idx];
                     pChildAct->xspeed.w = 0;
                 }
 
-                if ((idx = ((Sint16 *)pChildAct)[27]) >= 0) {
+                if ((idx = pChildAct->state.scarab.captive_slot) >= 0) {
                     pChildAct = &actwk[idx];
-                    pChildAct->actfree[2] &= 254;
+                    pChildAct->player.movement_flags &= 254;
                 }
             }
         }
     }
 
     if (!(*pFlagWork & 2)) {
-        if ((idx = ((Sint16 *)pActwk)[26]) != 0) {
+        if ((idx = pActwk->state.scarab.item_slot) != 0) {
             pChildAct = &actwk[idx];
 
             if (pChildAct->actno != 47) {
 
                 *pFlagWork |= 2;
-                ((Sint16 *)pActwk)[26] = 0;
+                pActwk->state.scarab.item_slot = 0;
             }
         }
     }
@@ -214,7 +214,7 @@ static void c_move(sprite_status *pActwk) {
 
     flagwk.w == 0;
 
-    if (!(((Sint16 *)pActwk)[25] | (((Sint16 *)pActwk)[26]))) {
+    if (!(pActwk->state.scarab.enemy_slot | (pActwk->state.scarab.item_slot))) {
         frameout_s0(pActwk);
     }
 }
@@ -224,7 +224,7 @@ static void enemy(sprite_status *pActwk) {
 
     if (pActwk->userflag.b.l == 1) {
 
-        if (actwk[((Sint16 *)pActwk)[23]].actno != 47) {
+        if (actwk[pActwk->state.scarab.parent_slot].actno != 47) {
 
             frameout(pActwk);
             return;
@@ -237,7 +237,7 @@ static void enemy(sprite_status *pActwk) {
             pActwk->sprpri = 3;
         }
     } else {
-        pCtrlact = &actwk[((Sint16 *)pActwk)[23]];
+        pCtrlact = &actwk[pActwk->state.scarab.parent_slot];
 
         if (pCtrlact->actno != 47) {
             frameout(pActwk);
@@ -251,7 +251,7 @@ static void enemy(sprite_status *pActwk) {
             frameout_s(pActwk);
 
             if (!pActwk->actno) {
-                ((Sint16 *)pCtrlact)[25] = 0;
+                pCtrlact->state.scarab.enemy_slot = 0;
             }
         }
     }
@@ -268,8 +268,8 @@ static void e_init(sprite_status *pActwk) {
     pActwk->sprpri = 1;
     pActwk->sproffset = 9279;
     pActwk->patbase = pat_scarab;
-    ((Sint16 *)pActwk)[24] = pActwk->xposi.w.h;
-    ((Sint16 *)pActwk)[28] = 60;
+    pActwk->state.scarab.origin_x = pActwk->xposi.w.h;
+    pActwk->state.scarab.patrol_timer = 60;
     pActwk->yposi.w.h += emycol_d(pActwk);
 
     if (actwkchk2(pActwk, &pNewact) != 0) {
@@ -287,8 +287,8 @@ static void e_init(sprite_status *pActwk) {
     pNewact->sprvsize = pActwk->sprvsize;
     pNewact->sproffset = pActwk->sproffset;
     pNewact->patbase = pActwk->patbase;
-    ((Sint16 *)pActwk)[32] = pNewact - actwk;
-    ((Sint16 *)pNewact)[23] = pActwk - actwk;
+    pActwk->state.scarab.child_slot = pNewact - actwk;
+    pNewact->state.scarab.parent_slot = pActwk - actwk;
 
     if (pActwk->userflag.b.l) {
 
@@ -300,11 +300,11 @@ static void e_init(sprite_status *pActwk) {
 
     if (!pActwk->userflag.b.h) {
 
-        ((Uint8 ***)pActwk)[15] = pchg_n;
-        *(Sint32 *)&pActwk->actfree[4] = 24576;
+        pActwk->state.scarab.animation = pchg_n;
+        pActwk->state.scarab.velocity_x = 24576;
     } else {
-        ((Uint8 ***)pActwk)[15] = pchg_o;
-        *(Sint32 *)&pActwk->actfree[4] = 12288;
+        pActwk->state.scarab.animation = pchg_o;
+        pActwk->state.scarab.velocity_x = 12288;
     }
 
     e_move(pActwk);
@@ -317,10 +317,10 @@ static void e_move(sprite_status *pActwk) {
     ySav = pActwk->yposi.w.h;
     xSav = pActwk->xposi.w.h;
 
-    if (((Sint16 *)pActwk)[28] >= 0) {
-        pActwk->xposi.l += *(Sint32 *)&pActwk->actfree[4];
+    if (pActwk->state.scarab.patrol_timer >= 0) {
+        pActwk->xposi.l += pActwk->state.scarab.velocity_x;
 
-        if ((wk = pActwk->xposi.w.h - ((Sint16 *)pActwk)[24]) < 0) {
+        if ((wk = pActwk->xposi.w.h - pActwk->state.scarab.origin_x) < 0) {
             wk *= -1;
         }
 
@@ -340,38 +340,38 @@ static void e_move(sprite_status *pActwk) {
     xSav -= pActwk->xposi.w.h;
     ySav -= pActwk->yposi.w.h;
 
-    pSubact = &actwk[((Sint16 *)pActwk)[23]];
-    if ((wk = ((Sint16 *)pSubact)[26]) != 0) {
+    pSubact = &actwk[pActwk->state.scarab.parent_slot];
+    if ((wk = pSubact->state.scarab.item_slot) != 0) {
         pSubact = &actwk[wk];
         pSubact->xposi.w.h -= xSav;
         pSubact->yposi.w.h -= ySav;
         pSubact->xspeed.w = -xSav << 8;
     }
 
-    if ((wk = ((Sint16 *)pActwk)[27]) >= 0) {
+    if ((wk = pActwk->state.scarab.captive_slot) >= 0) {
         pSubact = &actwk[wk];
         pSubact->xposi.w.h -= xSav;
         pSubact->yposi.w.h -= ySav;
     }
 
     e_move_tbl[pActwk->r_no1 / 2](pActwk);
-    pSubact = &actwk[((Sint16 *)pActwk)[32]];
+    pSubact = &actwk[pActwk->state.scarab.child_slot];
     pSubact->xposi.w.h = pActwk->xposi.w.h;
     pSubact->yposi.w.h = pActwk->yposi.w.h;
     pSubact->patno = pActwk->patno + 3;
 }
 
 static void turn(sprite_status *pActwk) {
-    pActwk->xposi.l -= *(Sint32 *)&pActwk->actfree[4];
-    *(Sint32 *)&pActwk->actfree[4] *= -1;
+    pActwk->xposi.l -= pActwk->state.scarab.velocity_x;
+    pActwk->state.scarab.velocity_x *= -1;
 }
 
 static void e1_check(sprite_status *pActwk) {
     if (!pActwk->colicnt)
         goto label1;
     if (actwk[0].r_no0 == 4 || actwk[0].r_no0 == 6 ||
-        ((Sint16 *)&actwk[0])[26] ||
-        ((Sint16 *)&actwk[((Sint16 *)pActwk)[23]])[26]) {
+        actwk[0].player.hurt_timer ||
+        actwk[pActwk->state.scarab.parent_slot].state.scarab.item_slot) {
         pActwk->colicnt = 0;
         goto label1;
     }
@@ -383,17 +383,17 @@ label1:
 }
 
 static void e1_chk_patchg(sprite_status *pActwk) {
-    if (--((Sint16 *)pActwk)[28] >= 0) {
+    if (--pActwk->state.scarab.patrol_timer >= 0) {
 
-        patchg(pActwk, ((Uint8 ***)pActwk)[15]);
-    } else if (((Sint16 *)pActwk)[28] <= -30) {
-        ((Sint16 *)pActwk)[28] = 60;
+        patchg(pActwk, pActwk->state.scarab.animation);
+    } else if (pActwk->state.scarab.patrol_timer <= -30) {
+        pActwk->state.scarab.patrol_timer = 60;
     }
 }
 
 static void e1_catch(sprite_status *pActwk) {
-    ((Sint16 *)pActwk)[27] = &actwk[0] - actwk;
-    actwk[0].actfree[2] |= 1;
+    pActwk->state.scarab.captive_slot = &actwk[0] - actwk;
+    actwk[0].player.movement_flags |= 1;
     actwk[0].cddat |= 4;
     actwk[0].mstno.b.h = 2;
     actwk[0].sprvsize = 14;
@@ -408,21 +408,21 @@ static void e1_catch(sprite_status *pActwk) {
     }
 
     pActwk->r_no1 += 2;
-    ((Sint16 *)pActwk)[29] = 120;
+    pActwk->state.scarab.hold_timer = 120;
     pActwk->colino = 240, pActwk->colicnt = 0;
 }
 
 static void e1_keep(sprite_status *pActwk) {
     sprite_status *pPlayerwk;
 
-    if (--((Sint16 *)pActwk)[29] != 0) {
+    if (--pActwk->state.scarab.hold_timer != 0) {
         pActwk->colino = 240, pActwk->colicnt = 0;
         e1_chk_patchg(pActwk);
     } else {
-        pPlayerwk = &actwk[((Sint16 *)pActwk)[27]];
+        pPlayerwk = &actwk[pActwk->state.scarab.captive_slot];
 
-        ((Sint16 *)pActwk)[27] = -1;
-        pPlayerwk->actfree[2] &= 254;
+        pActwk->state.scarab.captive_slot = -1;
+        pPlayerwk->player.movement_flags &= 254;
         pPlayerwk->yspeed.w = 0;
 
         if (!pActwk->userflag.b.h) {
@@ -440,7 +440,7 @@ static void e1_keep(sprite_status *pActwk) {
             pPlayerwk->cddat &= 254;
         }
 
-        ((Sint16 *)pPlayerwk)[33] = 15;
+        pPlayerwk->player.control_lock_timer = 15;
         pPlayerwk->mspeed.w = pPlayerwk->xspeed.w;
         pPlayerwk->direc.b.h = 0;
         pPlayerwk->cddat &= 223;
@@ -448,12 +448,12 @@ static void e1_keep(sprite_status *pActwk) {
         pActwk->r_no1 += 2;
         pActwk->colino = pActwk->colicnt = 0;
         pActwk->patno = 2;
-        ((Sint16 *)pActwk)[29] = 30;
+        pActwk->state.scarab.hold_timer = 30;
     }
 }
 
 static void e1_wait(sprite_status *pActwk) {
-    if (!(--((Sint16 *)pActwk)[29])) {
+    if (!(--pActwk->state.scarab.hold_timer)) {
 
         pActwk->r_no1 = 0;
         pActwk->mstno.b.l = -1;
@@ -512,11 +512,11 @@ static void itemmove3(sprite_status *pActwk) {
     sprite_status *pCtrlact;
 
     actionsub(pActwk);
-    pCtrlact = &actwk[((Sint16 *)pActwk)[23]];
+    pCtrlact = &actwk[pActwk->state.scarab.parent_slot];
     frameout_s(pActwk);
 
     if (!pActwk->actno) {
-        ((Sint16 *)pCtrlact)[26] = 0;
+        pCtrlact->state.scarab.item_slot = 0;
     }
 }
 
@@ -524,9 +524,9 @@ static void itemget(sprite_status *pActwk) {
     sprite_status *pCtrlact, *pNewact;
     Sint16 idx;
 
-    pCtrlact = &actwk[((Sint16 *)pActwk)[23]];
+    pCtrlact = &actwk[pActwk->state.scarab.parent_slot];
 
-    if ((idx = ((Sint16 *)pCtrlact)[25]) != 0) {
+    if ((idx = pCtrlact->state.scarab.enemy_slot) != 0) {
         actwk[idx].colicnt = 1;
     }
 

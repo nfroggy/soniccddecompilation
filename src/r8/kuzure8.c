@@ -84,11 +84,11 @@ void main_check(sprite_status *actionwk) {
     if (ridechk(actionwk, &actwk[0]) != 0) {
         actionwk->r_no0 += 2;
         actionwk->cdsts = 0;
-        ((Sint16 *)actionwk)[23] = 8;
+        actionwk->state.crumbling_floor.timer = 8;
         if (actwk[0].xspeed.w < 0)
-            ((Sint16 *)actionwk)[24] = -8;
+            actionwk->state.crumbling_floor.step_x = -8;
         else
-            ((Sint16 *)actionwk)[24] = 8;
+            actionwk->state.crumbling_floor.step_x = 8;
         soundset(163);
     }
     actionsub(actionwk);
@@ -99,8 +99,8 @@ void main_wait(sprite_status *actionwk) {
     Sint16 t;
 
     ridechk(actionwk, &actwk[0]);
-    --((Sint16 *)actionwk)[23];
-    t = ((Sint16 *)actionwk)[23];
+    --actionwk->state.crumbling_floor.timer;
+    t = actionwk->state.crumbling_floor.timer;
     if (t < 0)
         actionwk->r_no0 += 2;
     actionsub(actionwk);
@@ -115,7 +115,7 @@ void main_break(sprite_status *actionwk) {
     d1 = -1;
     d2 = 8;
     d3 = (actionwk->userflag.b.h - 1) << 3;
-    if (((Sint16 *)actionwk)[24] >= 0)
+    if (actionwk->state.crumbling_floor.step_x >= 0)
         d3 = -d3;
     if (actwkchk(&a1) == 0) {
         a1->actno = actionwk->actno;
@@ -128,7 +128,7 @@ void main_break(sprite_status *actionwk) {
         a1->userflag.b.l = d1;
         a1->yposi.w.h -= d2;
         a1->xposi.w.h += d3;
-        ((Sint16 *)a1)[23] = 4;
+        a1->state.crumbling_floor.timer = 4;
         a1->patno = 8;
         if (actwkchk(&a1) == 0) {
             a1->actno = actionwk->actno;
@@ -141,7 +141,7 @@ void main_break(sprite_status *actionwk) {
             a1->userflag.b.l = d1;
             a1->yposi.w.h += d2;
             a1->xposi.w.h += d3;
-            ((Sint16 *)a1)[23] = 0;
+            a1->state.crumbling_floor.timer = 0;
             a1->patno = 9;
         }
     }
@@ -159,8 +159,8 @@ void main_break(sprite_status *actionwk) {
     --actionwk->patno;
     actionwk->sprhs -= 8;
     actionwk->sprhsize -= 8;
-    ((Sint16 *)actionwk)[23] = 7;
-    actionwk->xposi.w.h += ((Sint16 *)actionwk)[24];
+    actionwk->state.crumbling_floor.timer = 7;
+    actionwk->xposi.w.h += actionwk->state.crumbling_floor.step_x;
 
     ridechk(actionwk, &actwk[0]);
     actionsub(actionwk);
@@ -198,7 +198,7 @@ void parts_ini(sprite_status *actionwk) {
 void parts_wait(sprite_status *actionwk) {
     Sint16 t;
 
-    t = ((Sint16 *)actionwk)[23]--;
+    t = actionwk->state.crumbling_floor.timer--;
     if (t <= 0)
         actionwk->r_no0 += 2;
     actionsub(actionwk);
@@ -211,11 +211,11 @@ void parts_fall(sprite_status *actionwk) {
         frameout(actionwk);
         return;
     }
-    d0 = ((Sint32 *)actionwk)[12] + 16384;
+    d0 = actionwk->state.crumbling_floor.velocity_y + 16384;
     if (d0 > 1441792)
         d0 = 1441792;
 
-    ((Sint32 *)actionwk)[12] = d0;
+    actionwk->state.crumbling_floor.velocity_y = d0;
     actionwk->yposi.l += d0;
     actionsub(actionwk);
 }

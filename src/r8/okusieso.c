@@ -65,8 +65,8 @@ static void okusieso_init(sprite_status *pActwk) {
     pActwk->patno = 0;
     pActwk->sprhsize = 40;
     pActwk->sprvsize = 56;
-    pActwk->actfree[6] = 1;
-    pActwk->actfree[20] = 0;
+    pActwk->state.weighted_platform.phase = 1;
+    pActwk->state.weighted_platform.flags = 0;
 
     if (actwkchk2(pActwk, &subActwk) == 0) {
         subActwk->r_no0 = 2;
@@ -78,13 +78,13 @@ static void okusieso_init(sprite_status *pActwk) {
         subActwk->sprhsize = 16;
         subActwk->sprvsize = 16;
         subActwk->yspeed.w = 0;
-        subActwk->actfree[20] = 0;
+        subActwk->state.weighted_platform.flags = 0;
         subActwk->actno = pActwk->actno;
-        subActwk->actfree[20] |= 1;
+        subActwk->state.weighted_platform.flags |= 1;
         subActwk->xposi.l = pActwk->xposi.l;
         subActwk->yposi.l = pActwk->yposi.l;
-        ((Sint16 *)subActwk)[29] = pActwk->yposi.w.h;
-        ((Sint16 *)subActwk)[27] = (Uint16)(Uint8)(pActwk - actwk);
+        subActwk->state.weighted_platform.origin_y = pActwk->yposi.w.h;
+        subActwk->state.weighted_platform.parent_slot = (Uint16)(Uint8)(pActwk - actwk);
     } else
         return;
 
@@ -98,14 +98,14 @@ static void okusieso_init(sprite_status *pActwk) {
         subActwk->sprhsize = 40;
         subActwk->sprvsize = 12;
         subActwk->yspeed.w = 0;
-        subActwk->actfree[20] = 0;
+        subActwk->state.weighted_platform.flags = 0;
         subActwk->actno = pActwk->actno;
-        subActwk->actfree[20] |= 2;
+        subActwk->state.weighted_platform.flags |= 2;
         subActwk->xposi.l = pActwk->xposi.l;
         subActwk->yposi.l = pActwk->yposi.l;
-        ((Sint16 *)subActwk)[29] = pActwk->yposi.w.h;
+        subActwk->state.weighted_platform.origin_y = pActwk->yposi.w.h;
         subActwk->yposi.w.h = (Uint16)subActwk->yposi.w.h + 65492;
-        ((Sint16 *)subActwk)[27] = (Uint16)(Uint8)(pActwk - actwk);
+        subActwk->state.weighted_platform.parent_slot = (Uint16)(Uint8)(pActwk - actwk);
     }
 }
 
@@ -113,70 +113,70 @@ static void okusieso_move(sprite_status *pActwk) {
     Sint16 wD1;
     Uint8 patno_tbl[4] = {3, 2, 1, 2};
 
-    if (pActwk->actfree[20] & 8)
+    if (pActwk->state.weighted_platform.flags & 8)
         return;
 
-    if (pActwk->actfree[20] & 1) {
+    if (pActwk->state.weighted_platform.flags & 1) {
         ball_move(pActwk);
         return;
     }
-    if (pActwk->actfree[20] & 2) {
+    if (pActwk->state.weighted_platform.flags & 2) {
         dai_move(pActwk);
         return;
     }
-    if (!(pActwk->actfree[20] & 16))
+    if (!(pActwk->state.weighted_platform.flags & 16))
         return;
 
     if (time_stop)
         return;
 
     pActwk->yspeed.w = 0;
-    if (!(pActwk->actfree[20] & 64)) {
-        --((char *)pActwk)[52];
-        if (((char *)pActwk)[52] < 0) {
-            ((char *)pActwk)[53] = 5;
-            pActwk->actfree[20] |= 64;
+    if (!(pActwk->state.weighted_platform.flags & 64)) {
+        --pActwk->state.weighted_platform.phase;
+        if (pActwk->state.weighted_platform.phase < 0) {
+            pActwk->state.weighted_platform.timer = 5;
+            pActwk->state.weighted_platform.flags |= 64;
             ++pActwk->patno;
         }
         return;
     }
 
-    if (!(pActwk->actfree[20] & 32)) {
-        --((char *)pActwk)[53];
-        if (((char *)pActwk)[53] >= 0)
+    if (!(pActwk->state.weighted_platform.flags & 32)) {
+        --pActwk->state.weighted_platform.timer;
+        if (pActwk->state.weighted_platform.timer >= 0)
             return;
 
         ++pActwk->patno;
-        ((char *)pActwk)[53] = 5;
+        pActwk->state.weighted_platform.timer = 5;
         if (pActwk->patno < 4)
             return;
 
-        pActwk->actfree[20] |= 32;
-        ((char *)pActwk)[52] = 0;
-        ((char *)pActwk)[53] = 10;
+        pActwk->state.weighted_platform.flags |= 32;
+        pActwk->state.weighted_platform.phase = 0;
+        pActwk->state.weighted_platform.timer = 10;
 
         return;
     }
 
-    if (pActwk->actfree[20] & 4) {
+    if (pActwk->state.weighted_platform.flags & 4) {
 
         if (pActwk->patno != 4) {
             ++pActwk->patno;
-            ((char *)pActwk)[53] = 10;
+            pActwk->state.weighted_platform.timer = 10;
         }
         return;
     }
-    --((char *)pActwk)[53];
-    if (((char *)pActwk)[53] < 0) {
-        ++((char *)pActwk)[52];
-        wD1 = ((char *)pActwk)[52];
+    --pActwk->state.weighted_platform.timer;
+    if (pActwk->state.weighted_platform.timer < 0) {
+        ++pActwk->state.weighted_platform.phase;
+        wD1 = pActwk->state.weighted_platform.phase;
         if (wD1 == 4) {
-            ((char *)pActwk)[52] = 0;
+            pActwk->state.weighted_platform.phase = 0;
             wD1 = 0;
         }
 
         pActwk->patno = patno_tbl[wD1];
-        ((char *)pActwk)[53] = 10;
+        pActwk->state.weighted_platform.timer = 10;
     }
 }
 
@@ -188,24 +188,24 @@ static void ball_move(sprite_status *pActwk) {
     if (time_stop)
         goto label1;
 
-    subact = ((Sint16 *)pActwk)[27];
-    if (!(actwk[subact].actfree[20] & 16))
+    subact = pActwk->state.weighted_platform.parent_slot;
+    if (!(actwk[subact].state.weighted_platform.flags & 16))
         goto label1;
 
-    if (!(pActwk->actfree[20] & 64)) {
+    if (!(pActwk->state.weighted_platform.flags & 64)) {
         pActwk->yspeed.w = -12288;
-        pActwk->actfree[20] |= 64;
+        pActwk->state.weighted_platform.flags |= 64;
         goto label1;
     }
 
     pActwk->yspeed.w += 256;
     if (pActwk->yspeed.w >= 0) {
-        wD1 = pActwk->yposi.w.h - ((Sint16 *)pActwk)[29];
+        wD1 = pActwk->yposi.w.h - pActwk->state.weighted_platform.origin_y;
         if ((Uint16)wD1 <= 8) {
-            pActwk->yposi.w.h = ((Sint16 *)pActwk)[29] + 4;
-            subact = ((Sint16 *)pActwk)[27];
-            actwk[subact].actfree[20] |= 8;
-            pActwk->actfree[20] |= 8;
+            pActwk->yposi.w.h = pActwk->state.weighted_platform.origin_y + 4;
+            subact = pActwk->state.weighted_platform.parent_slot;
+            actwk[subact].state.weighted_platform.flags |= 8;
+            pActwk->state.weighted_platform.flags |= 8;
             actwk[subact].patno = 4;
             pActwk->yspeed.w = 0;
             goto label1;
@@ -237,30 +237,30 @@ static void dai_move(sprite_status *pActwk) {
     if (time_stop)
         return;
 
-    subact = ((Sint16 *)pActwk)[27];
-    if (!(actwk[subact].actfree[20] & 16)) {
+    subact = pActwk->state.weighted_platform.parent_slot;
+    if (!(actwk[subact].state.weighted_platform.flags & 16)) {
         if (ride_on_chk(pActwk, &actwk[0])) {
 
-            subact = ((Sint16 *)pActwk)[27];
-            actwk[subact].actfree[20] |= 16;
+            subact = pActwk->state.weighted_platform.parent_slot;
+            actwk[subact].state.weighted_platform.flags |= 16;
         }
     } else {
 
-        subact = ((Sint16 *)pActwk)[27];
-        actwk[subact].actfree[20] |= 16;
+        subact = pActwk->state.weighted_platform.parent_slot;
+        actwk[subact].state.weighted_platform.flags |= 16;
     }
 
-    subact = ((Sint16 *)pActwk)[27];
+    subact = pActwk->state.weighted_platform.parent_slot;
     wD1 = actwk[subact].patno;
-    pActwk->yposi.w.h = ((Sint16 *)pActwk)[29] + ofs_tbl[wD1];
+    pActwk->yposi.w.h = pActwk->state.weighted_platform.origin_y + ofs_tbl[wD1];
 
-    subact = ((Sint16 *)pActwk)[27];
+    subact = pActwk->state.weighted_platform.parent_slot;
     wD1 = actwk[subact].patno;
     wD1 = speed_tbl[wD1];
     wD1 = (Uint16)wD1 << 8;
     pActwk->yspeed.w = wD1;
 
-    actwk[subact].actfree[20] &= 251;
+    actwk[subact].state.weighted_platform.flags &= 251;
     if (ride_on_chk(pActwk, &actwk[0]))
-        actwk[subact].actfree[20] |= 4;
+        actwk[subact].state.weighted_platform.flags |= 4;
 }

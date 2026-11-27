@@ -85,10 +85,10 @@ static void a_init(sprite_status *pActwk) {
     pActwk->sproffset = 9263;
     if (!pActwk->userflag.b.h) {
         pActwk->patbase = pat_dango_e;
-        *(Sint32 *)&pActwk->actfree[4] = 0;
+        pActwk->state.pillbug.variant = 0;
     } else {
         pActwk->patbase = pat_dango_b;
-        *(Sint32 *)&pActwk->actfree[4] = 1;
+        pActwk->state.pillbug.variant = 1;
     }
 }
 
@@ -113,7 +113,7 @@ static void a_walk1(sprite_status *pActwk) {
 
     if (!a_move(pActwk)) {
 
-        *(Sint32 *)&pActwk->actfree[0] *= -1;
+        pActwk->state.pillbug.velocity_x *= -1;
 
         pActwk->actflg ^= 1;
         pActwk->cddat ^= 1;
@@ -139,7 +139,7 @@ static void a_walk1(sprite_status *pActwk) {
 }
 
 static void a_patchg(sprite_status *pActwk) {
-    if (*(Sint32 *)&pActwk->actfree[4] == 0)
+    if (pActwk->state.pillbug.variant == 0)
         patchg(pActwk, pchg_e);
     else
         patchg(pActwk, pchg_b);
@@ -163,7 +163,7 @@ static void a_roll_stop(sprite_status *pActwk) {
     pActwk->yposi.w.h += 3;
     pActwk->sprvsize = 13;
     pActwk->colino = 237;
-    *(Sint32 *)&pActwk->actfree[0] = 0;
+    pActwk->state.pillbug.velocity_x = 0;
 }
 
 static void a_roll(sprite_status *pActwk) {
@@ -178,7 +178,7 @@ static void a_roll1(sprite_status *pActwk) {
 
     if (!pActwk->colicnt) {
         if (a_move(pActwk)) {
-            if (*(Sint32 *)&pActwk->actfree[4] == 0)
+            if (pActwk->state.pillbug.variant == 0)
                 patchg(pActwk, pchg_e);
             else
                 patchg(pActwk, pchg_b);
@@ -201,13 +201,13 @@ static void a_roll1(sprite_status *pActwk) {
         actwk[0].cddat |= 2;
         actwk[0].cddat &= 239;
         actwk[0].cddat &= 223;
-        actwk[0].actfree[18] = 0;
+        actwk[0].player.jumping = 0;
 
         pActwk->colicnt = 0;
         lD1 &= 65535;
         lD1 = -lD1;
         lD1 <<= 8;
-        *(Sint32 *)&pActwk->actfree[0] = lD1;
+        pActwk->state.pillbug.velocity_x = lD1;
         pActwk->mstno.b.h = 4;
         pActwk->r_no0 = 22;
     }
@@ -236,15 +236,15 @@ static void a_speedset(Sint32 new_speed, Sint32 old_speed,
     if (!(pActwk->actflg & 1))
         new_speed = -new_speed;
 
-    *(Sint32 *)&pActwk->actfree[0] = new_speed;
+    pActwk->state.pillbug.velocity_x = new_speed;
 }
 
 static Sint16 a_move(sprite_status *pActwk) {
     Sint16 temp1, temp2;
     Sint16 ret;
 
-    pActwk->xposi.l += *(Sint32 *)&pActwk->actfree[0];
-    if (*(Sint32 *)&pActwk->actfree[0] >= 0)
+    pActwk->xposi.l += pActwk->state.pillbug.velocity_x;
+    if (pActwk->state.pillbug.velocity_x >= 0)
         temp1 = emycol_r(pActwk, pActwk->sprhs);
     else {
         temp1 = emycol_l(pActwk, -(char)pActwk->sprhs);
@@ -257,12 +257,12 @@ static Sint16 a_move(sprite_status *pActwk) {
             ret = -1;
         } else {
 
-            pActwk->xposi.l -= *(Sint32 *)&pActwk->actfree[0];
+            pActwk->xposi.l -= pActwk->state.pillbug.velocity_x;
             ret = 0;
         }
     } else {
 
-        pActwk->xposi.l -= *(Sint32 *)&pActwk->actfree[0];
+        pActwk->xposi.l -= pActwk->state.pillbug.velocity_x;
         ret = 0;
     }
     return ret;

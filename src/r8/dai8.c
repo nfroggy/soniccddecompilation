@@ -15,17 +15,17 @@
 
 static void act_init(sprite_status *actionwk);
 
-static char p00[47] = {0, 5, 5, 5, 5, 5, 4, 4, 4, 5, 5, 5, 5, 5, 4, 4,
+static char p00[48] = {0, 5, 5, 5, 5, 5, 4, 4, 4, 5, 5, 5, 5, 5, 4, 4,
                        4, 3, 3, 3, 3, 3, 2, 2, 2, 3, 3, 3, 3, 3, 2, 2,
-                       2, 1, 1, 1, 1, 1, 7, 7, 7, 1, 1, 1, 1, 1, 0};
-static char p01[152] = {
+                       2, 1, 1, 1, 1, 1, 7, 7, 7, 1, 1, 1, 1, 1, 0, -1};
+static char p01[153] = {
     0, 1, 1, 1, 1, 1, 7, 7, 7, 1, 1, 1, 1, 1, 2, 2, 2, 3, 3, 3, 3, 3,
     2, 2, 2, 3, 3, 3, 3, 3, 4, 4, 4, 5, 5, 5, 5, 5, 4, 4, 4, 5, 5, 5,
     5, 5, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6,
     6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6,
     6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 5, 5, 5, 5,
     5, 4, 4, 4, 5, 5, 5, 5, 5, 4, 4, 4, 3, 3, 3, 3, 3, 2, 2, 2, 3, 3,
-    3, 3, 3, 2, 2, 2, 1, 1, 1, 1, 1, 7, 7, 7, 1, 1, 1, 1, 1, 0};
+    3, 3, 3, 2, 2, 2, 1, 1, 1, 1, 1, 7, 7, 7, 1, 1, 1, 1, 1, 0, -1};
 static char *pchg[2] = {p00, p01};
 static sprite_pattern pat00 = {1, {{-16, -16, 0, SPRITE_DAI8_BASE}}};
 static sprite_pattern pat01 = {1, {{-16, -16, 0, SPRITE_DAI8_BASE + 1}}};
@@ -41,17 +41,17 @@ void dai8(sprite_status *actionwk) {
     Sint16 ano;
 
     if (actionwk->userflag.b.h < 0) {
-        ano = ((Sint16 *)actionwk)[24];
+        ano = actionwk->state.timed_platform.parent_slot;
         if (actwk[ano].actno != 44) {
             frameout(actionwk);
             return;
         }
-        if (((Sint16 *)actionwk)[25] != ((Sint16 *)&actwk[ano])[25]) {
+        if (actionwk->state.timed_platform.origin_x != actwk[ano].state.timed_platform.origin_x) {
 
             frameout(actionwk);
             return;
         }
-        if (((Sint16 *)actionwk)[26] != ((Sint16 *)&actwk[ano])[26]) {
+        if (actionwk->state.timed_platform.origin_y != actwk[ano].state.timed_platform.origin_y) {
 
             frameout(actionwk);
             return;
@@ -77,7 +77,7 @@ void dai8(sprite_status *actionwk) {
     }
     actionsub(actionwk);
     if (actionwk->userflag.b.h >= 0) {
-        frameout_s00(actionwk, ((Sint16 *)actionwk)[25]);
+        frameout_s00(actionwk, actionwk->state.timed_platform.origin_x);
     }
 }
 
@@ -99,7 +99,7 @@ static void act_init(sprite_status *actionwk) {
         a5tbl = tbl02;
         break;
     }
-    ((Sint16 *)actionwk)[23] = *a5tbl++;
+    actionwk->state.timed_platform.timer = *a5tbl++;
     act_init_sub(actionwk, actionwk);
 
     d6 = *a5tbl++;
@@ -109,9 +109,9 @@ static void act_init(sprite_status *actionwk) {
             break;
         }
         a1->actno = actionwk->actno;
-        ((Sint16 *)a1)[24] = (Uint16)(actionwk - actwk);
+        a1->state.timed_platform.parent_slot = (Uint16)(actionwk - actwk);
         a1->userflag.b.h = -1;
-        ((Sint16 *)a1)[23] = *a5tbl++;
+        a1->state.timed_platform.timer = *a5tbl++;
         a1->xposi.w.h = actionwk->xposi.w.h + *a5tbl++;
         a1->yposi.w.h = actionwk->yposi.w.h + *a5tbl++;
         act_init_sub(actionwk, a1);
@@ -128,12 +128,12 @@ void act_init_sub(sprite_status *actionwk, sprite_status *a6) {
     a6->patbase = pat_dai8;
     a6->patno = 6;
     a6->r_no0 = 2;
-    ((Sint16 *)a6)[25] = actionwk->xposi.w.h;
-    ((Sint16 *)a6)[26] = actionwk->yposi.w.h;
+    a6->state.timed_platform.origin_x = actionwk->xposi.w.h;
+    a6->state.timed_platform.origin_y = actionwk->yposi.w.h;
 }
 
 void act_wait(sprite_status *actionwk) {
-    if (--((Sint16 *)actionwk)[23] != 0)
+    if (--actionwk->state.timed_platform.timer != 0)
         return;
     actionwk->r_no0 += 2;
 }
@@ -141,22 +141,22 @@ void act_wait(sprite_status *actionwk) {
 void act_appear(sprite_status *actionwk) {
     patchg(actionwk, (Uint8 **)pchg);
     if (actionwk->patno == 0) {
-        ((Sint16 *)actionwk)[23] = 120;
+        actionwk->state.timed_platform.timer = 120;
         actionwk->r_no0 += 2;
     }
 }
 
 void act_on(sprite_status *actionwk) {
     if (ridechk(actionwk, &actwk[0]) != 0)
-        actionwk->actfree[21] = 255;
+        actionwk->state.timed_platform.ridden = 255;
     else
-        actionwk->actfree[21] = 0;
+        actionwk->state.timed_platform.ridden = 0;
 
-    if (--((Sint16 *)actionwk)[23] != 0)
+    if (--actionwk->state.timed_platform.timer != 0)
         return;
     actionwk->mstno.w = 511;
     actionwk->r_no0 += 2;
-    if (actionwk->actfree[21] != 0) {
+    if (actionwk->state.timed_platform.ridden != 0) {
         ride_on_clr(actionwk, &actwk[0]);
     }
 }
@@ -165,7 +165,7 @@ void act_off(sprite_status *actionwk) {
     patchg(actionwk, (Uint8 **)pchg);
 
     if (actionwk->patno == 0) {
-        ((Sint16 *)actionwk)[23] = 120;
+        actionwk->state.timed_platform.timer = 120;
         actionwk->r_no0 -= 2;
     }
 }

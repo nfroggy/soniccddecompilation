@@ -107,20 +107,20 @@ void konbea(sprite_status *pActwk) {
     if (!pActwk->userflag.b.h) {
 
         if (pActwk->userflag.b.l) {
-            pMainwk = &actwk[((Sint16 *)pActwk)[23]];
+            pMainwk = &actwk[pActwk->state.belt8.parent_slot];
 
             if (pMainwk->actno != 42) {
                 frameout(pActwk);
                 return;
             }
 
-            if (((Sint16 *)pActwk)[25] != ((Sint16 *)pMainwk)[25]) {
+            if (pActwk->state.belt8.origin_x != pMainwk->state.belt8.origin_x) {
 
                 frameout(pActwk);
                 return;
             }
 
-            if (((Sint16 *)pActwk)[26] != ((Sint16 *)pMainwk)[26]) {
+            if (pActwk->state.belt8.origin_y != pMainwk->state.belt8.origin_y) {
 
                 frameout(pActwk);
                 return;
@@ -131,7 +131,7 @@ void konbea(sprite_status *pActwk) {
         actionsub(pActwk);
 
         if (!(pActwk->userflag.b.l & 128)) {
-            frameout_s00(pActwk, ((Sint16 *)pActwk)[25]);
+            frameout_s00(pActwk, pActwk->state.belt8.origin_x);
         }
 
     } else {
@@ -145,7 +145,7 @@ static void a_init(sprite_status *pActwk) {
 
     pTbl = a_tbl0[pActwk->userflag.b.l];
 
-    ((Sint16 *)pActwk)[24] = *pTbl++;
+    pActwk->state.belt8.timer = *pTbl++;
     pNewact = pActwk;
     a_init_sub(pActwk, pNewact);
 
@@ -157,10 +157,10 @@ static void a_init(sprite_status *pActwk) {
         }
 
         pNewact->actno = pActwk->actno;
-        ((Sint16 *)pNewact)[23] = pActwk - actwk;
+        pNewact->state.belt8.parent_slot = pActwk - actwk;
         pNewact->userflag.b.h = pActwk->userflag.b.h;
         pNewact->userflag.b.l = -1;
-        ((Sint16 *)pNewact)[24] = *pTbl++;
+        pNewact->state.belt8.timer = *pTbl++;
         pNewact->xposi.w.h = pActwk->xposi.w.h + *pTbl++;
         pNewact->yposi.w.h = pActwk->yposi.w.h + *pTbl++;
         a_init_sub(pActwk, pNewact);
@@ -175,30 +175,30 @@ static void a_init_sub(sprite_status *pActwk, sprite_status *pNewact) {
     pNewact->sprvsize = 5;
     pNewact->sproffset = 844;
     pNewact->patbase = pat_konbea;
-    ((Sint16 *)pNewact)[25] = pActwk->xposi.w.h;
-    ((Sint16 *)pNewact)[26] = pActwk->yposi.w.h;
+    pNewact->state.belt8.origin_x = pActwk->xposi.w.h;
+    pNewact->state.belt8.origin_y = pActwk->yposi.w.h;
 }
 
 static void a_stop(sprite_status *pActwk) {
     pActwk->sprvsize = 5;
-    ((Sint16 *)pActwk)[24] = 120;
+    pActwk->state.belt8.timer = 120;
     pActwk->r_no0 += 2;
     a_stop1(pActwk);
 }
 
 static void a_stop1(sprite_status *pActwk) {
     if (ridechk(pActwk, &actwk[0])) {
-        pActwk->actfree[20] = 255;
+        pActwk->state.belt8.ridden = 255;
     } else {
-        pActwk->actfree[20] = 0;
+        pActwk->state.belt8.ridden = 0;
     }
 
-    if (!(--((Sint16 *)pActwk)[24])) {
+    if (!(--pActwk->state.belt8.timer)) {
         pActwk->sprvsize = 16;
         pActwk->mstno.w = 255;
         pActwk->r_no0 += 2;
 
-        if (pActwk->actfree[20]) {
+        if (pActwk->state.belt8.ridden) {
             ride_on_clr(pActwk, &actwk[0]);
         }
     }
@@ -216,20 +216,20 @@ static void move_version(sprite_status *pActwk) {
     sprite_status *pMainwk;
 
     if (pActwk->userflag.b.l) {
-        pMainwk = &actwk[((Sint16 *)pActwk)[23]];
+        pMainwk = &actwk[pActwk->state.belt8.parent_slot];
 
         if (pMainwk->actno != 42) {
             frameout(pActwk);
             return;
         }
 
-        if (((Sint16 *)pActwk)[24] != ((Sint16 *)pMainwk)[24]) {
+        if (pActwk->state.belt8.origin_x != pMainwk->state.belt8.origin_x) {
 
             frameout(pActwk);
             return;
         }
 
-        if (((Sint16 *)pActwk)[25] != ((Sint16 *)pMainwk)[25]) {
+        if (pActwk->state.belt8.origin_y != pMainwk->state.belt8.origin_y) {
 
             frameout(pActwk);
             return;
@@ -240,7 +240,7 @@ static void move_version(sprite_status *pActwk) {
     actionsub(pActwk);
 
     if (!(pActwk->userflag.b.l & 128)) {
-        frameout_s00(pActwk, ((Sint16 *)pActwk)[24]);
+        frameout_s00(pActwk, pActwk->state.belt8.origin_x);
     }
 }
 
@@ -261,12 +261,12 @@ static void b_init(sprite_status *pActwk) {
         }
 
         pNewact->actno = pActwk->actno;
-        ((Sint16 *)pNewact)[23] = pActwk - actwk;
+        pNewact->state.belt8.parent_slot = pActwk - actwk;
         pNewact->userflag.b.h = pActwk->userflag.b.h;
         pNewact->userflag.b.l = -1;
         pNewact->xposi.w.h = pActwk->xposi.w.h;
         pNewact->yposi.w.h = pActwk->yposi.w.h;
-        ((Sint16 *)pNewact)[28] = wk2;
+        pNewact->state.belt8.path.w.h = wk2;
         wk2 += wk1;
         b_init_sub(pActwk, pNewact);
     }
@@ -280,8 +280,8 @@ static void b_init_sub(sprite_status *pActwk, sprite_status *pNewact) {
     pNewact->sprvsize = 5;
     pNewact->sproffset = 844;
     pNewact->patbase = pat_konbea;
-    ((Sint16 *)pNewact)[24] = pActwk->xposi.w.h;
-    ((Sint16 *)pNewact)[25] = pActwk->yposi.w.h;
+    pNewact->state.belt8.origin_x = pActwk->xposi.w.h;
+    pNewact->state.belt8.origin_y = pActwk->yposi.w.h;
 }
 
 static void b_stop(sprite_status *pActwk) {
@@ -294,17 +294,17 @@ static void b_stop1(sprite_status *pActwk) {
     b_move(pActwk);
 
     if (ridechk(pActwk, &actwk[0])) {
-        pActwk->actfree[20] = 255;
+        pActwk->state.belt8.ridden = 255;
     } else {
-        pActwk->actfree[20] = 0;
+        pActwk->state.belt8.ridden = 0;
     }
 
-    if (((Sint16 *)pActwk)[28] == 344) {
+    if (pActwk->state.belt8.path.w.h == 344) {
         pActwk->r_no0 += 2;
         pActwk->sprvsize = 16;
-        ((Sint16 *)pActwk)[29] = 216;
+        pActwk->state.belt8.roll_timer = 216;
 
-        if (pActwk->actfree[20]) {
+        if (pActwk->state.belt8.ridden) {
             ride_on_clr(pActwk, &actwk[0]);
         }
     }
@@ -315,7 +315,7 @@ static void b_roll(sprite_status *pActwk) {
 
     b_move(pActwk);
 
-    if (--((Sint16 *)pActwk)[29] < 0) {
+    if (--pActwk->state.belt8.roll_timer < 0) {
         pActwk->patno = 0;
         pActwk->r_no0 = 2;
     } else {
@@ -336,16 +336,16 @@ static void b_move(sprite_status *pActwk) {
     char *pKonbeaTbl;
 
     xsav = pActwk->xposi.w.h;
-    idx = ((Sint16 *)pActwk)[28];
+    idx = pActwk->state.belt8.path.w.h;
     pKonbeaTbl = &konbea8tbl[idx * 2];
 
-    xwk = ((Sint16 *)pActwk)[24] + (Sint16)*pKonbeaTbl++;
-    ywk = ((Sint16 *)pActwk)[25] + (Sint16)*pKonbeaTbl++;
+    xwk = pActwk->state.belt8.origin_x + (Sint16)*pKonbeaTbl++;
+    ywk = pActwk->state.belt8.origin_y + (Sint16)*pKonbeaTbl++;
     pActwk->xposi.w.h = xwk;
     pActwk->yposi.w.h = ywk;
     pActwk->xspeed.w = xwk - xsav << 8;
 
-    if ((*(Sint32 *)&pActwk->actfree[8] += 65536) >= 29229056) {
-        *(Sint32 *)&pActwk->actfree[8] = 0;
+    if ((pActwk->state.belt8.path.l += 65536) >= 29229056) {
+        pActwk->state.belt8.path.l = 0;
     }
 }

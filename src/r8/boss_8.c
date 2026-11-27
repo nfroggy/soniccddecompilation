@@ -1,6 +1,8 @@
+#include <stddef.h>
 #include "../equ.h"
 #include "boss_8.h"
 #include "../action.h"
+#include "../actor_speed.h"
 #include "../actset.h"
 #include "../etc.h"
 #include "../io.h"
@@ -103,8 +105,8 @@ static void hane_rol_r(sprite_status *pActwk);
 static void rol_sound(sprite_status *pActwk);
 static Uint32 egg8hibana_ini(sprite_status *pActwk);
 static Uint32 egg8hibana_1(sprite_status *pActwk);
-static void make_meca(sprite_status *pActwk);
-static void make_hane(sprite_status *pActwk);
+static Sint32 make_meca(sprite_status *pActwk);
+static Sint32 make_hane(sprite_status *mechanism);
 static void make_hibana(sprite_status *pActwk);
 static void egg8_spd_set(sprite_status *pActwk, sprite_status *pMecawk);
 static void tobi_set(sprite_status *pActwk);
@@ -145,34 +147,34 @@ void egg8(sprite_status *pActwk) {
 
     pPlayerwk = &actwk[0];
 
-    if ((idx = ((Sint16 *)pActwk)[25]) != 0) {
+    if ((idx = pActwk->state.egg8.linked_slot) != 0) {
         pMecawk = &actwk[idx];
-        pMecawk->actfree[2] &= 159;
+        pMecawk->state.egg8.flags &= 159;
     } else {
         pMecawk = NULL;
     }
 
     egg8_warai_chk(pActwk);
 
-    if (pActwk->actfree[18] && --pActwk->actfree[18] == 0) {
+    if (pActwk->state.egg8.laugh_timer && --pActwk->state.egg8.laugh_timer == 0) {
         pActwk->mstno.b.h = 0;
     }
 
     egg8_colichk(pActwk, pPlayerwk, pMecawk);
 
-    if (pActwk->actfree[2] & 1) {
+    if (pActwk->state.egg8.flags & 1) {
         next_action(pActwk);
     }
-    pActwk->actfree[2] &= 254;
+    pActwk->state.egg8.flags &= 254;
 
     egg8_act_tbl[pActwk->r_no0 / 2](pActwk, pMecawk);
     patchg(pActwk, egg8_pchg);
 
-    colchg_boss8(&pActwk->actfree[19], &pActwk->actfree[20]);
+    colchg_boss8(&pActwk->state.egg8.palette_timer, &pActwk->state.egg8.palette_index);
 
-    pMecawk = &actwk[((Sint16 *)pActwk)[25]];
+    pMecawk = &actwk[pActwk->state.egg8.linked_slot];
 
-    if (!(pMecawk->actfree[18] / 2 & 1)) {
+    if (!pActwk->state.egg8.linked_slot || !(pMecawk->state.egg8.hit_cooldown / 2 & 1)) {
         actionsub(pActwk);
     }
 }
@@ -186,7 +188,7 @@ static void egg8_ini(sprite_status *pActwk, sprite_status *pMecawk) {
     pActwk->sproffset = 990;
     pActwk->patbase = egg8_pat;
 
-    pActwk->actfree[16] = 4;
+    pActwk->state.egg8.wing_count = 4;
     pActwk->yposi.w.h -= 256;
 }
 
@@ -197,13 +199,14 @@ static void egg8_scrset(sprite_status *pActwk, sprite_status *pMecawk) {
     if ((limwk = actwk[0].xposi.w.h - 160) >= scralim_left) {
         if (actwk[0].xposi.w.h >= 3840) {
 
+            if (make_meca(pActwk) != 0)
+                return;
             bossflag = bossstart = 8;
-            make_meca(pActwk);
 
-            pMecawk = &actwk[((Sint16 *)pActwk)[25]];
+            pMecawk = &actwk[pActwk->state.egg8.linked_slot];
             egg8_spd_set(pActwk, pMecawk);
 
-            pActwk->actfree[2] &= 253;
+            pActwk->state.egg8.flags &= 253;
             pActwk->r_no0 = 4;
 
             limwk = 3680;
@@ -214,45 +217,47 @@ static void egg8_scrset(sprite_status *pActwk, sprite_status *pMecawk) {
 }
 
 static void egg8_open1(sprite_status *pActwk, sprite_status *pMecawk) {
-    switch (pActwk->actfree[3]) {
+    if (!pMecawk->r_no0)
+        return;
+    switch (pActwk->state.egg8.phase) {
     case 1:
-        if (++((Sint16 *)pActwk)[23] == 240) {
+        if (++pActwk->state.egg8.timer.w == 240) {
 
             pActwk->yposi.w.h += 256;
 
             sub_sync(104);
             bossstart |= 128;
 
-            pActwk->actfree[0] = 0;
-            pActwk->actfree[1] = 0;
-            ++pActwk->actfree[3];
+            pActwk->state.egg8.timer.b.l = 0;
+            pActwk->state.egg8.timer.b.h = 0;
+            ++pActwk->state.egg8.phase;
             pActwk->mstno.b.h = 2;
         }
 
         break;
 
     case 2:
-        if ((Uint16)pActwk->actfree[0] % 3 == 0) {
+        if ((Uint16)pActwk->state.egg8.timer.b.l % 3 == 0) {
             fadein_boss8();
         }
 
-        ++pActwk->actfree[0];
-        if (pActwk->actfree[0] == 63) {
+        ++pActwk->state.egg8.timer.b.l;
+        if (pActwk->state.egg8.timer.b.l == 63) {
 
-            ++pActwk->actfree[3];
+            ++pActwk->state.egg8.phase;
             pActwk->mstno.b.h = 0;
-            pActwk->actfree[0] = 0;
+            pActwk->state.egg8.timer.b.l = 0;
         }
 
         break;
 
     case 3:
-        if (++pActwk->actfree[0] == 40) {
+        if (++pActwk->state.egg8.timer.b.l == 40) {
 
-            pActwk->actfree[2] |= 1;
-            pActwk->actfree[0] = 0;
+            pActwk->state.egg8.flags |= 1;
+            pActwk->state.egg8.timer.b.l = 0;
 
-            pActwk->actfree[2] |= 8;
+            pActwk->state.egg8.flags |= 8;
             pActwk->colino = 50;
             pActwk->colicnt = 2;
             pMecawk->colino = 51;
@@ -263,7 +268,7 @@ static void egg8_open1(sprite_status *pActwk, sprite_status *pMecawk) {
 
     default:
         pActwk->mstno.b.h = 5;
-        ++pActwk->actfree[3];
+        ++pActwk->state.egg8.phase;
 
         colorset2(7);
         colorset2(8);
@@ -275,48 +280,48 @@ static void egg8_open1(sprite_status *pActwk, sprite_status *pMecawk) {
 static void egg8_wait(sprite_status *pActwk, sprite_status *pMecawk) {
     Uint8 wk;
 
-    ++pActwk->actfree[0];
-    wk = pActwk->actfree[14];
-    if (pActwk->actfree[0] == wk) {
+    ++pActwk->state.egg8.timer.b.l;
+    wk = pActwk->state.egg8.parameter.b.l;
+    if (pActwk->state.egg8.timer.b.l == wk) {
 
-        pActwk->actfree[0] = 0;
-        pActwk->actfree[2] |= 1;
+        pActwk->state.egg8.timer.b.l = 0;
+        pActwk->state.egg8.flags |= 1;
     }
 }
 
 static void egg8_move_r(sprite_status *pActwk, sprite_status *pMecawk) {
-    pActwk->xposi.l += ((Sint32 *)pActwk)[14];
-    if (pActwk->xposi.w.h >= ((Sint16 *)pActwk)[30]) {
+    pActwk->xposi.l += pActwk->state.egg8.velocity_x;
+    if (pActwk->xposi.w.h >= pActwk->state.egg8.parameter.w) {
 
-        pActwk->xposi.w.h = ((Sint16 *)pActwk)[30];
-        pActwk->actfree[2] |= 1;
+        pActwk->xposi.w.h = pActwk->state.egg8.parameter.w;
+        pActwk->state.egg8.flags |= 1;
     }
 }
 
 static void egg8_move_l(sprite_status *pActwk, sprite_status *pMecawk) {
-    pActwk->xposi.l -= ((Sint32 *)pActwk)[14];
-    if (pActwk->xposi.w.h <= ((Sint16 *)pActwk)[30]) {
+    pActwk->xposi.l -= pActwk->state.egg8.velocity_x;
+    if (pActwk->xposi.w.h <= pActwk->state.egg8.parameter.w) {
 
-        pActwk->xposi.w.h = ((Sint16 *)pActwk)[30];
-        pActwk->actfree[2] |= 1;
+        pActwk->xposi.w.h = pActwk->state.egg8.parameter.w;
+        pActwk->state.egg8.flags |= 1;
     }
 }
 
 static void egg8_move_d(sprite_status *pActwk, sprite_status *pMecawk) {
-    pActwk->yposi.l += ((Sint32 *)pActwk)[4];
-    if (pActwk->yposi.w.h >= ((Sint16 *)pActwk)[30]) {
+    pActwk->yposi.l += actor_packed_speed(pActwk);
+    if (pActwk->yposi.w.h >= pActwk->state.egg8.parameter.w) {
 
-        pActwk->yposi.w.h = ((Sint16 *)pActwk)[30];
-        pActwk->actfree[2] |= 1;
+        pActwk->yposi.w.h = pActwk->state.egg8.parameter.w;
+        pActwk->state.egg8.flags |= 1;
     }
 }
 
 static void egg8_move_u(sprite_status *pActwk, sprite_status *pMecawk) {
-    pActwk->yposi.l -= ((Sint32 *)pActwk)[4];
-    if (pActwk->yposi.w.h <= ((Sint16 *)pActwk)[30]) {
+    pActwk->yposi.l -= actor_packed_speed(pActwk);
+    if (pActwk->yposi.w.h <= pActwk->state.egg8.parameter.w) {
 
-        pActwk->yposi.w.h = ((Sint16 *)pActwk)[30];
-        pActwk->actfree[2] |= 1;
+        pActwk->yposi.w.h = pActwk->state.egg8.parameter.w;
+        pActwk->state.egg8.flags |= 1;
     }
 }
 
@@ -326,9 +331,9 @@ static void egg8_move_c(sprite_status *pActwk, sprite_status *pMecawk) {
 
     sw = 110;
 
-    if (!pActwk->actfree[3]) {
+    if (!pActwk->state.egg8.phase) {
 
-        pActwk->actfree[3] = 2;
+        pActwk->state.egg8.phase = 2;
 
         if (pActwk->xposi.w.h <= 3840) {
 
@@ -337,247 +342,247 @@ static void egg8_move_c(sprite_status *pActwk, sprite_status *pMecawk) {
             sw = 108;
         }
     } else {
-        if (!(pActwk->actfree[3] & 1)) {
+        if (!(pActwk->state.egg8.phase & 1)) {
 
-            pActwk->xposi.l -= ((Sint32 *)pActwk)[14];
+            pActwk->xposi.l -= pActwk->state.egg8.velocity_x;
 
-            if ((xOfs = ((Sint16 *)pActwk)[26]) < pActwk->xposi.w.h)
+            if ((xOfs = pActwk->state.egg8.offset_x) < pActwk->xposi.w.h)
                 return;
 
         } else {
-            pActwk->xposi.l += ((Sint32 *)pActwk)[14];
+            pActwk->xposi.l += pActwk->state.egg8.velocity_x;
 
-            if ((xOfs = ((Sint16 *)pActwk)[26]) > pActwk->xposi.w.h)
+            if ((xOfs = pActwk->state.egg8.offset_x) > pActwk->xposi.w.h)
                 return;
         }
 
         pActwk->xposi.w.h = xOfs;
 
-        if (!((Sint16 *)pActwk)[30]) {
+        if (!pActwk->state.egg8.parameter.w) {
 
-            pActwk->actfree[2] |= 1;
-        } else if (!(--((Sint16 *)pActwk)[30])) {
+            pActwk->state.egg8.flags |= 1;
+        } else if (!(--pActwk->state.egg8.parameter.w)) {
             sw = 99;
         } else {
-            if (!(pActwk->actfree[3] & 1)) {
+            if (!(pActwk->state.egg8.phase & 1)) {
                 sw = 114;
             } else {
                 sw = 108;
             }
 
-            pActwk->actfree[3] ^= 1;
+            pActwk->state.egg8.phase ^= 1;
         }
     }
 
     switch (sw) {
 
     case 108:
-        pActwk->actfree[3] &= 254;
-        ((Sint16 *)pActwk)[26] = 3716;
+        pActwk->state.egg8.phase &= 254;
+        pActwk->state.egg8.offset_x = 3716;
         break;
 
     case 114:
-        pActwk->actfree[3] |= 1;
-        ((Sint16 *)pActwk)[26] = 3964;
+        pActwk->state.egg8.phase |= 1;
+        pActwk->state.egg8.offset_x = 3964;
         break;
 
     case 99:
-        pActwk->actfree[3] ^= 1;
-        ((Sint16 *)pActwk)[26] = 3840;
+        pActwk->state.egg8.phase ^= 1;
+        pActwk->state.egg8.offset_x = 3840;
         break;
     }
 }
 
 static void egg8_move_escu(sprite_status *pActwk, sprite_status *pMecawk) {
-    if (!pActwk->actfree[3]) {
+    if (!pActwk->state.egg8.phase) {
         egg8_hane_chg3(pActwk, pMecawk);
-        pActwk->actfree[2] &= 254;
-        pActwk->actfree[3] = 1;
+        pActwk->state.egg8.flags &= 254;
+        pActwk->state.egg8.phase = 1;
     }
 
     pActwk->yposi.l -= 81920;
-    if (pActwk->yposi.w.h <= ((Sint16 *)pActwk)[30]) {
+    if (pActwk->yposi.w.h <= pActwk->state.egg8.parameter.w) {
 
-        pActwk->yposi.w.h = ((Sint16 *)pActwk)[30];
-        pActwk->actfree[2] |= 1;
+        pActwk->yposi.w.h = pActwk->state.egg8.parameter.w;
+        pActwk->state.egg8.flags |= 1;
     }
 }
 
 static void egg8_hane_roll(sprite_status *pActwk, sprite_status *pMecawk) {
-    if (!(pMecawk->actfree[16] & 64)) {
-        pMecawk->actfree[2] |= 16;
-        pMecawk->actfree[3] = 0;
-        pMecawk->actfree[1] = 0;
+    if (!(pMecawk->state.egg8.roll_flags & 64)) {
+        pMecawk->state.egg8.flags |= 16;
+        pMecawk->state.egg8.phase = 0;
+        pMecawk->state.egg8.timer.b.h = 0;
     }
 
-    pActwk->actfree[2] |= 1;
+    pActwk->state.egg8.flags |= 1;
 }
 
 static void egg8_hane_stop(sprite_status *pActwk, sprite_status *pMecawk) {
-    if (!pActwk->actfree[3]) {
+    if (!pActwk->state.egg8.phase) {
 
-        ++pActwk->actfree[3];
-        pMecawk->actfree[2] |= 16;
-        pMecawk->actfree[16] &= 127;
-        pMecawk->actfree[3] = 0;
-        pMecawk->actfree[1] = 0;
+        ++pActwk->state.egg8.phase;
+        pMecawk->state.egg8.flags |= 16;
+        pMecawk->state.egg8.roll_flags &= 127;
+        pMecawk->state.egg8.phase = 0;
+        pMecawk->state.egg8.timer.b.h = 0;
 
-        if (pActwk->actfree[16] == 2) {
+        if (pActwk->state.egg8.wing_count == 2) {
 
-            pMecawk->actfree[12] = 8;
+            pMecawk->state.egg8.target_pattern = 8;
         } else {
-            pMecawk->actfree[12] = 4;
+            pMecawk->state.egg8.target_pattern = 4;
         }
     }
 
-    if (pMecawk->actfree[16] & 128) {
+    if (pMecawk->state.egg8.roll_flags & 128) {
 
-        pActwk->actfree[2] |= 1;
+        pActwk->state.egg8.flags |= 1;
     }
 }
 
 static void egg8_hane_chg1(sprite_status *pActwk, sprite_status *pMecawk) {
-    pMecawk->actfree[3] = 0;
-    pMecawk->actfree[0] = 0;
-    pMecawk->actfree[1] = 0;
-    pMecawk->actfree[16] |= 160;
-    pMecawk->actfree[16] &= 191;
+    pMecawk->state.egg8.phase = 0;
+    pMecawk->state.egg8.timer.b.l = 0;
+    pMecawk->state.egg8.timer.b.h = 0;
+    pMecawk->state.egg8.roll_flags |= 160;
+    pMecawk->state.egg8.roll_flags &= 191;
     pMecawk->r_no0 = 4;
 
-    pActwk->actfree[0] = 0;
-    pActwk->actfree[1] = 0;
-    pActwk->actfree[2] |= 1;
+    pActwk->state.egg8.timer.b.l = 0;
+    pActwk->state.egg8.timer.b.h = 0;
+    pActwk->state.egg8.flags |= 1;
 }
 
 static void egg8_hane_chg2(sprite_status *pActwk, sprite_status *pMecawk) {
     soundset(201);
 
-    pMecawk->actfree[3] = 0;
-    pMecawk->actfree[0] = 0;
-    pMecawk->actfree[1] = 0;
+    pMecawk->state.egg8.phase = 0;
+    pMecawk->state.egg8.timer.b.l = 0;
+    pMecawk->state.egg8.timer.b.h = 0;
     pMecawk->r_no0 = 6;
 
-    pActwk->actfree[2] |= 1;
+    pActwk->state.egg8.flags |= 1;
 }
 
 static void egg8_hane_chg3(sprite_status *pActwk, sprite_status *pMecawk) {
-    pMecawk->actfree[3] = 0;
-    pMecawk->actfree[0] = 0;
-    pMecawk->actfree[1] = 0;
+    pMecawk->state.egg8.phase = 0;
+    pMecawk->state.egg8.timer.b.l = 0;
+    pMecawk->state.egg8.timer.b.h = 0;
     pMecawk->r_no0 = 8;
 
-    pActwk->actfree[2] |= 1;
+    pActwk->state.egg8.flags |= 1;
 }
 
 static void egg8_hane_fire(sprite_status *pActwk, sprite_status *pMecawk) {
-    switch (pActwk->actfree[3]) {
+    switch (pActwk->state.egg8.phase) {
 
     case 1:
-        ((Sint16 *)pActwk)[30] = 316;
+        pActwk->state.egg8.parameter.w = 316;
         egg8_move_u(pActwk, pMecawk);
 
-        if (pActwk->actfree[2] & 1) {
+        if (pActwk->state.egg8.flags & 1) {
 
-            ++pActwk->actfree[3];
+            ++pActwk->state.egg8.phase;
         }
 
-        pActwk->actfree[2] &= 254;
+        pActwk->state.egg8.flags &= 254;
         break;
 
     case 2:
-        if (pMecawk->actfree[19] == pActwk->actfree[16] * 2) {
+        if (pMecawk->state.egg8.wings_ready == pActwk->state.egg8.wing_count * 2) {
 
-            pActwk->actfree[2] |= 1;
+            pActwk->state.egg8.flags |= 1;
         }
         break;
 
     default:
-        ++pActwk->actfree[3];
-        pMecawk->actfree[3] = 0;
-        pMecawk->actfree[0] = 0;
-        pMecawk->actfree[1] = 0;
+        ++pActwk->state.egg8.phase;
+        pMecawk->state.egg8.phase = 0;
+        pMecawk->state.egg8.timer.b.l = 0;
+        pMecawk->state.egg8.timer.b.h = 0;
         pMecawk->r_no0 = 10;
-        pMecawk->actfree[19] = 0;
-        pMecawk->actfree[20] = 0;
+        pMecawk->state.egg8.wings_ready = 0;
+        pMecawk->state.egg8.wings_fired = 0;
         break;
     }
 }
 
 static void egg8_hane_reset(sprite_status *pActwk, sprite_status *pMecawk) {
-    pMecawk->actfree[3] = 0;
-    pMecawk->actfree[0] = 0;
-    pMecawk->actfree[1] = 0;
+    pMecawk->state.egg8.phase = 0;
+    pMecawk->state.egg8.timer.b.l = 0;
+    pMecawk->state.egg8.timer.b.h = 0;
     pMecawk->r_no0 = 12;
 
-    pActwk->actfree[2] |= 1;
+    pActwk->state.egg8.flags |= 1;
 }
 
 static void egg8_spin_d(sprite_status *pActwk, sprite_status *pMecawk) {
     Sint32 tateini = 0;
 
-    if (!pActwk->actfree[3]) {
+    if (!pActwk->state.egg8.phase) {
 
-        if (pActwk->actfree[16] == 4) {
+        if (pActwk->state.egg8.wing_count == 4) {
 
-            pMecawk->actfree[12] = 8;
+            pMecawk->state.egg8.target_pattern = 8;
 
             tateini = 1;
         } else {
             if (actwk[0].xposi.w.h < pActwk->xposi.w.h) {
 
-                pMecawk->actfree[12] = 8;
+                pMecawk->state.egg8.target_pattern = 8;
 
-                ((Sint16 *)pActwk)[30] = 3964;
-                pActwk->actfree[3] = 1;
+                pActwk->state.egg8.parameter.w = 3964;
+                pActwk->state.egg8.phase = 1;
             } else {
-                if (pActwk->actfree[16] != 3) {
+                if (pActwk->state.egg8.wing_count != 3) {
 
-                    pMecawk->actfree[12] = 4;
+                    pMecawk->state.egg8.target_pattern = 4;
                 } else {
-                    pMecawk->actfree[12] = 0;
+                    pMecawk->state.egg8.target_pattern = 0;
                 }
 
-                ((Sint16 *)pActwk)[30] = 3716;
-                pActwk->actfree[3] = 2;
+                pActwk->state.egg8.parameter.w = 3716;
+                pActwk->state.egg8.phase = 2;
             }
         }
     }
 
-    if (pActwk->actfree[3] == 3) {
+    if (pActwk->state.egg8.phase == 3) {
 
         tateini = 2;
-    } else if (pActwk->actfree[3]) {
-        if (pActwk->actfree[3] == 1) {
+    } else if (pActwk->state.egg8.phase) {
+        if (pActwk->state.egg8.phase == 1) {
 
             egg8_move_r(pActwk, pMecawk);
         } else {
             egg8_move_l(pActwk, pMecawk);
         }
 
-        if (pActwk->actfree[2] & 1) {
+        if (pActwk->state.egg8.flags & 1) {
             tateini = 1;
         }
 
-        pActwk->actfree[2] &= 254;
+        pActwk->state.egg8.flags &= 254;
     }
 
     switch (tateini) {
 
     case 1:
-        pMecawk->actfree[2] |= 16;
-        pMecawk->actfree[16] &= 127;
-        pMecawk->actfree[3] = 0;
-        pMecawk->actfree[1] = 0;
+        pMecawk->state.egg8.flags |= 16;
+        pMecawk->state.egg8.roll_flags &= 127;
+        pMecawk->state.egg8.phase = 0;
+        pMecawk->state.egg8.timer.b.h = 0;
 
-        ((Sint16 *)pActwk)[30] = 416;
-        pActwk->actfree[3] = 3;
+        pActwk->state.egg8.parameter.w = 416;
+        pActwk->state.egg8.phase = 3;
 
     case 2:
         egg8_move_d(pActwk, pMecawk);
 
-        if (pActwk->actfree[2] & 1) {
+        if (pActwk->state.egg8.flags & 1) {
 
-            pActwk->actfree[3] = 0;
+            pActwk->state.egg8.phase = 0;
         }
         break;
     }
@@ -599,99 +604,99 @@ static void egg8_spin_r(sprite_status *pActwk, sprite_status *pMecawk) {
     Sint16 *pSpinTbl, xwk, ywk;
     Uint8 hanecntwk, para0wk;
 
-    if ((char)pActwk->actfree[3] >= 5) {
+    if ((char)pActwk->state.egg8.phase >= 5) {
 
         pMecawk->r_no0 = 2;
-        pMecawk->actfree[3] = 0;
-        pMecawk->actfree[1] = 0;
+        pMecawk->state.egg8.phase = 0;
+        pMecawk->state.egg8.timer.b.h = 0;
 
-        pActwk->actfree[3] = 0;
-        pActwk->actfree[0] = 0;
-        pActwk->actfree[1] = 0;
-        pActwk->actfree[2] |= 1;
-    } else if (pActwk->actfree[3] & 128) {
+        pActwk->state.egg8.phase = 0;
+        pActwk->state.egg8.timer.b.l = 0;
+        pActwk->state.egg8.timer.b.h = 0;
+        pActwk->state.egg8.flags |= 1;
+    } else if (pActwk->state.egg8.phase & 128) {
 
-        if (++pActwk->actfree[0] == 60) {
-            pActwk->actfree[0] = 0;
-            pActwk->actfree[3] &= 127;
+        if (++pActwk->state.egg8.timer.b.l == 60) {
+            pActwk->state.egg8.timer.b.l = 0;
+            pActwk->state.egg8.phase &= 127;
         }
 
     } else {
-        if (!pActwk->actfree[3]) {
+        if (!pActwk->state.egg8.phase) {
 
-            pActwk->actfree[0] = 0;
-            pActwk->actfree[15] = 0;
+            pActwk->state.egg8.timer.b.l = 0;
+            pActwk->state.egg8.parameter.b.h = 0;
 
-            if ((pActwk->actfree[16] == 4 &&
+            if ((pActwk->state.egg8.wing_count == 4 &&
                  actwk[0].xposi.w.h >= pActwk->xposi.w.h) ||
-                (pActwk->actfree[16] != 4 && pActwk->xposi.w.h < 3840)) {
-                pActwk->actfree[1] = 0;
-                pActwk->actfree[3] = 2;
+                (pActwk->state.egg8.wing_count != 4 && pActwk->xposi.w.h < 3840)) {
+                pActwk->state.egg8.timer.b.h = 0;
+                pActwk->state.egg8.phase = 2;
             } else {
-                pActwk->actfree[1] = 7;
-                pActwk->actfree[3] = 1;
+                pActwk->state.egg8.timer.b.h = 7;
+                pActwk->state.egg8.phase = 1;
             }
 
             pMecawk->r_no0 = 14;
-            pMecawk->actfree[3] = 0;
-            pMecawk->actfree[1] = 0;
+            pMecawk->state.egg8.phase = 0;
+            pMecawk->state.egg8.timer.b.h = 0;
         }
 
-        if (++pActwk->actfree[0] == 20) {
+        if (++pActwk->state.egg8.timer.b.l == 20) {
 
-            ++((char *)pActwk)[61];
+            ++pActwk->state.egg8.parameter.b.h;
 
-            if (!(((char *)pActwk)[61] & 1)) {
+            if (!(pActwk->state.egg8.parameter.b.h & 1)) {
                 sub_sync(126);
             }
 
-            pActwk->actfree[0] = 0;
+            pActwk->state.egg8.timer.b.l = 0;
 
-            pSpinTbl = spin_tbl[pActwk->actfree[16]];
-            pSpinTbl += (pActwk->actfree[1] & 15) * 2;
+            pSpinTbl = spin_tbl[pActwk->state.egg8.wing_count];
+            pSpinTbl += (pActwk->state.egg8.timer.b.h & 15) * 2;
 
             xwk = *pSpinTbl++;
             ywk = *pSpinTbl++;
 
-            if (pActwk->actfree[3] & 1) {
+            if (pActwk->state.egg8.phase & 1) {
 
-                pMecawk->actfree[2] |= 64;
+                pMecawk->state.egg8.flags |= 64;
                 xwk *= -1;
                 ywk *= -1;
             } else {
-                pMecawk->actfree[2] |= 32;
+                pMecawk->state.egg8.flags |= 32;
             }
 
             pActwk->xposi.w.h += xwk;
             pActwk->yposi.w.h += ywk;
 
-            hanecntwk = pActwk->actfree[16];
-            para0wk = ((char *)pActwk)[61];
+            hanecntwk = pActwk->state.egg8.wing_count;
+            para0wk = pActwk->state.egg8.parameter.b.h;
 
             if ((hanecntwk == 4 && (para0wk == 4 || para0wk == 12)) ||
                 (hanecntwk != 4 && (para0wk == 4 || para0wk == 8))) {
-                if ((char)pActwk->actfree[3] >= 3) {
+                if ((char)pActwk->state.egg8.phase >= 3) {
 
-                    pActwk->actfree[3] = 133;
+                    pActwk->state.egg8.phase = 133;
 
-                    if (pActwk->actfree[3] & 1) {
+                    if (pActwk->state.egg8.phase & 1) {
 
-                        --pActwk->actfree[1];
+                        --pActwk->state.egg8.timer.b.h;
                     } else {
-                        ++pActwk->actfree[1];
+                        ++pActwk->state.egg8.timer.b.h;
                     }
-                } else if (pActwk->actfree[3] == 1) {
+                } else if (pActwk->state.egg8.phase == 1) {
 
-                    pActwk->actfree[3] = 132;
+                    pActwk->state.egg8.phase = 132;
                 } else {
-                    pActwk->actfree[3] = 131;
+                    pActwk->state.egg8.phase = 131;
                 }
             } else {
-                if (pActwk->actfree[3] & 1) {
+                if (pActwk->state.egg8.phase & 1) {
 
-                    --pActwk->actfree[1];
+                    --pActwk->state.egg8.timer.b.h;
                 } else {
-                    ++pActwk->actfree[1];
+                    ++pActwk->state.egg8.timer.b.h;
                 }
             }
         }
@@ -699,24 +704,24 @@ static void egg8_spin_r(sprite_status *pActwk, sprite_status *pMecawk) {
 }
 
 static void egg8_target(sprite_status *pActwk, sprite_status *pMecawk) {
-    if (!pActwk->actfree[3]) {
+    if (!pActwk->state.egg8.phase) {
 
         egg8target_ini(pActwk, pMecawk);
     }
 
-    if (!(pActwk->actfree[3] & 2)) {
+    if (!(pActwk->state.egg8.phase & 2)) {
 
         egg8target_roll(pActwk, pMecawk);
     }
 
-    if (!(pActwk->actfree[3] & 4)) {
+    if (!(pActwk->state.egg8.phase & 4)) {
 
         egg8target_move(pActwk, pMecawk);
     }
 
-    if (pActwk->actfree[3] == 7) {
+    if (pActwk->state.egg8.phase == 7) {
 
-        pActwk->actfree[2] |= 1;
+        pActwk->state.egg8.flags |= 1;
     }
 }
 
@@ -724,32 +729,32 @@ static void egg8target_ini(sprite_status *pActwk, sprite_status *pMecawk) {
     Sint16 xPos, xSav;
     int_union xwk, ywk;
 
-    pActwk->actfree[3] |= 1;
+    pActwk->state.egg8.phase |= 1;
     xwk.w.l = xSav = xPos = actwk[0].xposi.w.h - pActwk->xposi.w.h;
 
     if (xSav < 0) {
         xPos *= -1;
     }
 
-    pMecawk->actfree[2] |= 16;
-    pMecawk->actfree[16] &= 127;
-    pMecawk->actfree[3] = 0;
-    pMecawk->actfree[1] = 0;
+    pMecawk->state.egg8.flags |= 16;
+    pMecawk->state.egg8.roll_flags &= 127;
+    pMecawk->state.egg8.phase = 0;
+    pMecawk->state.egg8.timer.b.h = 0;
 
     if (xPos < 64) {
 
         xwk.l = xwk.w.l;
         xwk.l = xwk.l * 16 / 90 * 4096;
-        ((Sint32 *)pActwk)[14] = xwk.l;
+        pActwk->state.egg8.velocity_x = xwk.l;
 
         ywk.l = (380 - pActwk->yposi.w.h) * 16 / 90 * 4096;
-        ((Sint32 *)pActwk)[4] = ywk.l;
+        actor_set_packed_speed(pActwk, ywk.l);
 
-        if (pActwk->actfree[16] != 2) {
+        if (pActwk->state.egg8.wing_count != 2) {
 
-            pMecawk->actfree[12] = 4;
+            pMecawk->state.egg8.target_pattern = 4;
         } else {
-            pMecawk->actfree[12] = 6;
+            pMecawk->state.egg8.target_pattern = 6;
         }
     } else {
         if (xSav >= 0) {
@@ -761,133 +766,133 @@ static void egg8target_ini(sprite_status *pActwk, sprite_status *pMecawk) {
 
         xwk.l = xwk.w.l;
         xwk.l = xwk.l * 16 / 90 * 4096;
-        ((Sint32 *)pActwk)[14] = xwk.l;
+        pActwk->state.egg8.velocity_x = xwk.l;
 
         ywk.l = (394 - pActwk->yposi.w.h) * 16 / 90 * 4096;
-        ((Sint32 *)pActwk)[4] = ywk.l;
+        actor_set_packed_speed(pActwk, ywk.l);
 
-        if (pActwk->actfree[16] != 2 && xSav >= 0) {
-            pMecawk->actfree[12] = 2;
+        if (pActwk->state.egg8.wing_count != 2 && xSav >= 0) {
+            pMecawk->state.egg8.target_pattern = 2;
         } else {
-            pMecawk->actfree[12] = 6;
+            pMecawk->state.egg8.target_pattern = 6;
         }
     }
 }
 
 static void egg8target_roll(sprite_status *pActwk, sprite_status *pMecawk) {
-    if (pMecawk->actfree[16] & 128) {
+    if (pMecawk->state.egg8.roll_flags & 128) {
 
-        pActwk->actfree[3] |= 2;
+        pActwk->state.egg8.phase |= 2;
     }
 }
 
 static void egg8target_move(sprite_status *pActwk, sprite_status *pMecawk) {
     Sint16 ywk;
 
-    if (!(pMecawk->actfree[12] & 3)) {
+    if (!(pMecawk->state.egg8.target_pattern & 3)) {
         ywk = 380;
     } else {
         ywk = 394;
     }
 
-    pActwk->xposi.l += ((Sint32 *)pActwk)[14];
-    pActwk->yposi.l += ((Sint32 *)pActwk)[4];
+    pActwk->xposi.l += pActwk->state.egg8.velocity_x;
+    pActwk->yposi.l += actor_packed_speed(pActwk);
 
     if (pActwk->yposi.w.h >= ywk) {
 
         pActwk->yposi.w.h = ywk;
-        ((Sint32 *)pActwk)[14] *= -1;
-        ((Sint32 *)pActwk)[4] *= -1;
-        pActwk->actfree[3] |= 4;
+        pActwk->state.egg8.velocity_x *= -1;
+        actor_set_packed_speed(pActwk, actor_packed_speed(pActwk) * -1);
+        pActwk->state.egg8.phase |= 4;
     }
 }
 
 static void egg8_targetreset(sprite_status *pActwk, sprite_status *pMecawk) {
-    pActwk->xposi.l += ((Sint32 *)pActwk)[14];
-    pActwk->yposi.l += ((Sint32 *)pActwk)[4];
+    pActwk->xposi.l += pActwk->state.egg8.velocity_x;
+    pActwk->yposi.l += actor_packed_speed(pActwk);
 
     if (pActwk->yposi.w.h <= 316) {
 
         pActwk->yposi.w.h = 316;
-        pActwk->actfree[3] = 0;
-        pActwk->actfree[2] |= 1;
+        pActwk->state.egg8.phase = 0;
+        pActwk->state.egg8.flags |= 1;
 
         egg8_spd_set(pActwk, pMecawk);
     }
 }
 
 static void egg8_tobi_d(sprite_status *pActwk, sprite_status *pMecawk) {
-    if (pActwk->actfree[3] == 0 || pActwk->actfree[3] > 5) {
+    if (pActwk->state.egg8.phase == 0 || pActwk->state.egg8.phase > 5) {
 
         if (pActwk->xposi.w.h > actwk[0].xposi.w.h) {
 
-            ((Sint16 *)pActwk)[30] = 3964;
-            pActwk->actfree[3] = 1;
+            pActwk->state.egg8.parameter.w = 3964;
+            pActwk->state.egg8.phase = 1;
         } else {
-            ((Sint16 *)pActwk)[30] = 3716;
-            pActwk->actfree[3] = 2;
+            pActwk->state.egg8.parameter.w = 3716;
+            pActwk->state.egg8.phase = 2;
         }
     }
 
-    if (pActwk->actfree[3] == 1) {
+    if (pActwk->state.egg8.phase == 1) {
 
         egg8_move_r(pActwk, pMecawk);
-    } else if (pActwk->actfree[3] == 2) {
+    } else if (pActwk->state.egg8.phase == 2) {
 
         egg8_move_l(pActwk, pMecawk);
     }
 
-    if (pActwk->actfree[3] == 1 || pActwk->actfree[3] == 2) {
+    if (pActwk->state.egg8.phase == 1 || pActwk->state.egg8.phase == 2) {
 
-        if (!(pActwk->actfree[2] & 1))
+        if (!(pActwk->state.egg8.flags & 1))
             return;
 
-        pActwk->actfree[2] &= 254;
+        pActwk->state.egg8.flags &= 254;
 
-        pMecawk->actfree[2] |= 16;
-        pMecawk->actfree[16] &= 127;
-        pMecawk->actfree[12] = 8;
-        pMecawk->actfree[3] = 0;
-        pMecawk->actfree[1] = 0;
+        pMecawk->state.egg8.flags |= 16;
+        pMecawk->state.egg8.roll_flags &= 127;
+        pMecawk->state.egg8.target_pattern = 8;
+        pMecawk->state.egg8.phase = 0;
+        pMecawk->state.egg8.timer.b.h = 0;
 
-        pActwk->actfree[3] = 3;
+        pActwk->state.egg8.phase = 3;
     }
 
-    if (pActwk->actfree[3] == 3) {
+    if (pActwk->state.egg8.phase == 3) {
 
-        if (!(pMecawk->actfree[16] & 128))
+        if (!(pMecawk->state.egg8.roll_flags & 128))
             return;
 
-        ((Sint16 *)pActwk)[30] = 312;
+        pActwk->state.egg8.parameter.w = 312;
 
-        pActwk->actfree[3] = 4;
+        pActwk->state.egg8.phase = 4;
     }
 
-    if (pActwk->actfree[3] == 4 || pActwk->actfree[3] > 5) {
+    if (pActwk->state.egg8.phase == 4 || pActwk->state.egg8.phase > 5) {
 
         egg8_move_d(pActwk, pMecawk);
 
-        if (!(pActwk->actfree[2] & 1))
+        if (!(pActwk->state.egg8.flags & 1))
             return;
 
-        pActwk->actfree[2] &= 254;
+        pActwk->state.egg8.flags &= 254;
 
-        pActwk->actfree[3] = 5;
-        ((Sint16 *)pActwk)[26] = 0;
-        ((Sint16 *)pActwk)[27] = -104;
-        ((Sint16 *)pActwk)[23] = 16384;
+        pActwk->state.egg8.phase = 5;
+        pActwk->state.egg8.offset_x = 0;
+        pActwk->state.egg8.offset_y = -104;
+        pActwk->state.egg8.timer.w = 16384;
     }
 
-    if (pActwk->actfree[3] == 5) {
+    if (pActwk->state.egg8.phase == 5) {
 
         tobi_set(pActwk);
-        pActwk->xposi.w.h -= ((Sint16 *)pActwk)[26];
-        ((Sint16 *)pActwk)[26] = 0;
+        pActwk->xposi.w.h -= pActwk->state.egg8.offset_x;
+        pActwk->state.egg8.offset_x = 0;
 
-        if (((Sint16 *)pActwk)[23] == -32768) {
+        if (pActwk->state.egg8.timer.w == -32768) {
 
-            pActwk->actfree[3] = 0;
-            pActwk->actfree[2] |= 1;
+            pActwk->state.egg8.phase = 0;
+            pActwk->state.egg8.flags |= 1;
 
             soundset(180);
         }
@@ -897,46 +902,46 @@ static void egg8_tobi_d(sprite_status *pActwk, sprite_status *pMecawk) {
 static void egg8_tobi(sprite_status *pActwk, sprite_status *pMecawk) {
     Sint16 xwk;
 
-    if ((char)pActwk->actfree[3] < 5) {
-        if (!pActwk->actfree[3]) {
+    if ((char)pActwk->state.egg8.phase < 5) {
+        if (!pActwk->state.egg8.phase) {
 
-            ((Sint16 *)pActwk)[27] = 0;
-            ((Sint16 *)pActwk)[23] = 0;
+            pActwk->state.egg8.offset_y = 0;
+            pActwk->state.egg8.timer.w = 0;
 
             if (pActwk->xposi.w.h < 3840) {
 
-                ((Sint16 *)pActwk)[26] = -41;
-                pActwk->actfree[3] = 2;
+                pActwk->state.egg8.offset_x = -41;
+                pActwk->state.egg8.phase = 2;
             } else {
-                ((Sint16 *)pActwk)[26] = 41;
-                pActwk->actfree[3] = 1;
+                pActwk->state.egg8.offset_x = 41;
+                pActwk->state.egg8.phase = 1;
             }
 
             pMecawk->r_no0 = 18;
-            pMecawk->actfree[10] = 2;
-            pMecawk->actfree[3] = 0;
-            pMecawk->actfree[1] = 0;
+            pMecawk->state.egg8.wing_shape = 2;
+            pMecawk->state.egg8.phase = 0;
+            pMecawk->state.egg8.timer.b.h = 0;
         }
 
         tobi_set(pActwk);
 
-        if (((Sint16 *)pActwk)[23] != -32768)
+        if (pActwk->state.egg8.timer.w != -32768)
             return;
 
         soundset(180);
 
-        ((Sint16 *)pActwk)[27] = 0;
-        ((Sint16 *)pActwk)[23] = 0;
+        pActwk->state.egg8.offset_y = 0;
+        pActwk->state.egg8.timer.w = 0;
 
-        if (pActwk->actfree[3] & 1) {
+        if (pActwk->state.egg8.phase & 1) {
 
-            ((Sint16 *)pActwk)[26] = 41;
+            pActwk->state.egg8.offset_x = 41;
 
             if ((xwk = pActwk->xposi.w.h - 3716) < 0) {
                 xwk *= -1;
             }
         } else {
-            ((Sint16 *)pActwk)[26] = -41;
+            pActwk->state.egg8.offset_x = -41;
 
             if ((xwk = pActwk->xposi.w.h - 3964) < 0) {
                 xwk *= -1;
@@ -946,58 +951,58 @@ static void egg8_tobi(sprite_status *pActwk, sprite_status *pMecawk) {
         if (xwk >= 41)
             return;
 
-        ((Sint16 *)pActwk)[26] *= -1;
-        if (pActwk->actfree[3] < 3) {
-            if (pActwk->actfree[3] != 1) {
+        pActwk->state.egg8.offset_x *= -1;
+        if (pActwk->state.egg8.phase < 3) {
+            if (pActwk->state.egg8.phase != 1) {
 
-                pActwk->actfree[3] = 3;
+                pActwk->state.egg8.phase = 3;
             } else {
-                pActwk->actfree[3] = 4;
+                pActwk->state.egg8.phase = 4;
             }
 
             return;
         }
     }
 
-    pActwk->actfree[3] = 0;
-    pActwk->actfree[2] |= 1;
+    pActwk->state.egg8.phase = 0;
+    pActwk->state.egg8.flags |= 1;
 
     pMecawk->r_no0 = 2;
-    pMecawk->actfree[3] = 0;
-    pMecawk->actfree[1] = 0;
-    pMecawk->actfree[14] = 0;
+    pMecawk->state.egg8.phase = 0;
+    pMecawk->state.egg8.timer.b.h = 0;
+    pMecawk->state.egg8.parameter.b.l = 0;
 }
 
 static void egg8_tobi_u(sprite_status *pActwk, sprite_status *pMecawk) {
-    if (!pActwk->actfree[3]) {
+    if (!pActwk->state.egg8.phase) {
 
-        pActwk->actfree[3] = 1;
-        ((Sint16 *)pActwk)[26] = 0;
-        ((Sint16 *)pActwk)[27] = 0;
-        ((Sint16 *)pActwk)[23] = 0;
+        pActwk->state.egg8.phase = 1;
+        pActwk->state.egg8.offset_x = 0;
+        pActwk->state.egg8.offset_y = 0;
+        pActwk->state.egg8.timer.w = 0;
     }
 
     tobi_set(pActwk);
-    pActwk->xposi.w.h -= ((Sint16 *)pActwk)[26];
-    ((Sint16 *)pActwk)[26] = 0;
+    pActwk->xposi.w.h -= pActwk->state.egg8.offset_x;
+    pActwk->state.egg8.offset_x = 0;
 
-    if (((Sint16 *)pActwk)[23] >= 16384) {
+    if (pActwk->state.egg8.timer.w >= 16384) {
 
-        pActwk->actfree[3] = 0;
-        pActwk->actfree[2] |= 1;
-        pActwk->actfree[0] = 0;
-        pActwk->actfree[1] = 0;
-        ((Sint16 *)pActwk)[27] = 0;
+        pActwk->state.egg8.phase = 0;
+        pActwk->state.egg8.flags |= 1;
+        pActwk->state.egg8.timer.b.l = 0;
+        pActwk->state.egg8.timer.b.h = 0;
+        pActwk->state.egg8.offset_y = 0;
     }
 }
 
 static void egg8_dead(sprite_status *pActwk, sprite_status *pMecawk) {
     sprite_status *pNewact;
 
-    if (!pActwk->actfree[0]) {
+    if (!pActwk->state.egg8.timer.b.l) {
 
         pActwk->mstno.b.h = 3;
-        pActwk->actfree[18] = 0;
+        pActwk->state.egg8.laugh_timer = 0;
 
         pMecawk->r_no0 = 16;
         pMecawk->patno = 3;
@@ -1005,10 +1010,10 @@ static void egg8_dead(sprite_status *pActwk, sprite_status *pMecawk) {
         pActwk->colicnt = 0;
         pMecawk->colino = 0;
         pMecawk->colicnt = 0;
-        pActwk->actfree[2] &= 247;
+        pActwk->state.egg8.flags &= 247;
     }
 
-    if (++pActwk->actfree[0] >= 90) {
+    if (++pActwk->state.egg8.timer.b.l >= 90) {
 
         if (actwkchk(&pNewact) != 0)
             return;
@@ -1027,55 +1032,55 @@ static void egg8_esc(sprite_status *pActwk, sprite_status *pMecawk) {
     Uint8 dirwk;
     Sint16 sinwk, coswk;
 
-    if (!pActwk->actfree[3]) {
+    if (!pActwk->state.egg8.phase) {
 
         scoreup(100);
 
-        pActwk->actfree[1] = 0;
-        ((Sint16 *)pActwk)[27] = 0;
-        ++pActwk->actfree[3];
+        pActwk->state.egg8.timer.b.h = 0;
+        pActwk->state.egg8.offset_y = 0;
+        ++pActwk->state.egg8.phase;
     }
 
-    ++pActwk->actfree[0];
+    ++pActwk->state.egg8.timer.b.l;
     bom_set(pActwk);
 
-    if ((Uint16)pActwk->actfree[0] % 60 == 0) {
+    if ((Uint16)pActwk->state.egg8.timer.b.l % 60 == 0) {
         make_hibana(pActwk);
     }
 
-    pActwk->yposi.w.h -= ((Sint16 *)pActwk)[27];
+    pActwk->yposi.w.h -= pActwk->state.egg8.offset_y;
     pActwk->yposi.l += 16384;
 
-    dirwk = pActwk->actfree[1];
-    pActwk->actfree[1] += 3;
+    dirwk = pActwk->state.egg8.timer.b.h;
+    pActwk->state.egg8.timer.b.h += 3;
     sinset(dirwk, &sinwk, &coswk);
 
     sinwk = sinwk * 4 >> 8;
-    ((Sint16 *)pActwk)[27] = sinwk;
+    pActwk->state.egg8.offset_y = sinwk;
     pActwk->yposi.w.h += sinwk;
 
-    pActwk->xposi.l += ((Sint32 *)pActwk)[14];
+    pActwk->xposi.l += pActwk->state.egg8.velocity_x;
 
     if (pActwk->xposi.w.h >= 4064) {
 
         colorset2(11);
 
         pActwk->r_no0 = 54;
-        pActwk->actfree[0] = 0;
+        pActwk->state.egg8.timer.b.l = 0;
         bossstart = 0;
     }
 }
 
 static void egg8_esc2(sprite_status *pActwk, sprite_status *pMecawk) {
-    ++pActwk->actfree[0];
+    ++pActwk->state.egg8.timer.b.l;
     bom_set(pActwk);
 }
 
 static void egg8_warai_chk(sprite_status *pActwk) {
     if (!pActwk->mstno.b.h) {
-        if (((Sint16 *)&actwk[0])[26] || actwk[0].r_no0 == 6) {
+        if (actwk[0].player.hurt_timer || actwk[0].r_no0 == 6) {
 
-            pActwk->actfree[18] = 120;
+            pActwk->state.egg8.laugh_timer = 120;
             pActwk->mstno.b.h = 4;
         }
     }
@@ -1085,14 +1090,14 @@ static void egg8_colichk(sprite_status *pActwk, sprite_status *pPlayerwk,
                          sprite_status *pMecawk) {
     Uint8 hane_patno;
 
-    if (!(pActwk->actfree[2] & 8))
+    if (!(pActwk->state.egg8.flags & 8))
         return;
 
-    pMecawk->actfree[17] = 255;
+    pMecawk->state.egg8.broken_wing = 255;
 
-    if (pMecawk->actfree[18]) {
+    if (pMecawk->state.egg8.hit_cooldown) {
 
-        if (--pMecawk->actfree[18] != 0)
+        if (--pMecawk->state.egg8.hit_cooldown != 0)
             return;
 
     } else if (!pActwk->colino || !pMecawk->colino) {
@@ -1104,29 +1109,29 @@ static void egg8_colichk(sprite_status *pActwk, sprite_status *pPlayerwk,
             pMecawk->colicnt = 0;
 
             make_hibana(pActwk);
-            pActwk->actfree[18] = 150;
+            pActwk->state.egg8.laugh_timer = 150;
             pActwk->mstno.b.h = 1;
 
-            pMecawk->actfree[18] = 120;
-            pActwk->actfree[17] = 0;
-            pActwk->actfree[3] = 0;
-            pActwk->actfree[2] |= 1;
+            pMecawk->state.egg8.hit_cooldown = 120;
+            pActwk->state.egg8.action_index = 0;
+            pActwk->state.egg8.phase = 0;
+            pActwk->state.egg8.flags |= 1;
 
             soundset(172);
 
-            --pActwk->actfree[16];
+            --pActwk->state.egg8.wing_count;
             egg8_spd_set(pActwk, pMecawk);
 
-            hane_patno = pMecawk->actfree[11];
-            switch (pActwk->actfree[16]) {
+            hane_patno = pMecawk->state.egg8.first_wing_pattern;
+            switch (pActwk->state.egg8.wing_count) {
 
             case 0:
                 pActwk->r_no0 = 50;
-                pActwk->actfree[2] &= 254;
-                pActwk->actfree[0] = 0;
-                pActwk->actfree[1] = 0;
+                pActwk->state.egg8.flags &= 254;
+                pActwk->state.egg8.timer.b.l = 0;
+                pActwk->state.egg8.timer.b.h = 0;
 
-                pMecawk->actfree[17] = 0;
+                pMecawk->state.egg8.broken_wing = 0;
                 break;
 
             case 3:
@@ -1134,30 +1139,30 @@ static void egg8_colichk(sprite_status *pActwk, sprite_status *pPlayerwk,
 
                     if (hane_patno < 4) {
 
-                        pMecawk->actfree[17] = 2;
+                        pMecawk->state.egg8.broken_wing = 2;
                     } else if (hane_patno < 8) {
 
-                        pMecawk->actfree[17] = 1;
+                        pMecawk->state.egg8.broken_wing = 1;
                     } else if (hane_patno < 12) {
 
-                        pMecawk->actfree[17] = 0;
+                        pMecawk->state.egg8.broken_wing = 0;
                     } else {
 
-                        pMecawk->actfree[17] = 3;
+                        pMecawk->state.egg8.broken_wing = 3;
                     }
                 } else {
                     if (hane_patno >= 13 || hane_patno == 0) {
 
-                        pMecawk->actfree[17] = 2;
+                        pMecawk->state.egg8.broken_wing = 2;
                     } else if (hane_patno < 5) {
 
-                        pMecawk->actfree[17] = 1;
+                        pMecawk->state.egg8.broken_wing = 1;
                     } else if (hane_patno < 9) {
 
-                        pMecawk->actfree[17] = 0;
+                        pMecawk->state.egg8.broken_wing = 0;
                     } else {
 
-                        pMecawk->actfree[17] = 3;
+                        pMecawk->state.egg8.broken_wing = 3;
                     }
                 }
 
@@ -1168,24 +1173,24 @@ static void egg8_colichk(sprite_status *pActwk, sprite_status *pPlayerwk,
 
                     if (hane_patno >= 13 || hane_patno < 3) {
 
-                        pMecawk->actfree[17] = 2;
+                        pMecawk->state.egg8.broken_wing = 2;
                     } else if (hane_patno < 8) {
 
-                        pMecawk->actfree[17] = 1;
+                        pMecawk->state.egg8.broken_wing = 1;
                     } else {
 
-                        pMecawk->actfree[17] = 0;
+                        pMecawk->state.egg8.broken_wing = 0;
                     }
                 } else {
                     if (hane_patno >= 12 || hane_patno == 0) {
 
-                        pMecawk->actfree[17] = 2;
+                        pMecawk->state.egg8.broken_wing = 2;
                     } else if (hane_patno < 5) {
 
-                        pMecawk->actfree[17] = 1;
+                        pMecawk->state.egg8.broken_wing = 1;
                     } else {
 
-                        pMecawk->actfree[17] = 0;
+                        pMecawk->state.egg8.broken_wing = 0;
                     }
                 }
 
@@ -1194,15 +1199,15 @@ static void egg8_colichk(sprite_status *pActwk, sprite_status *pPlayerwk,
             case 1:
                 if (pPlayerwk->xposi.w.h >= pActwk->xposi.w.h) {
 
-                    pMecawk->actfree[17] = 0;
+                    pMecawk->state.egg8.broken_wing = 0;
                 } else {
-                    pMecawk->actfree[17] = 1;
+                    pMecawk->state.egg8.broken_wing = 1;
                 }
 
                 break;
 
             default:
-                pActwk->actfree[16] = 0;
+                pActwk->state.egg8.wing_count = 0;
                 break;
             }
 
@@ -1245,19 +1250,19 @@ static void next_action(sprite_status *pActwk) {
     Uint8 tblno, tblidx;
 
     do {
-        tblno = pActwk->actfree[16];
-        tblidx = pActwk->actfree[17];
+        tblno = pActwk->state.egg8.wing_count;
+        tblidx = pActwk->state.egg8.action_index;
         pEggactTbl = &egg8acttbl[tblno][tblidx];
 
         if (!pEggactTbl->r_no) {
-            pActwk->actfree[17] = 0;
+            pActwk->state.egg8.action_index = 0;
         }
     } while (!pEggactTbl->r_no);
 
-    ++pActwk->actfree[17];
+    ++pActwk->state.egg8.action_index;
     pActwk->r_no0 = pEggactTbl->r_no;
-    ((Sint16 *)pActwk)[30] = pEggactTbl->param;
-    pActwk->actfree[3] = 0;
+    pActwk->state.egg8.parameter.w = pEggactTbl->param;
+    pActwk->state.egg8.phase = 0;
 }
 
 static sprite_pattern meca_pat0 = {1, {{-36, -60, 0, 452}}};
@@ -1274,16 +1279,18 @@ static void (*meca_act_tbl[10])(sprite_status *, sprite_status *) = {
 void egg8meca(sprite_status *pActwk) {
     sprite_status *pEggwk;
 
-    pEggwk = &actwk[((Sint16 *)pActwk)[25]];
+    pEggwk = &actwk[pActwk->state.egg8.linked_slot];
 
     meca_act_tbl[pActwk->r_no0 / 2](pActwk, pEggwk);
 
-    if (!(pActwk->actfree[18] / 2 & 1)) {
+    if (!(pActwk->state.egg8.hit_cooldown / 2 & 1)) {
         actionsub(pActwk);
     }
 }
 
 static void egg8meca_ini(sprite_status *pActwk, sprite_status *pEggwk) {
+    if (make_hane(pActwk) != 0)
+        return;
     pActwk->r_no0 = 2;
     pActwk->actflg = 4;
     pActwk->sprpri = 5;
@@ -1291,11 +1298,10 @@ static void egg8meca_ini(sprite_status *pActwk, sprite_status *pEggwk) {
     pActwk->sprvsize = 36;
     pActwk->sproffset = 9182;
     pActwk->patbase = egg8meca_pat;
-    ((Sint16 *)pActwk)[30] = 0;
-    pActwk->actfree[17] = 255;
-    make_hane(pActwk);
-    pActwk->actfree[16] |= 160;
-    pActwk->actfree[16] &= 191;
+    pActwk->state.egg8.parameter.w = 0;
+    pActwk->state.egg8.broken_wing = 255;
+    pActwk->state.egg8.roll_flags |= 160;
+    pActwk->state.egg8.roll_flags &= 191;
 }
 
 static void egg8meca_normal(sprite_status *pActwk, sprite_status *pEggwk) {
@@ -1311,54 +1317,54 @@ static void egg8meca_spin(sprite_status *pActwk, sprite_status *pEggwk) {
 }
 
 static void egg8meca_chg1(sprite_status *pActwk, sprite_status *pEggwk) {
-    switch (pActwk->actfree[3]) {
+    switch (pActwk->state.egg8.phase) {
 
     case 0:
-        pActwk->actfree[10] = 1;
-        ((Sint16 *)pActwk)[30] = 0;
-        pActwk->actfree[3] = 1;
+        pActwk->state.egg8.wing_shape = 1;
+        pActwk->state.egg8.parameter.w = 0;
+        pActwk->state.egg8.phase = 1;
 
     case 1:
-        if (((Sint16 *)pActwk)[30] <= 170)
+        if (pActwk->state.egg8.parameter.w <= 170)
             break;
 
     default:
-        ++pActwk->actfree[3];
+        ++pActwk->state.egg8.phase;
 
-        if (pActwk->actfree[3] == 2) {
+        if (pActwk->state.egg8.phase == 2) {
 
-            pActwk->actfree[10] = 3;
-        } else if (pActwk->actfree[3] == 6) {
+            pActwk->state.egg8.wing_shape = 3;
+        } else if (pActwk->state.egg8.phase == 6) {
 
-            pActwk->actfree[10] = 4;
+            pActwk->state.egg8.wing_shape = 4;
         }
         break;
     }
 
-    if ((((Sint16 *)pActwk)[30] += 8) >= 256) {
+    if ((pActwk->state.egg8.parameter.w += 8) >= 256) {
 
-        ((Sint16 *)pActwk)[30] = 256;
-        pActwk->actfree[3] = 0;
+        pActwk->state.egg8.parameter.w = 256;
+        pActwk->state.egg8.phase = 0;
         pActwk->r_no0 = 2;
-        pActwk->actfree[10] = 4;
+        pActwk->state.egg8.wing_shape = 4;
     }
 }
 
 static void egg8meca_chg2(sprite_status *pActwk, sprite_status *pEggwk) {
-    if (!pActwk->actfree[3]) {
+    if (!pActwk->state.egg8.phase) {
 
-        pActwk->actfree[10] = 1;
-        ++pActwk->actfree[3];
+        pActwk->state.egg8.wing_shape = 1;
+        ++pActwk->state.egg8.phase;
     }
 
-    if ((((Sint16 *)pActwk)[30] += 16) >= 236) {
-        pActwk->actfree[10] = 2;
+    if ((pActwk->state.egg8.parameter.w += 16) >= 236) {
+        pActwk->state.egg8.wing_shape = 2;
     }
 
-    if (((Sint16 *)pActwk)[30] >= 256) {
+    if (pActwk->state.egg8.parameter.w >= 256) {
 
-        ((Sint16 *)pActwk)[30] = 256;
-        pActwk->actfree[3] = 0;
+        pActwk->state.egg8.parameter.w = 256;
+        pActwk->state.egg8.phase = 0;
         pActwk->r_no0 = 2;
     }
 }
@@ -1367,22 +1373,22 @@ static void egg8meca_chg3(sprite_status *pActwk, sprite_status *pEggwk) {
     pActwk->xposi.w.h = pEggwk->xposi.w.h;
     pActwk->yposi.w.h = pEggwk->yposi.w.h;
 
-    if (!pActwk->actfree[3]) {
+    if (!pActwk->state.egg8.phase) {
 
-        pActwk->actfree[10] = 2;
-        ++pActwk->actfree[3];
+        pActwk->state.egg8.wing_shape = 2;
+        ++pActwk->state.egg8.phase;
     }
 
-    if ((((Sint16 *)pActwk)[30] -= 6) < 236) {
-        pActwk->actfree[10] = 1;
+    if ((pActwk->state.egg8.parameter.w -= 6) < 236) {
+        pActwk->state.egg8.wing_shape = 1;
     }
 
-    if (((Sint16 *)pActwk)[30] <= 0) {
+    if (pActwk->state.egg8.parameter.w <= 0) {
 
-        ((Sint16 *)pActwk)[30] = 0;
-        pActwk->actfree[3] = 0;
+        pActwk->state.egg8.parameter.w = 0;
+        pActwk->state.egg8.phase = 0;
         pActwk->r_no0 = 2;
-        pActwk->actfree[10] = 0;
+        pActwk->state.egg8.wing_shape = 0;
     }
 }
 
@@ -1390,13 +1396,13 @@ static void egg8meca_fire(sprite_status *pActwk, sprite_status *pEggwk) {
     pActwk->xposi.w.h = pEggwk->xposi.w.h;
     pActwk->yposi.w.h = pEggwk->yposi.w.h;
 
-    if (pEggwk->actfree[16] == pActwk->actfree[19]) {
+    if (pEggwk->state.egg8.wing_count == pActwk->state.egg8.wings_ready) {
 
-        pActwk->actfree[21] =
+        pActwk->state.egg8.fire_pattern =
             (actwk[0].xposi.w.h + (Sint16)actwk[0].pattim & 3) * 8;
 
         pActwk->r_no0 = 2;
-        pActwk->actfree[2] |= 16;
+        pActwk->state.egg8.flags |= 16;
     } else {
         hane_roll(pActwk);
     }
@@ -1406,21 +1412,21 @@ static void egg8meca_hane_reset(sprite_status *pActwk, sprite_status *pEggwk) {
     pActwk->xposi.w.h = pEggwk->xposi.w.h;
     pActwk->yposi.w.h = pEggwk->yposi.w.h;
 
-    if (pActwk->actfree[3] != 1) {
+    if (pActwk->state.egg8.phase != 1) {
 
-        pActwk->actfree[2] |= 8;
-        ++pActwk->actfree[3];
-        ((Sint16 *)pActwk)[30] = -256;
-        pActwk->actfree[16] |= 160;
-        pActwk->actfree[16] &= 191;
+        pActwk->state.egg8.flags |= 8;
+        ++pActwk->state.egg8.phase;
+        pActwk->state.egg8.parameter.w = -256;
+        pActwk->state.egg8.roll_flags |= 160;
+        pActwk->state.egg8.roll_flags &= 191;
     }
 
-    if ((((Sint16 *)pActwk)[30] += 6) >= 0) {
+    if ((pActwk->state.egg8.parameter.w += 6) >= 0) {
 
-        pActwk->actfree[2] &= 247;
-        ((Sint16 *)pActwk)[30] = 0;
-        pActwk->actfree[0] = 0;
-        pActwk->actfree[3] = 0;
+        pActwk->state.egg8.flags &= 247;
+        pActwk->state.egg8.parameter.w = 0;
+        pActwk->state.egg8.timer.b.l = 0;
+        pActwk->state.egg8.phase = 0;
         pActwk->r_no0 = 2;
     }
 }
@@ -1440,91 +1446,91 @@ static void egg8meca_tobi(sprite_status *pActwk, sprite_status *pEggwk) {
         wk = 36;
     }
 
-    ((Sint16 *)pActwk)[30] = (wk << 8) / 36;
+    pActwk->state.egg8.parameter.w = (wk << 8) / 36;
 }
 
 static void hane_ctrl(sprite_status *pActwk) {
     Uint8 FlagWk;
 
-    FlagWk = pActwk->actfree[2];
-    pActwk->actfree[2] &= 239;
+    FlagWk = pActwk->state.egg8.flags;
+    pActwk->state.egg8.flags &= 239;
 
     if (!(FlagWk & 16)) {
-        if (!(pActwk->actfree[16] & 64)) {
+        if (!(pActwk->state.egg8.roll_flags & 64)) {
             hane_stop(pActwk);
         } else {
             hane_roll(pActwk);
         }
     } else {
-        pActwk->actfree[1] = 0;
-        pActwk->actfree[16] &= 95;
+        pActwk->state.egg8.timer.b.h = 0;
+        pActwk->state.egg8.roll_flags &= 95;
 
-        if (!(pActwk->actfree[16] & 64)) {
-            pActwk->actfree[16] ^= 64;
+        if (!(pActwk->state.egg8.roll_flags & 64)) {
+            pActwk->state.egg8.roll_flags ^= 64;
             hane_roll(pActwk);
         } else {
-            pActwk->actfree[16] ^= 64;
+            pActwk->state.egg8.roll_flags ^= 64;
             hane_stop(pActwk);
         }
     }
 }
 
 static void hane_stop(sprite_status *pActwk) {
-    if (!(pActwk->actfree[16] & 128)) {
-        if (pActwk->actfree[16] & 32) {
+    if (!(pActwk->state.egg8.roll_flags & 128)) {
+        if (pActwk->state.egg8.roll_flags & 32) {
 
-            if (pActwk->actfree[11] != pActwk->actfree[12])
+            if (pActwk->state.egg8.first_wing_pattern != pActwk->state.egg8.target_pattern)
                 goto label1;
 
-            pActwk->actfree[16] |= 128;
+            pActwk->state.egg8.roll_flags |= 128;
             pActwk->patno = 0;
             return;
         }
 
         pActwk->patno = 1;
 
-        if (++pActwk->actfree[1] == 10) {
-            pActwk->actfree[16] |= 32;
-            pActwk->actfree[1] = 0;
+        if (++pActwk->state.egg8.timer.b.h == 10) {
+            pActwk->state.egg8.roll_flags |= 32;
+            pActwk->state.egg8.timer.b.h = 0;
         }
 
     label1:
-        if (++pActwk->actfree[0] >= pActwk->actfree[13]) {
-            pActwk->actfree[0] = 0;
-            pActwk->actfree[2] |= 64;
+        if (++pActwk->state.egg8.timer.b.l >= pActwk->state.egg8.roll_period) {
+            pActwk->state.egg8.timer.b.l = 0;
+            pActwk->state.egg8.flags |= 64;
         }
     }
 }
 
 static void hane_roll(sprite_status *pActwk) {
-    if (!(pActwk->actfree[16] & 32)) {
+    if (!(pActwk->state.egg8.roll_flags & 32)) {
 
         pActwk->patno = 1;
 
-        if (++pActwk->actfree[1] != 10)
+        if (++pActwk->state.egg8.timer.b.h != 10)
             return;
 
-        pActwk->actfree[1] = 0;
-        pActwk->actfree[16] |= 32;
+        pActwk->state.egg8.timer.b.h = 0;
+        pActwk->state.egg8.roll_flags |= 32;
     }
 
     futa_roll(pActwk);
 
-    if (++pActwk->actfree[0] >= pActwk->actfree[13]) {
-        pActwk->actfree[0] = 0;
-        pActwk->actfree[2] |= 64;
+    if (++pActwk->state.egg8.timer.b.l >= pActwk->state.egg8.roll_period) {
+        pActwk->state.egg8.timer.b.l = 0;
+        pActwk->state.egg8.flags |= 64;
     }
 }
 
 static void futa_roll(sprite_status *pActwk) {
-    ++pActwk->actfree[1];
+    ++pActwk->state.egg8.timer.b.h;
 
-    if (pActwk->actfree[1] == 6) {
+    if (pActwk->state.egg8.timer.b.h == 6) {
 
         pActwk->patno = 2;
-    } else if (pActwk->actfree[1] == 12) {
+    } else if (pActwk->state.egg8.timer.b.h == 12) {
 
-        pActwk->actfree[1] = 0;
+        pActwk->state.egg8.timer.b.h = 0;
         pActwk->patno = 1;
     }
 }
@@ -1604,10 +1610,10 @@ void egg8hane(sprite_status *pActwk) {
     sprite_status *pMecawk, *pEggwk;
     Sint32 ret;
 
-    pMecawk = &actwk[((Sint16 *)pActwk)[25]];
-    pEggwk = &actwk[((Sint16 *)pMecawk)[25]];
+    pMecawk = &actwk[pActwk->state.egg8.linked_slot];
+    pEggwk = &actwk[pMecawk->state.egg8.linked_slot];
 
-    if (!(pMecawk->actfree[17] & 128)) {
+    if (!(pMecawk->state.egg8.broken_wing & 128)) {
         hane_no_reset(pActwk, pMecawk, pEggwk);
     }
 
@@ -1672,29 +1678,29 @@ static Sint32 egg8hane_demo(sprite_status *pActwk, sprite_status *pMecawk,
 
 static Sint32 egg8hane_normal(sprite_status *pActwk, sprite_status *pMecawk,
                               sprite_status *pEggwk) {
-    if (pActwk->actfree[2] & 8) {
-        pActwk->actfree[3] = 0;
+    if (pActwk->state.egg8.flags & 8) {
+        pActwk->state.egg8.phase = 0;
         pActwk->r_no0 = 10;
         return -1;
     }
 
     if (pMecawk->r_no0 == 10 && pActwk->patno == 0) {
-        pActwk->actfree[3] = 0;
+        pActwk->state.egg8.phase = 0;
         pActwk->r_no0 = 6;
-        ++pMecawk->actfree[19];
+        ++pMecawk->state.egg8.wings_ready;
         return 1;
     }
 
-    pActwk->patbase = hane_base_tbl[pMecawk->actfree[10]];
+    pActwk->patbase = hane_base_tbl[pMecawk->state.egg8.wing_shape];
 
-    if (pMecawk->actfree[2] & 64) {
+    if (pMecawk->state.egg8.flags & 64) {
         hane_rol_l(pActwk);
-    } else if (pMecawk->actfree[2] & 32) {
+    } else if (pMecawk->state.egg8.flags & 32) {
         hane_rol_r(pActwk);
     }
 
-    if (!pActwk->actfree[14]) {
-        pMecawk->actfree[11] = pActwk->patno;
+    if (!pActwk->state.egg8.wing_index) {
+        pMecawk->state.egg8.first_wing_pattern = pActwk->patno;
     }
 
     egg8hane_posiset(pActwk, pMecawk);
@@ -1717,12 +1723,12 @@ static Sint32 egg8hane_fire1(sprite_status *pActwk, sprite_status *pMecawk,
                                        3840, 3904, 3968, 3904, 3840, 3712,
                                        3760, 3920, 3792, 3856};
 
-    switch (pActwk->actfree[3]) {
+    switch (pActwk->state.egg8.phase) {
 
     case 0:
-        ++pActwk->actfree[3];
+        ++pActwk->state.egg8.phase;
 
-        if (pEggwk->actfree[16] == 1) {
+        if (pEggwk->state.egg8.wing_count == 1) {
             pActwk->patbase = egg8hane0_pat2;
         }
 
@@ -1730,42 +1736,42 @@ static Sint32 egg8hane_fire1(sprite_status *pActwk, sprite_status *pMecawk,
         pActwk->yposi.l -= 65536;
         if (pActwk->yposi.w.h <= 224) {
 
-            ++pActwk->actfree[3];
-            ++pMecawk->actfree[20];
+            ++pActwk->state.egg8.phase;
+            ++pMecawk->state.egg8.wings_fired;
         }
 
         break;
 
     case 2:
-        if (pEggwk->actfree[16] <= pMecawk->actfree[20]) {
+        if (pEggwk->state.egg8.wing_count <= pMecawk->state.egg8.wings_fired) {
 
-            pActwk->actfree[0] = 0;
-            ++pActwk->actfree[3];
+            pActwk->state.egg8.timer.b.l = 0;
+            ++pActwk->state.egg8.phase;
         }
 
         break;
 
     case 3:
-        if (++pActwk->actfree[0] == (pActwk->actfree[14] + 1) * 30) {
+        if (++pActwk->state.egg8.timer.b.l == (pActwk->state.egg8.wing_index + 1) * 30) {
 
             pActwk->sprpri = 3;
-            ++pActwk->actfree[3];
-            pActwk->actfree[0] = 0;
+            ++pActwk->state.egg8.phase;
+            pActwk->state.egg8.timer.b.l = 0;
 
             pActwk->patno = 0;
 
-            if (pEggwk->actfree[16] >= 3) {
+            if (pEggwk->state.egg8.wing_count >= 3) {
                 pActwk->patbase = egg8hane2_pat2;
 
-                pActwk->xposi.w.h = hane_fire_tbl[pMecawk->actfree[21] / 2 +
-                                                  pActwk->actfree[14]];
+                pActwk->xposi.w.h = hane_fire_tbl[pMecawk->state.egg8.fire_pattern / 2 +
+                                                  pActwk->state.egg8.wing_index];
 
-                ((Sint32 *)pActwk)[14] = 0;
-                ((Sint32 *)pActwk)[4] = 229376;
+                pActwk->state.egg8.velocity_x = 0;
+                actor_set_packed_speed(pActwk, 229376);
             } else {
                 pActwk->patbase = egg8hane0_pat2;
 
-                if (pEggwk->actfree[16] != 2) {
+                if (pEggwk->state.egg8.wing_count != 2) {
 
                     if (actwk[0].xposi.w.h < 3840) {
 
@@ -1780,8 +1786,8 @@ static Sint32 egg8hane_fire1(sprite_status *pActwk, sprite_status *pMecawk,
                         pActwk->yposi.w.h = lwk;
 
                         pActwk->xposi.w.h = 4040;
-                        ((Sint32 *)pActwk)[14] = -211897;
-                        ((Sint32 *)pActwk)[4] = 87759;
+                        pActwk->state.egg8.velocity_x = -211897;
+                        actor_set_packed_speed(pActwk, 87759);
                     } else {
                         pActwk->patno = 13;
 
@@ -1794,21 +1800,21 @@ static Sint32 egg8hane_fire1(sprite_status *pActwk, sprite_status *pMecawk,
                         pActwk->yposi.w.h = lwk;
 
                         pActwk->xposi.w.h = 3640;
-                        ((Sint32 *)pActwk)[14] = 211897;
-                        ((Sint32 *)pActwk)[4] = 87759;
+                        pActwk->state.egg8.velocity_x = 211897;
+                        actor_set_packed_speed(pActwk, 87759);
                     }
-                } else if (!pActwk->actfree[14]) {
+                } else if (!pActwk->state.egg8.wing_index) {
 
-                    pActwk->xposi.w.h = hane_fire_tbl[pMecawk->actfree[21] / 2 +
-                                                      pActwk->actfree[14]];
+                    pActwk->xposi.w.h = hane_fire_tbl[pMecawk->state.egg8.fire_pattern / 2 +
+                                                      pActwk->state.egg8.wing_index];
 
-                    ((Sint32 *)pActwk)[14] = 0;
-                    ((Sint32 *)pActwk)[4] = 229376;
+                    pActwk->state.egg8.velocity_x = 0;
+                    actor_set_packed_speed(pActwk, 229376);
                 } else {
 
                     pActwk->xposi.w.h = actwk[0].xposi.w.h;
-                    ((Sint32 *)pActwk)[14] = 0;
-                    ((Sint32 *)pActwk)[4] = 229376;
+                    pActwk->state.egg8.velocity_x = 0;
+                    actor_set_packed_speed(pActwk, 229376);
                 }
             }
         }
@@ -1816,8 +1822,8 @@ static Sint32 egg8hane_fire1(sprite_status *pActwk, sprite_status *pMecawk,
         break;
 
     case 4:
-        pActwk->xposi.l += ((Sint32 *)pActwk)[14];
-        pActwk->yposi.l += ((Sint32 *)pActwk)[4];
+        pActwk->xposi.l += pActwk->state.egg8.velocity_x;
+        pActwk->yposi.l += actor_packed_speed(pActwk);
 
         if (pActwk->patno != 0) {
 
@@ -1832,8 +1838,8 @@ static Sint32 egg8hane_fire1(sprite_status *pActwk, sprite_status *pMecawk,
         if (pActwk->yposi.w.h >= PosWk) {
 
             pActwk->yposi.w.h = PosWk;
-            ++pActwk->actfree[3];
-            pActwk->actfree[0] = 0;
+            ++pActwk->state.egg8.phase;
+            pActwk->state.egg8.timer.b.l = 0;
 
             soundset(180);
         }
@@ -1841,36 +1847,36 @@ static Sint32 egg8hane_fire1(sprite_status *pActwk, sprite_status *pMecawk,
         break;
 
     case 5:
-        if (++pActwk->actfree[0] == 30) {
+        if (++pActwk->state.egg8.timer.b.l == 30) {
 
             pActwk->sprpri = 5;
-            ++pActwk->actfree[3];
+            ++pActwk->state.egg8.phase;
             pActwk->colino = 0;
             pActwk->colicnt = 0;
-            pActwk->actfree[0] = 0;
+            pActwk->state.egg8.timer.b.l = 0;
         }
 
         break;
 
     case 6:
-        if (++pActwk->actfree[0] == 60) {
+        if (++pActwk->state.egg8.timer.b.l == 60) {
 
-            ++pMecawk->actfree[19];
+            ++pMecawk->state.egg8.wings_ready;
 
-            pActwk->actfree[0] = 0;
-            pActwk->actfree[3] = 0;
+            pActwk->state.egg8.timer.b.l = 0;
+            pActwk->state.egg8.phase = 0;
             pActwk->r_no0 = 8;
 
-            pResetTbl = reset_pattbl[pEggwk->actfree[16]];
+            pResetTbl = reset_pattbl[pEggwk->state.egg8.wing_count];
 
-            if (!pActwk->actfree[14]) {
-                pMecawk->actfree[11] = pResetTbl[0];
+            if (!pActwk->state.egg8.wing_index) {
+                pMecawk->state.egg8.first_wing_pattern = pResetTbl[0];
             }
 
-            pActwk->patno = pResetTbl[pActwk->actfree[14]];
-            pMecawk->actfree[10] = 0;
+            pActwk->patno = pResetTbl[pActwk->state.egg8.wing_index];
+            pMecawk->state.egg8.wing_shape = 0;
 
-        } else if (!(pActwk->actfree[0] / 2 & 1)) {
+        } else if (!(pActwk->state.egg8.timer.b.l / 2 & 1)) {
 
             return 1;
         }
@@ -1883,12 +1889,12 @@ static Sint32 egg8hane_fire1(sprite_status *pActwk, sprite_status *pMecawk,
 
 static Sint32 egg8hane_wait(sprite_status *pActwk, sprite_status *pMecawk,
                             sprite_status *pEggwk) {
-    if (pActwk->actfree[2] & 8) {
+    if (pActwk->state.egg8.flags & 8) {
         frameout(pActwk);
         return 0;
     }
 
-    if (pMecawk->actfree[2] & 8) {
+    if (pMecawk->state.egg8.flags & 8) {
 
         pActwk->r_no0 = 4;
     }
@@ -1898,21 +1904,21 @@ static Sint32 egg8hane_wait(sprite_status *pActwk, sprite_status *pMecawk,
 
 static Sint32 egg8hane_kill(sprite_status *pActwk, sprite_status *pMecawk,
                             sprite_status *pEggwk) {
-    if (!pActwk->actfree[3]) {
+    if (!pActwk->state.egg8.phase) {
 
         pActwk->colino = 0;
         pActwk->colicnt = 0;
 
-        ((Sint32 *)pActwk)[14] = 65536;
-        ((Sint32 *)pActwk)[4] = -196608;
+        pActwk->state.egg8.velocity_x = 65536;
+        actor_set_packed_speed(pActwk, -196608);
 
         if (pActwk->patno > 8) {
-            ((Sint32 *)pActwk)[14] *= -1;
+            pActwk->state.egg8.velocity_x *= -1;
         }
 
-        pActwk->actfree[0] = 0;
-        pActwk->actfree[1] = 0;
-        ++pActwk->actfree[3];
+        pActwk->state.egg8.timer.b.l = 0;
+        pActwk->state.egg8.timer.b.h = 0;
+        ++pActwk->state.egg8.phase;
 
         if (pActwk->patbase != egg8hane1_pat) {
 
@@ -1922,26 +1928,26 @@ static Sint32 egg8hane_kill(sprite_status *pActwk, sprite_status *pMecawk,
         }
     }
 
-    pActwk->xposi.l += ((Sint32 *)pActwk)[14];
-    pActwk->yposi.l += ((Sint32 *)pActwk)[4];
-    ((Sint32 *)pActwk)[4] += 12288;
+    pActwk->xposi.l += pActwk->state.egg8.velocity_x;
+    pActwk->yposi.l += actor_packed_speed(pActwk);
+    actor_set_packed_speed(pActwk, actor_packed_speed(pActwk) + 12288);
 
     if (pActwk->yposi.w.h >= 480) {
         frameout(pActwk);
         return 0;
     }
 
-    if (++pActwk->actfree[0] == 4) {
-        pActwk->actfree[0] = 0;
+    if (++pActwk->state.egg8.timer.b.l == 4) {
+        pActwk->state.egg8.timer.b.l = 0;
 
         if (++pActwk->patno > 15) {
             pActwk->patno = 0;
         }
     }
 
-    ++pActwk->actfree[1];
+    ++pActwk->state.egg8.timer.b.h;
 
-    if (pActwk->actfree[1] / 2 & 1) {
+    if (pActwk->state.egg8.timer.b.h / 2 & 1) {
 
         return 0;
     }
@@ -1960,29 +1966,29 @@ static void hane_no_reset(sprite_status *pActwk, sprite_status *pMecawk,
     char *pResetTbl;
     Sint32 HaneNum, KillNo;
 
-    if (pMecawk->actfree[17] == pActwk->actfree[14]) {
+    if (pMecawk->state.egg8.broken_wing == pActwk->state.egg8.wing_index) {
 
-        pActwk->actfree[2] |= 8;
+        pActwk->state.egg8.flags |= 8;
         return;
     }
 
-    if (pEggwk->actfree[16] == 1) {
+    if (pEggwk->state.egg8.wing_count == 1) {
 
-        pActwk->actfree[14] = 0;
+        pActwk->state.egg8.wing_index = 0;
         return;
     }
 
-    HaneNum = pEggwk->actfree[16];
-    KillNo = pMecawk->actfree[17];
+    HaneNum = pEggwk->state.egg8.wing_count;
+    KillNo = pMecawk->state.egg8.broken_wing;
     pResetTbl = hane_no_reset_tbl[HaneNum] + KillNo * 4;
 
-    pActwk->actfree[14] = pResetTbl[pActwk->actfree[14]];
+    pActwk->state.egg8.wing_index = pResetTbl[pActwk->state.egg8.wing_index];
 }
 
 static void egg8hane_posiset(sprite_status *pActwk, sprite_status *pMecawk) {
     hane_offs_set(pActwk, pMecawk);
-    pActwk->xposi.w.h = pMecawk->xposi.w.h + ((Sint16 *)pActwk)[26];
-    pActwk->yposi.w.h = pMecawk->yposi.w.h + ((Sint16 *)pActwk)[27];
+    pActwk->xposi.w.h = pMecawk->xposi.w.h + pActwk->state.egg8.offset_x;
+    pActwk->yposi.w.h = pMecawk->yposi.w.h + pActwk->state.egg8.offset_y;
 }
 
 static hane_offs hane0_offs_tbl1[16] = {
@@ -2016,12 +2022,12 @@ static void hane_offs_set(sprite_status *pActwk, sprite_status *pMecawk) {
     hane_offs *pOffsTbl;
     Sint16 hankeiwk;
 
-    pOffsTbl = hane_offs_tbl[pMecawk->actfree[10]] + pActwk->patno;
+    pOffsTbl = hane_offs_tbl[pMecawk->state.egg8.wing_shape] + pActwk->patno;
 
-    hankeiwk = ((Sint16 *)pMecawk)[30];
-    ((Sint16 *)pActwk)[26] = (pOffsTbl->xDst * hankeiwk >> 8) + pOffsTbl->xOffs;
+    hankeiwk = pMecawk->state.egg8.parameter.w;
+    pActwk->state.egg8.offset_x = (pOffsTbl->xDst * hankeiwk >> 8) + pOffsTbl->xOffs;
 
-    ((Sint16 *)pActwk)[27] = (pOffsTbl->yDst * hankeiwk >> 8) + pOffsTbl->yOffs;
+    pActwk->state.egg8.offset_y = (pOffsTbl->yDst * hankeiwk >> 8) + pOffsTbl->yOffs;
 
     pActwk->colino = pOffsTbl->ColiNo;
     pActwk->colicnt = 2;
@@ -2044,7 +2050,7 @@ static void hane_rol_r(sprite_status *pActwk) {
 }
 
 static void rol_sound(sprite_status *pActwk) {
-    if (!pActwk->actfree[14] && (pActwk->patno & 3) != 2) {
+    if (!pActwk->state.egg8.wing_index && (pActwk->patno & 3) != 2) {
         soundset(186);
     }
 }
@@ -2073,32 +2079,32 @@ static Uint32 egg8hibana_ini(sprite_status *pActwk) {
     pActwk->sproffset = 990;
     pActwk->patbase = egg8hibana_pat;
 
-    egg8hibana_1(pActwk);
+    return egg8hibana_1(pActwk);
 }
 
 static Uint32 egg8hibana_1(sprite_status *pActwk) {
     sprite_status *pMecawk;
     Sint16 *pOffsTbl;
 
-    pMecawk = &actwk[((Sint16 *)pActwk)[25]];
+    pMecawk = &actwk[pActwk->state.egg8.linked_slot];
     pActwk->xposi.w.h = pMecawk->xposi.w.h;
     pActwk->yposi.w.h = pMecawk->yposi.w.h;
 
-    pOffsTbl = hibana_offs_tbl[pActwk->actfree[10]] + pActwk->actfree[3] / 2;
+    pOffsTbl = hibana_offs_tbl[pActwk->state.egg8.spark_index] + pActwk->state.egg8.phase / 2;
     pActwk->xposi.w.h += *pOffsTbl++;
     pActwk->yposi.w.h += *pOffsTbl;
 
-    if (++pActwk->actfree[0] == 150) {
+    if (++pActwk->state.egg8.timer.b.l == 150) {
         frameout(pActwk);
         return 0;
     }
 
-    if (++pActwk->actfree[1] == 4) {
-        if ((pActwk->actfree[3] += 4) > 8) {
-            pActwk->actfree[3] = 0;
+    if (++pActwk->state.egg8.timer.b.h == 4) {
+        if ((pActwk->state.egg8.phase += 4) > 8) {
+            pActwk->state.egg8.phase = 0;
         }
 
-        pActwk->actfree[1] = 0;
+        pActwk->state.egg8.timer.b.h = 0;
 
         if (++pActwk->patno > 2) {
             pActwk->patno = 0;
@@ -2111,37 +2117,44 @@ static Uint32 egg8hibana_1(sprite_status *pActwk) {
     return 1;
 }
 
-static void make_meca(sprite_status *pActwk) {
-    sprite_status *pNewact;
-
-    if (actwkchk2(pActwk, &pNewact) == 0) {
-        ((Sint16 *)pNewact)[25] = pActwk - actwk;
-        ((Sint16 *)pActwk)[25] = pNewact - actwk;
-        pNewact->actno = 65;
-        pNewact->xposi.w.h = pActwk->xposi.w.h;
-        pNewact->yposi.w.h = pActwk->yposi.w.h;
+static Sint32 find_parts(sprite_status *parent, sprite_status **parts, Uint16 count) {
+    for (int i = 0; i < count; ++i) {
+        if (actwkchk2(parent, &parts[i]) != 0)
+            return actwk_find_free(parts, count);
+        parent = parts[i];
     }
+    return 0;
 }
 
-static void make_hane(sprite_status *pActwk) {
-    sprite_status *pNewact;
-    Uint8 hanecnt, hanepat;
+static Sint32 make_meca(sprite_status *pActwk) {
+    sprite_status *parts[5];
+    if (find_parts(pActwk, parts, 5) != 0)
+        return -1;
 
-    hanecnt = hanepat = 0;
+    sprite_status *mechanism = parts[0];
+    mechanism->actno = 65;
+    mechanism->state.egg8.linked_slot = pActwk - actwk;
+    pActwk->state.egg8.linked_slot = mechanism - actwk;
+    mechanism->xposi.w.h = pActwk->xposi.w.h;
+    mechanism->yposi.w.h = pActwk->yposi.w.h;
+    return 0;
+}
 
-    do {
-        if (actwkchk2(pActwk, &pNewact) != 0)
-            return;
+static Sint32 make_hane(sprite_status *mechanism) {
+    sprite_status *wings[4];
+    if (find_parts(mechanism, wings, 4) != 0)
+        return -1;
 
-        ((Sint16 *)pNewact)[25] = pActwk - actwk;
-        pNewact->actfree[14] = hanecnt;
-        pNewact->actno = 64;
-        pNewact->xposi.w.h = pActwk->xposi.w.h;
-        pNewact->yposi.w.h = pActwk->yposi.w.h;
-        pNewact->patno = hanepat;
-        ++hanecnt;
-        hanepat += 4;
-    } while (hanecnt != 4);
+    for (int i = 0; i < 4; ++i) {
+        sprite_status *wing = wings[i];
+        wing->actno = 64;
+        wing->state.egg8.linked_slot = mechanism - actwk;
+        wing->state.egg8.wing_index = i;
+        wing->xposi.w.h = mechanism->xposi.w.h;
+        wing->yposi.w.h = mechanism->yposi.w.h;
+        wing->patno = i * 4;
+    }
+    return 0;
 }
 
 static void make_hibana(sprite_status *pActwk) {
@@ -2154,11 +2167,11 @@ static void make_hibana(sprite_status *pActwk) {
         if (actwkchk(&pNewact) != 0)
             break;
 
-        ((Sint16 *)pNewact)[25] = pActwk - actwk;
+        pNewact->state.egg8.linked_slot = pActwk - actwk;
         pNewact->actno = 66;
         pNewact->xposi.w.h = pActwk->xposi.w.h;
         pNewact->yposi.w.h = pActwk->yposi.w.h;
-        pNewact->actfree[10] = cnt++;
+        pNewact->state.egg8.spark_index = cnt++;
 
     } while (cnt != 2);
 }
@@ -2170,33 +2183,33 @@ static void egg8_spd_set(sprite_status *pActwk, sprite_status *pMecawk) {
                           {98304, 49152, 4, 0},
                           {90112, 40960, 5, 0}};
 
-    ((Sint32 *)pActwk)[14] = spd_tbl[pActwk->actfree[16]].X_Speed;
+    pActwk->state.egg8.velocity_x = spd_tbl[pActwk->state.egg8.wing_count].X_Speed;
 
-    ((Sint32 *)pActwk)[4] = spd_tbl[pActwk->actfree[16]].Y_Speed;
+    actor_set_packed_speed(pActwk, spd_tbl[pActwk->state.egg8.wing_count].Y_Speed);
 
-    pMecawk->actfree[13] = spd_tbl[pActwk->actfree[16]].Roll_Speed;
+    pMecawk->state.egg8.roll_period = spd_tbl[pActwk->state.egg8.wing_count].Roll_Speed;
 }
 
 static void tobi_set(sprite_status *pActwk) {
     Sint16 sinwk, coswk;
 
-    pActwk->xposi.w.h -= ((Sint16 *)pActwk)[26];
-    pActwk->yposi.w.h -= ((Sint16 *)pActwk)[27];
+    pActwk->xposi.w.h -= pActwk->state.egg8.offset_x;
+    pActwk->yposi.w.h -= pActwk->state.egg8.offset_y;
 
-    if ((((Uint16 *)pActwk)[23] += 560) >= 32768) {
-        ((Uint16 *)pActwk)[23] = 32768;
+    if ((Uint16)(pActwk->state.egg8.timer.w += 560) >= 32768) {
+        pActwk->state.egg8.timer.w = 32768;
     }
 
-    sinset(pActwk->actfree[1], &sinwk, &coswk);
+    sinset(pActwk->state.egg8.timer.b.h, &sinwk, &coswk);
 
-    if (!(pActwk->actfree[3] & 1)) {
+    if (!(pActwk->state.egg8.phase & 1)) {
         coswk *= -1;
     }
 
     coswk = coswk * 41 >> 8;
     sinwk = sinwk * -104 >> 8;
-    ((Sint16 *)pActwk)[26] = coswk;
-    ((Sint16 *)pActwk)[27] = sinwk;
+    pActwk->state.egg8.offset_x = coswk;
+    pActwk->state.egg8.offset_y = sinwk;
     pActwk->xposi.w.h += coswk;
     pActwk->yposi.w.h += sinwk;
 }
@@ -2206,7 +2219,7 @@ static void bom_set(sprite_status *pActwk) {
     Sint32 rnd;
     int_union wk1, wk2;
 
-    if (pActwk->actfree[0] % 2 == 0) {
+    if (pActwk->state.egg8.timer.b.l % 2 == 0) {
 
         if (actwkchk(&pNewact) == 0) {
             pNewact->actno = 24;

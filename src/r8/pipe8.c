@@ -25,7 +25,7 @@ void pipe8(sprite_status *actionwk) {
     }
 
     if (actionwk->userflag.b.h < 0) {
-        ano = ((Sint16 *)actionwk)[33];
+        ano = actionwk->state.pipe_door.parent_slot;
         if (actwk[ano].actno != 32) {
             frameout(actionwk);
             return;
@@ -47,11 +47,11 @@ void pipe8(sprite_status *actionwk) {
     actionsub(actionwk);
     if (actionwk->userflag.b.h < 0)
         return;
-    frameout_s00(actionwk, ((Sint16 *)actionwk)[23]);
+    frameout_s00(actionwk, actionwk->state.pipe_door.origin_x);
 }
 
 void act0wait(sprite_status *actionwk) {
-    ((Sint16 *)actionwk)[23] = actionwk->xposi.w.h;
+    actionwk->state.pipe_door.origin_x = actionwk->xposi.w.h;
     act0init_sub(actionwk, actionwk);
     actionwk->r_no0 = 2;
     actionwk->patno = 5;
@@ -75,7 +75,7 @@ void act0init(sprite_status *actionwk) {
         return;
     }
     a1->actno = actionwk->actno;
-    ((Uint16 *)a1)[33] = actionwk - actwk;
+    a1->state.pipe_door.parent_slot = actionwk - actwk;
     a1->userflag.b.h = -1;
     a1->xposi.w.h = actionwk->xposi.w.h + 48;
     a1->actflg ^= 1;
@@ -93,7 +93,7 @@ void act0init(sprite_status *actionwk) {
     a1->userflag.b.l = -1;
     a1->xposi.w.h = actionwk->xposi.w.h + 24;
     a1->yposi.w.h = actionwk->yposi.w.h;
-    ((Uint16 *)a1)[33] = actionwk - actwk;
+    a1->state.pipe_door.parent_slot = actionwk - actwk;
 }
 
 void act0init_sub(sprite_status *actionwk, sprite_status *a6) {
@@ -113,7 +113,7 @@ void act0move(sprite_status *actionwk) { ridechk(actionwk, &actwk[0]); }
 void shatter(sprite_status *actionwk) {
     Sint16 ano;
 
-    ano = ((Uint16 *)actionwk)[33];
+    ano = actionwk->state.pipe_door.parent_slot;
     if (actwk[ano].actno != 32) {
         frameout(actionwk);
         return;
@@ -176,7 +176,7 @@ void act1closed1(sprite_status *actionwk) {
 
 void to_act1open_a(sprite_status *actionwk) {
     actionwk->r_no0 += 2;
-    ((Sint16 *)actionwk)[23] = 5;
+    actionwk->state.pipe_door.timer = 5;
 }
 
 void to_act1opend_b(sprite_status *actionwk) {
@@ -187,8 +187,8 @@ void to_act1opend_b(sprite_status *actionwk) {
 void act1open_a(sprite_status *actionwk) {
     Sint16 t;
 
-    --((Sint16 *)actionwk)[23];
-    t = ((Sint16 *)actionwk)[23];
+    --actionwk->state.pipe_door.timer;
+    t = actionwk->state.pipe_door.timer;
     if (t < 0) {
         actionwk->r_no0 += 2;
         actionwk->patno = 5;
@@ -216,13 +216,13 @@ void act1opend_b(sprite_status *actionwk) {
 void to_act1close_b(sprite_status *actionwk) {
     actionwk->r_no0 += 2;
     actionwk->mstno.b.h = 1;
-    ((Sint16 *)actionwk)[23] = 7;
+    actionwk->state.pipe_door.timer = 7;
 }
 
 void act1close_b(sprite_status *actionwk) {
     Sint16 t;
-    --((Sint16 *)actionwk)[23];
-    t = ((Sint16 *)actionwk)[23];
+    --actionwk->state.pipe_door.timer;
+    t = actionwk->state.pipe_door.timer;
     if (t < 0) {
         actionwk->r_no0 -= 10;
         actionwk->mstno.b.h = 0;

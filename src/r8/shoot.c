@@ -119,21 +119,22 @@ void shoot_s(sprite_status *shootwk) {
 
 static void shoot_init(sprite_status *shootwk) {
     shootwk->actflg |= 4;
-    ((Sint16 *)shootwk)[31] = 4;
-    ((Sint16 *)shootwk)[29] = shootwk->xposi.w.h;
-    ((Sint16 *)shootwk)[30] = shootwk->yposi.w.h;
+    shootwk->state.shooter.path_offset = 4;
+    shootwk->state.shooter.path_end = 0;
+    shootwk->state.shooter.target_x = shootwk->xposi.w.h;
+    shootwk->state.shooter.target_y = shootwk->yposi.w.h;
     shootwk->r_no0 += 2;
 }
 
 static void shoot_move1(sprite_status *shootwk) {
     if (swdata.b.l & 1)
-        ((Sint16 *)shootwk)[30] -= 16;
+        shootwk->state.shooter.target_y -= 16;
     else if (swdata.b.l & 2)
-        ((Sint16 *)shootwk)[30] += 16;
+        shootwk->state.shooter.target_y += 16;
     else if (swdata.b.l & 4)
-        ((Sint16 *)shootwk)[29] -= 16;
+        shootwk->state.shooter.target_x -= 16;
     else if (swdata.b.l & 8)
-        ((Sint16 *)shootwk)[29] += 16;
+        shootwk->state.shooter.target_x += 16;
     else
         return;
 
@@ -182,7 +183,6 @@ label1:
 }
 
 void shooterinit(sprite_status *shootwk) {
-    Uint16 **move;
     Uint16 *movetbl;
 
     shootwk->patbase = bariapat;
@@ -192,12 +192,11 @@ void shooterinit(sprite_status *shootwk) {
 
     shootwk->r_no0 += 2;
     movetbl = shooterpositbl[shootwk->userflag.b.h & 127];
-    shootwk->actfree[16] = *movetbl >> 8;
-    shootwk->actfree[17] = *movetbl & 255;
-    move = &((Uint16 **)shootwk)[16];
-    *move = &movetbl[1];
-    ((Sint16 *)shootwk)[29] = movetbl[1];
-    ((Sint16 *)shootwk)[30] = movetbl[2];
+    shootwk->state.shooter.path_offset = *movetbl >> 8;
+    shootwk->state.shooter.path_end = *movetbl & 255;
+    shootwk->state.shooter.path = &movetbl[1];
+    shootwk->state.shooter.target_x = movetbl[1];
+    shootwk->state.shooter.target_y = movetbl[2];
     shootermove(shootwk);
 }
 
@@ -210,14 +209,14 @@ void shootermove(sprite_status *shootwk) {
     cal_position = actwk[0].yposi.w.h - shootwk->yposi.w.h + 16;
     if (cal_position >= 32 || cal_position < 0)
         return;
-    if (actwk[0].actfree[2] != 0)
+    if (actwk[0].player.movement_flags != 0)
         return;
     if (actwk[0].r_no0 == 4) {
         actwk[0].r_no0 -= 2;
-        ((Sint16 *)&actwk[0])[26] = 120;
+        actwk[0].player.hurt_timer = 120;
     }
     shootwk->r_no0 += 2;
-    actwk[0].actfree[2] = 129;
+    actwk[0].player.movement_flags = 129;
     actwk[0].sproffset &= 32767;
     actwk[0].mstno.b.h = 2;
     mspd_set(shootwk);
@@ -227,7 +226,6 @@ void shootermove(sprite_status *shootwk) {
     actwk[0].cddat |= 2;
     actwk[0].xposi.w.h = shootwk->xposi.w.h;
     actwk[0].yposi.w.h = shootwk->yposi.w.h;
-    shootwk->actfree[8] = 0;
     soundset(145);
 }
 
@@ -239,21 +237,19 @@ void shootermove2(sprite_status *shootwk) {
 
 void shootermove3(sprite_status *shootwk) {
     Uint8 move_counter;
-    Uint16 **move;
     Uint16 *movetbl;
 
-    if ((char)--shootwk->actfree[4] < 0) {
-        actwk[0].xposi.w.h = ((Uint16 *)shootwk)[29];
-        actwk[0].yposi.w.h = ((Uint16 *)shootwk)[30];
-        move_counter = shootwk->actfree[16] + 4;
-        if (move_counter >= shootwk->actfree[17])
+    if ((char)--shootwk->state.shooter.travel_frames < 0) {
+        actwk[0].xposi.w.h = shootwk->state.shooter.target_x;
+        actwk[0].yposi.w.h = shootwk->state.shooter.target_y;
+        move_counter = shootwk->state.shooter.path_offset + 4;
+        if (move_counter >= shootwk->state.shooter.path_end)
             goto label1;
 
-        shootwk->actfree[16] = move_counter;
-        move = &((Uint16 **)shootwk)[16];
-        movetbl = *move;
-        ((Sint16 *)shootwk)[29] = movetbl[move_counter / 2];
-        ((Sint16 *)shootwk)[30] = movetbl[move_counter / 2 + 1];
+        shootwk->state.shooter.path_offset = move_counter;
+        movetbl = shootwk->state.shooter.path;
+        shootwk->state.shooter.target_x = movetbl[move_counter / 2];
+        shootwk->state.shooter.target_y = movetbl[move_counter / 2 + 1];
         shooterspdset(shootwk);
         return;
     }
@@ -265,7 +261,7 @@ void shootermove3(sprite_status *shootwk) {
 label1:
     actwk[0].yposi.w.h &= 2047;
     shootwk->r_no0 = 0;
-    actwk[0].actfree[2] = 0;
+    actwk[0].player.movement_flags = 0;
 }
 
 void shooterspdset(sprite_status *shootwk) {
@@ -273,13 +269,13 @@ void shooterspdset(sprite_status *shootwk) {
     Sint32 cal_long_x, cal_long_y;
 
     ms_work0 = ms_work1 = actwk[0].mspeed.w;
-    cal_position_x = ((Sint16 *)shootwk)[29];
+    cal_position_x = shootwk->state.shooter.target_x;
     cal_position_x -= actwk[0].xposi.w.h;
     if (cal_position_x < 0) {
         cal_position_x = -cal_position_x;
         ms_work0 = -ms_work0;
     }
-    cal_position_y = ((Sint16 *)shootwk)[30];
+    cal_position_y = shootwk->state.shooter.target_y;
     cal_position_y -= actwk[0].yposi.w.h;
     if (cal_position_y < 0) {
         cal_position_y = -cal_position_y;
@@ -287,12 +283,12 @@ void shooterspdset(sprite_status *shootwk) {
     }
     if (cal_position_x <= cal_position_y) {
 
-        cal_position_y = ((Sint16 *)shootwk)[30];
+        cal_position_y = shootwk->state.shooter.target_y;
         cal_position_y -= actwk[0].yposi.w.h;
         cal_long_y = cal_position_y << 16;
         cal_long_y /= ms_work1;
 
-        cal_position_x = ((Sint16 *)shootwk)[29];
+        cal_position_x = shootwk->state.shooter.target_x;
         cal_position_x -= actwk[0].xposi.w.h;
         cal_long_x = cal_position_x << 16;
         if (cal_long_x != 0)
@@ -302,17 +298,16 @@ void shooterspdset(sprite_status *shootwk) {
         actwk[0].yspeed.w = ms_work1;
         if (cal_long_y < 0)
             cal_long_y = -cal_long_y;
-        shootwk->actfree[4] = cal_long_y >> 8;
-        shootwk->actfree[5] = cal_long_y & 255;
+        shootwk->state.shooter.travel_frames = cal_long_y >> 8;
         return;
     }
 
-    cal_position_x = ((Sint16 *)shootwk)[29];
+    cal_position_x = shootwk->state.shooter.target_x;
     cal_position_x -= actwk[0].xposi.w.h;
     cal_long_x = cal_position_x << 16;
     cal_long_x /= ms_work0;
 
-    cal_position_y = ((Sint16 *)shootwk)[30];
+    cal_position_y = shootwk->state.shooter.target_y;
     cal_position_y -= actwk[0].yposi.w.h;
     cal_long_y = cal_position_y << 16;
     if (cal_long_y != 0)
@@ -322,8 +317,7 @@ void shooterspdset(sprite_status *shootwk) {
     actwk[0].xspeed.w = ms_work0;
     if (cal_long_x < 0)
         cal_long_x = -cal_long_x;
-    shootwk->actfree[4] = cal_long_x >> 8;
-    shootwk->actfree[5] = cal_long_x & 255;
+    shootwk->state.shooter.travel_frames = cal_long_x >> 8;
 }
 
 void mspd_set(sprite_status *shootwk) {
