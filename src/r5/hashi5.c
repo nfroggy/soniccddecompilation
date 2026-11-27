@@ -5,7 +5,7 @@
 #include "../etc.h"
 #include "../ridechk.h"
 
-static void hashi5_init(sprite_status *pActwk);
+static Sint32 hashi5_init(sprite_status *pActwk);
 static void hashi5_move(sprite_status *pActwk);
 static void hashi5_move2(sprite_status *pActwk);
 static void hashi5_posiget1p(sprite_status *pActwk);
@@ -54,72 +54,84 @@ static Uint8 hashitbl2[256] = {
     255};
 
 void hashi5(sprite_status *pActwk) {
-    void (*hashi5_tbl[3])(sprite_status *) = {&hashi5_init, &hashi5_move,
-                                              &hashi5_move2};
-
-    hashi5_tbl[pActwk->r_no0 / 2](pActwk);
+    switch (pActwk->r_no0) {
+    case 0:
+        if (!hashi5_init(pActwk))
+            return;
+        break;
+    case 2:
+        hashi5_move(pActwk);
+        break;
+    case 4:
+        hashi5_move2(pActwk);
+        break;
+    }
     actionsub(pActwk);
 }
 
-static void hashi5_init(sprite_status *pActwk) {
-    sprite_status *pNewactwk;
+static Sint32 hashi5_init(sprite_status *pActwk) {
+    sprite_status *segments[8];
     Sint32 i;
 
     Sint16 xofsettbl[8] = {48, 32, 16, 0, -16, -32, -48, -64};
+
+    if (actwk_find_free(segments, 8) != 0) {
+        frameout_s(pActwk);
+        return 0;
+    }
 
     pActwk->r_no0 += 2;
     pActwk->actflg |= 4;
     pActwk->sprpri = 3;
     pActwk->sproffset = 17152;
     pActwk->patbase = hashi5pat;
-    ((Sint16 *)pActwk)[29] = pActwk->xposi.w.h;
-    ((Sint16 *)pActwk)[27] = pActwk->yposi.w.h;
+    pActwk->state.bridge.origin_x = pActwk->xposi.w.h;
+    pActwk->state.bridge.origin_y = pActwk->yposi.w.h;
     pActwk->sprhsize = 64;
     pActwk->sprvsize = 8;
     pActwk->patno = 1;
 
     for (i = 0; i < 8; ++i) {
 
-        if (actwkchk(&pNewactwk) == 0) {
-            pActwk->actfree[i] = (char)(pNewactwk - actwk);
-            pNewactwk->actno = 47;
-            pNewactwk->r_no0 = 4;
-            ((Sint16 *)pNewactwk)[29] = pActwk->xposi.w.h;
-            ((Sint16 *)pNewactwk)[27] = pActwk->yposi.w.h;
-            pNewactwk->yposi.w.h = pActwk->yposi.w.h;
-            pNewactwk->actflg |= 4;
-            pNewactwk->sprpri = 3;
-            pNewactwk->sproffset = 17152;
-            pNewactwk->patbase = hashi5pat;
-            pNewactwk->sprvsize = 8;
-            pNewactwk->sprhsize = 8;
-            ((Sint16 *)pNewactwk)[28] = pActwk - actwk;
-            pNewactwk->actfree[21] = 255;
+        sprite_status *pNewactwk = segments[i];
+        pActwk->state.bridge.link[i] = (Uint8)(pNewactwk - actwk);
+        pNewactwk->actno = 47;
+        pNewactwk->r_no0 = 4;
+        pNewactwk->state.bridge.origin_x = pActwk->xposi.w.h;
+        pNewactwk->state.bridge.origin_y = pActwk->yposi.w.h;
+        pNewactwk->yposi.w.h = pActwk->yposi.w.h;
+        pNewactwk->actflg |= 4;
+        pNewactwk->sprpri = 3;
+        pNewactwk->sproffset = 17152;
+        pNewactwk->patbase = hashi5pat;
+        pNewactwk->sprvsize = 8;
+        pNewactwk->sprhsize = 8;
+        pNewactwk->state.bridge.parent_slot = pActwk - actwk;
+        pNewactwk->state.bridge.is_segment = 255;
 
-            pNewactwk->actfree[18] = 7 - i;
-            pNewactwk->xposi.w.h = xofsettbl[7 - i] + pActwk->xposi.w.h;
-        }
+        pNewactwk->xposi.w.h = xofsettbl[7 - i] + pActwk->xposi.w.h;
     }
+    return 1;
 }
 
 static void hashi5_move(sprite_status *pActwk) {
-    pActwk->actfree[19] = 0;
+    pActwk->state.bridge.rider_position = 0;
     if (hashi5_ridechk1p(pActwk) != 0) {
         hashi5_posiget1p(pActwk);
     }
-    if (pActwk->actfree[19]) {
-        if (pActwk->actfree[16] != 64) {
-            pActwk->actfree[16] += 4;
+    if (pActwk->state.bridge.rider_position) {
+        if (pActwk->state.bridge.depression != 64) {
+            pActwk->state.bridge.depression += 4;
         }
         hashi5_posiset(pActwk);
 
-        if (pActwk->actfree[19]) {
+        if (pActwk->state.bridge.rider_position) {
             hashi5_rideplayset1p(pActwk);
         }
     } else {
 
-        if (pActwk->actfree[16]) {
-            pActwk->actfree[16] -= 4;
+        if (pActwk->state.bridge.depression) {
+            pActwk->state.bridge.depression -= 4;
             hashi5_posiset(pActwk);
         }
     }
@@ -128,9 +140,9 @@ static void hashi5_move(sprite_status *pActwk) {
 }
 
 static void hashi5_move2(sprite_status *pActwk) {
-    if (actwk[((Sint16 *)pActwk)[28]].actno != 47)
+    if (actwk[pActwk->state.bridge.parent_slot].actno != 47)
         frameout(pActwk);
-    if (actwk[((Sint16 *)pActwk)[28]].actfree[21])
+    if (actwk[pActwk->state.bridge.parent_slot].state.bridge.is_segment)
         frameout(pActwk);
 }
 
@@ -142,20 +154,20 @@ static void hashi5_posiget1p(sprite_status *pActwk) {
         if (!(wD0 & 32768)) {
             if (wD0 < 128) {
 
-                pActwk->actfree[19] = wD0 >> 4;
+                pActwk->state.bridge.rider_position = wD0 >> 4;
                 return;
             }
         }
     }
 
-    pActwk->actfree[19] = 0;
+    pActwk->state.bridge.rider_position = 0;
 }
 
 static void hashi5_rideplayset1p(sprite_status *pActwk) {
     Uint8 bD0;
 
-    bD0 = pActwk->actfree[19];
-    actwk[0].yposi.w.h = actwk[pActwk->actfree[bD0]].yposi.w.h - 8 -
+    bD0 = pActwk->state.bridge.rider_position;
+    actwk[0].yposi.w.h = actwk[pActwk->state.bridge.link[bD0]].yposi.w.h - 8 -
                          (Sint16)(Uint16)actwk[0].sprvsize;
 }
 
@@ -168,23 +180,23 @@ static void hashi5_posiset(sprite_status *pActwk) {
     Uint8 *pA2;
     Uint8 *pA3;
 
-    wD2 = (Uint16)pActwk->actfree[19];
+    wD2 = (Uint16)pActwk->state.bridge.rider_position;
 
-    sinset(pActwk->actfree[16], (Sint16 *)&Sin, (Sint16 *)&Cos);
+    sinset(pActwk->state.bridge.depression, (Sint16 *)&Sin, (Sint16 *)&Cos);
     bD5 = hashitbl[wD2 + 128];
     pA3 = &hashitbl2[(wD2 + 128 & 15) * 16];
-    pA2 = pActwk->actfree;
+    pA2 = pActwk->state.bridge.link;
 
     for (; wD2 >= 0; --wD2) {
         pSubactwk = &actwk[*pA2++];
         lD0.l = 0;
         lD0.b.b4 = *pA3++;
         lD0.l = (lD0.w.l + 1) * bD5 * Sin;
-        pSubactwk->yposi.w.h = ((Sint16 *)pSubactwk)[27] + lD0.w.h;
+        pSubactwk->yposi.w.h = pSubactwk->state.bridge.origin_y + lD0.w.h;
     }
 
     lD0.l = 0;
-    lD0.b.b4 = pActwk->actfree[19];
+    lD0.b.b4 = pActwk->state.bridge.rider_position;
     lD0.b.b4 = -(lD0.b.b4 - 7);
     if (lD0.b.b4 >= 0) {
         wD2 = lD0.w.l;
@@ -198,7 +210,7 @@ static void hashi5_posiset(sprite_status *pActwk) {
             lD0.l = 0;
             lD0.w.l = (Uint16)(*--pA3) + 1;
             lD0.l = (lD0.w.l + 1) * bD5 * Sin;
-            pSubactwk->yposi.w.h = ((Sint16 *)pSubactwk)[27] + lD0.w.h;
+            pSubactwk->yposi.w.h = pSubactwk->state.bridge.origin_y + lD0.w.h;
         }
     }
 }
@@ -237,8 +249,8 @@ static Sint32 hashi5_ridechk1p(sprite_status *pActwk) {
         }
     }
 
-    if (actwk[0].actfree[19] == pActwk - actwk) {
-        actwk[0].actfree[14] = 0;
+    if (actwk[0].player.ride_slot == pActwk - actwk) {
+        actwk[0].player.stick_to_floor = 0;
         actwk[0].cddat &= 247;
     }
 

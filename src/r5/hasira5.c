@@ -97,8 +97,8 @@ static void m_wait(sprite_status *pActwk) {
         a1->sprvsize = 12;
         a1->xposi.w.h += *a6++;
         a1->yposi.w.h += *a6++;
-        *(Sint32 *)&a1->actfree[0] = *a5++;
-        *(Sint32 *)&a1->actfree[4] = *a5++;
+        a1->state.debris.velocity_x = *a5++;
+        a1->state.debris.velocity_y = *a5++;
         a1->patno = *a4++;
     } while (d6--);
 
@@ -109,9 +109,9 @@ static void m_down(sprite_status *pActwk) {
     sprite_status *pPlayerwk;
     Sint16 d0;
 
-    *(Sint32 *)&pActwk->actfree[4] += 16384;
-    pActwk->xposi.l += *(Sint32 *)&pActwk->actfree[0];
-    pActwk->yposi.l += *(Sint32 *)&pActwk->actfree[4];
+    pActwk->state.debris.velocity_y += 16384;
+    pActwk->xposi.l += pActwk->state.debris.velocity_x;
+    pActwk->yposi.l += pActwk->state.debris.velocity_y;
     pPlayerwk = &actwk[0];
     d0 = pPlayerwk->yposi.w.h;
     d0 -= pActwk->yposi.w.h;

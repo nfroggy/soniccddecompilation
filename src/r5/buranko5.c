@@ -50,24 +50,24 @@ static void c_init(sprite_status *pActwk) {
     pActwk->sprpri = 3;
     pActwk->sproffset = 856;
     pActwk->patbase = pat_buranko5;
-    ((Sint16 *)pActwk)[29] = tbl0[pActwk->userflag.b.h & 254];
-    ((Sint16 *)pActwk)[25] = tbl0[(pActwk->userflag.b.h & 254) + 1];
-    ((Sint16 *)pActwk)[27] = 256;
+    pActwk->state.chain_swing.link_count = tbl0[pActwk->userflag.b.h & 254];
+    pActwk->state.chain_swing.limit.w.l = tbl0[(pActwk->userflag.b.h & 254) + 1];
+    pActwk->state.chain_swing.speed.w.l = 256;
     if (pActwk->userflag.b.h & 1) {
-        *(Sint32 *)&pActwk->actfree[4] *= -1;
-        *(Sint32 *)&pActwk->actfree[8] *= -1;
+        pActwk->state.chain_swing.limit.l *= -1;
+        pActwk->state.chain_swing.speed.l *= -1;
     }
 
-    wD6 = ((Sint16 *)pActwk)[29];
+    wD6 = pActwk->state.chain_swing.link_count;
     for (i = 0; wD6 >= 0; --wD6, ++i) {
 
         if (actwkchk2(pActwk, &pNewactwk) != 0) {
             frameout(pActwk);
             return;
         }
-        pActwk->actfree[i + 14] = pNewactwk - actwk;
+        pActwk->state.chain_swing.link[i] = pNewactwk - actwk;
         pNewactwk->userflag.b.l = 1;
-        ((Sint16 *)pNewactwk)[23] = pActwk - actwk;
+        pNewactwk->state.chain_swing.parent_slot = pActwk - actwk;
         pNewactwk->actno = pActwk->actno;
         pNewactwk->xposi.w.h = pActwk->xposi.w.h;
         pNewactwk->yposi.w.h = pActwk->yposi.w.h;
@@ -85,9 +85,9 @@ static void c_move(sprite_status *pActwk) {
     Uint16 Sin, Cos;
     Sint32 i;
 
-    lD6 = *(Sint32 *)&pActwk->actfree[0] + *(Sint32 *)&pActwk->actfree[8];
+    lD6 = pActwk->state.chain_swing.angle.l + pActwk->state.chain_swing.speed.l;
 
-    if ((lD5 = *(Sint32 *)&pActwk->actfree[4]) != 0) {
+    if ((lD5 = pActwk->state.chain_swing.limit.l) != 0) {
         lD1.l = lD6;
         if (lD0.l = lD5, lD5 < 0) {
             lD1.l = -lD1.l;
@@ -96,22 +96,22 @@ static void c_move(sprite_status *pActwk) {
 
         if (lD1.l < 0) {
             lD6 = 0;
-            *(Sint32 *)&pActwk->actfree[8] *= -1;
+            pActwk->state.chain_swing.speed.l *= -1;
         } else {
             if (lD1.l > lD0.l) {
                 lD6 = lD5;
-                *(Sint32 *)&pActwk->actfree[8] *= -1;
+                pActwk->state.chain_swing.speed.l *= -1;
             }
         }
     }
-    *(Sint32 *)&pActwk->actfree[0] = lD6;
+    pActwk->state.chain_swing.angle.l = lD6;
 
-    wD6 = ((Sint16 *)pActwk)[29] - 1;
+    wD6 = pActwk->state.chain_swing.link_count - 1;
     lD5 = pActwk->xposi.l;
     lD4 = pActwk->yposi.l;
     lD1.l = 0;
     lD0.l = 0;
-    sinset(pActwk->actfree[1], (Sint16 *)&Sin, (Sint16 *)&Cos);
+    sinset(pActwk->state.chain_swing.angle.b.b3, (Sint16 *)&Sin, (Sint16 *)&Cos);
     lD1.w.h = Cos;
     lD0.w.h = Sin;
     lD1.l /= 16;
@@ -119,11 +119,11 @@ static void c_move(sprite_status *pActwk) {
 
     for (i = 0; wD6 >= 0; --wD6) {
 
-        pMainactwk = &actwk[pActwk->actfree[i++ + 14]];
+        pMainactwk = &actwk[pActwk->state.chain_swing.link[i++]];
         pMainactwk->xposi.l = lD5 += lD1.l;
         pMainactwk->yposi.l = lD4 += lD0.l;
     }
-    pMainactwk = &actwk[pActwk->actfree[i + 14]];
+    pMainactwk = &actwk[pActwk->state.chain_swing.link[i]];
     lD3 = lD5 + lD1.l, pMainactwk->xposi.l = lD3;
     pMainactwk->xposi.l = lD5 + lD1.l;
     pMainactwk->yposi.l = lD4 + lD0.l;
@@ -135,7 +135,7 @@ static void c_move(sprite_status *pActwk) {
 static void middle(sprite_status *pActwk) {
     if (pActwk->r_no0) {
 
-        if (actwk[pActwk->actfree[0]].actno == 42)
+        if (actwk[pActwk->state.chain_swing.parent_slot].actno == 42)
             actionsub(pActwk);
         else
             frameout(pActwk);
@@ -186,7 +186,7 @@ static void radius(sprite_status *pActwk) {
         }
     }
 
-    if (actwk[pActwk->actfree[0]].actno == 42)
+    if (actwk[pActwk->state.chain_swing.parent_slot].actno == 42)
         actionsub(pActwk);
     else
         frameout(pActwk);

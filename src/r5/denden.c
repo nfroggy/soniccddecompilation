@@ -40,11 +40,11 @@ void denden(sprite_status *pActwk) {
         return;
     tbl[pActwk->r_no0 / 2](pActwk);
     actionsub(pActwk);
-    frameout_s00(pActwk, ((Sint16 *)pActwk)[23]);
+    frameout_s00(pActwk, pActwk->state.snail.origin_x);
 }
 
 static void m_init(sprite_status *pActwk) {
-    ((Sint16 *)pActwk)[23] = pActwk->xposi.w.h;
+    pActwk->state.snail.origin_x = pActwk->xposi.w.h;
     pActwk->actflg |= 4;
     pActwk->sprpri = 3;
     pActwk->sproffset = 9104;
@@ -52,7 +52,7 @@ static void m_init(sprite_status *pActwk) {
     pActwk->sprhsize = 16;
     pActwk->sprvsize = 15;
     pActwk->colino = 47;
-    ((Sint32 *)pActwk)[12] = -16384;
+    pActwk->state.snail.velocity_x = -16384;
     pActwk->r_no0 += 2;
 
     if (pActwk->userflag.b.h)
@@ -79,9 +79,9 @@ static void m_move(sprite_status *pActwk) {
     sprite_status *pNewActwk;
     Sint16 d0, d1;
 
-    pActwk->xposi.l += ((Sint32 *)pActwk)[12];
+    pActwk->xposi.l += pActwk->state.snail.velocity_x;
     d0 = pActwk->xposi.w.h;
-    d0 -= ((Sint16 *)pActwk)[23];
+    d0 -= pActwk->state.snail.origin_x;
     if (d0 < 0) {
         d0 *= -1;
     }
@@ -100,7 +100,7 @@ static void m_move(sprite_status *pActwk) {
     if (m_check(pActwk) == 0)
         goto label1;
     pActwk->mstno.b.h = 1;
-    if (((Sint16 *)pActwk)[33])
+    if (pActwk->state.snail.partner_slot)
         goto label2;
     if (actwkchk(&pNewActwk) != 0)
         goto label2;
@@ -113,23 +113,23 @@ static void m_move(sprite_status *pActwk) {
     pNewActwk->sproffset = pActwk->sproffset;
     pNewActwk->patbase = pat_none;
     pNewActwk->colino = 176;
-    ((Sint16 *)pNewActwk)[33] = (Uint16)(pActwk - actwk);
-    ((Sint16 *)pActwk)[33] = (Uint16)(pNewActwk - actwk);
+    pNewActwk->state.snail.partner_slot = (Uint16)(pActwk - actwk);
+    pActwk->state.snail.partner_slot = (Uint16)(pNewActwk - actwk);
     if (pActwk->actflg & 128) {
         soundset(183);
     }
     goto label2;
 label1:
     pActwk->mstno.b.h = 0;
-    if (((Sint16 *)pActwk)[33] == 0)
+    if (pActwk->state.snail.partner_slot == 0)
         goto label2;
-    frameout(&actwk[((Sint16 *)pActwk)[33]]);
-    ((Sint16 *)pActwk)[33] = 0;
+    frameout(&actwk[pActwk->state.snail.partner_slot]);
+    pActwk->state.snail.partner_slot = 0;
 label2:
     patchg(pActwk, pchg);
     return;
 label3:
-    ((Sint32 *)pActwk)[12] *= -1;
+    pActwk->state.snail.velocity_x *= -1;
     pActwk->actflg ^= 1;
     pActwk->cddat ^= 1;
 }
@@ -162,7 +162,7 @@ static Sint16 m_check(sprite_status *pActwk) {
 static void sub(sprite_status *pActwk) {
     sprite_status *pMainwk;
 
-    pMainwk = &actwk[((Sint16 *)pActwk)[33]];
+    pMainwk = &actwk[pActwk->state.snail.partner_slot];
     if (pMainwk->actno != 32) {
         frameout(pActwk);
         return;

@@ -8,61 +8,61 @@ static void shootermove(sprite_status *pActwk);
 static void shootermove2(sprite_status *pActwk);
 static void shootermove3(sprite_status *pActwk);
 
-Sint16 shooterposi_0[21] = {40,   9808, 208,  9808, 240,  9888, 272,
+Uint16 shooterposi_0[21] = {40,   9808, 208,  9808, 240,  9888, 272,
                             9760, 304,  9888, 336,  9760, 368,  9888,
                             400,  9760, 432,  9904, 488,  9904, 520};
-Sint16 shooterposi_1[19] = {36,    10320, 496,   10320, 528,   10416, 560,
+Uint16 shooterposi_1[19] = {36,    10320, 496,   10320, 528,   10416, 560,
                             10288, 592,   10416, 624,   10288, 656,   10416,
                             688,   10288, 720,   10416, 752};
-Sint16 shooterposi_2[15] = {28,  2944, 672, 2944, 728, 2976, 752, 2848,
+Uint16 shooterposi_2[15] = {28,  2944, 672, 2944, 728, 2976, 752, 2848,
                             784, 2976, 816, 2848, 848, 2976, 880};
-Sint16 shooterposi_3[31] = {60,  9840, 264, 9840, 288, 9920, 320, 9792,
+Uint16 shooterposi_3[31] = {60,  9840, 264, 9840, 288, 9920, 320, 9792,
                             352, 9920, 384, 9792, 416, 9920, 448, 9792,
                             480, 9920, 512, 9792, 544, 9920, 576, 9792,
                             608, 9920, 640, 9792, 672, 9920, 752};
-Sint16 shooterposi_4[25] = {48,    10288, 296,   10432, 368,   10304, 400,
+Uint16 shooterposi_4[25] = {48,    10288, 296,   10432, 368,   10304, 400,
                             10432, 432,   10304, 464,   10432, 496,   10304,
                             528,   10432, 560,   10304, 592,   10432, 624,
                             10304, 656,   10432, 752};
-Sint16 shooterposi_5[19] = {36,   6480, 488,  6480, 528,  6576, 560,
+Uint16 shooterposi_5[19] = {36,   6480, 488,  6480, 528,  6576, 560,
                             6448, 592,  6576, 624,  6448, 656,  6576,
                             688,  6448, 720,  6576, 752};
-Sint16 shooterposi_6[19] = {36,   6512, 488,  6512, 528,  6592, 560,
+Uint16 shooterposi_6[19] = {36,   6512, 488,  6512, 528,  6592, 560,
                             6464, 592,  6592, 624,  6464, 656,  6592,
                             688,  6464, 720,  6592, 752};
-Sint16 shooterposi_7[5] = {8, 1424, 200, 1424, 376};
-Sint16 shooterposi_8[5] = {8, 1424, 200, 1424, 376};
-Sint16 shooterposi_9[5] = {8, 1424, 376, 1424, 200};
-Sint16 shooterposi_0a[5] = {8, 5744, 296, 5744, 400};
-Sint16 shooterposi_0b[5] = {8, 5744, 400, 5744, 296};
-Sint16 shooterposi_0c[5] = {8, 7088, 520, 7088, 600};
-Sint16 shooterposi_0d[5] = {8, 7088, 600, 7088, 520};
-Sint16 shooterposi_0e[5] = {8, 7120, 520, 7120, 600};
-Sint16 shooterposi_0f[5] = {8, 7120, 600, 7120, 520};
-Sint16 shooterposi_10[43] = {
+Uint16 shooterposi_7[5] = {8, 1424, 200, 1424, 376};
+Uint16 shooterposi_8[5] = {8, 1424, 200, 1424, 376};
+Uint16 shooterposi_9[5] = {8, 1424, 376, 1424, 200};
+Uint16 shooterposi_0a[5] = {8, 5744, 296, 5744, 400};
+Uint16 shooterposi_0b[5] = {8, 5744, 400, 5744, 296};
+Uint16 shooterposi_0c[5] = {8, 7088, 520, 7088, 600};
+Uint16 shooterposi_0d[5] = {8, 7088, 600, 7088, 520};
+Uint16 shooterposi_0e[5] = {8, 7120, 520, 7120, 600};
+Uint16 shooterposi_0f[5] = {8, 7120, 600, 7120, 520};
+Uint16 shooterposi_10[43] = {
     84,   6912, 112,  6768, 112,  6752, 128,  6736, 160,  6752, 192,
     6768, 208,  6800, 208,  6816, 224,  6832, 256,  6832, 296,  6856,
     344,  6832, 392,  6856, 440,  6832, 488,  6856, 536,  6832, 584,
     6856, 632,  6832, 680,  6856, 728,  6832, 776,  6832, 856};
-Sint16 shooterposi_11[43] = {
+Uint16 shooterposi_11[43] = {
     84,   6832, 856,  6832, 776,  6856, 728,  6832, 680,  6856, 632,
     6832, 584,  6856, 536,  6832, 488,  6856, 440,  6832, 392,  6856,
     344,  6832, 296,  6832, 256,  6816, 224,  6800, 208,  6768, 208,
     6752, 192,  6736, 160,  6752, 128,  6768, 112,  6912, 112};
-Sint16 shooterposi_12[15] = {28,  5008, 672, 5008, 736, 5024, 752, 4896,
+Uint16 shooterposi_12[15] = {28,  5008, 672, 5008, 736, 5024, 752, 4896,
                              784, 5024, 816, 4896, 848, 5024, 880};
-Sint16 shooterposi_13[41] = {
+Uint16 shooterposi_13[41] = {
     80,  6832, 856, 6832, 760, 6856, 712, 6832, 664, 6856, 616, 6832, 568, 6832,
     504, 6856, 456, 6832, 408, 6856, 360, 6832, 312, 6832, 256, 6816, 224, 6800,
     208, 6768, 208, 6752, 192, 6736, 160, 6752, 128, 6768, 112, 6912, 112};
-Sint16 shooterposi_14[41] = {
+Uint16 shooterposi_14[41] = {
     80,  6912, 112, 6768, 112, 6752, 128, 6736, 160, 6752, 192, 6768, 208, 6800,
     208, 6816, 224, 6832, 256, 6832, 312, 6856, 360, 6832, 408, 6856, 456, 6832,
     504, 6832, 568, 6856, 616, 6832, 664, 6856, 712, 6832, 760, 6832, 856};
-Sint16 shooterposi_15[19] = {36,   6480, 488,  6480, 528,  6576, 544,
+Uint16 shooterposi_15[19] = {36,   6480, 488,  6480, 528,  6576, 544,
                              6448, 576,  6576, 608,  6448, 640,  6576,
                              672,  6448, 704,  6576, 736};
-Sint16 *shooterpositbl[22] = {
+Uint16 *shooterpositbl[22] = {
     shooterposi_0,  shooterposi_1,  shooterposi_2,  shooterposi_3,
     shooterposi_4,  shooterposi_5,  shooterposi_6,  shooterposi_7,
     shooterposi_8,  shooterposi_9,  shooterposi_0a, shooterposi_0b,
@@ -121,7 +121,7 @@ label3:
 }
 
 static void shooterinit(sprite_status *pActwk) {
-    Sint16 *a2;
+    Uint16 *a2;
     Sint16 d0;
 
     pActwk->actflg = 4;
@@ -132,10 +132,11 @@ static void shooterinit(sprite_status *pActwk) {
     d0 = (Uint16)pActwk->userflag.b.h;
     d0 &= 127;
     a2 = shooterpositbl[d0];
-    ((Sint16 *)pActwk)[31] = *a2++;
-    ((Sint16 **)pActwk)[16] = a2;
-    ((Sint16 *)pActwk)[29] = *a2++;
-    ((Sint16 *)pActwk)[30] = *a2++;
+    pActwk->state.shooter.path_offset = *a2 >> 8;
+    pActwk->state.shooter.path_end = (Uint8)*a2++;
+    pActwk->state.shooter.path = a2;
+    pActwk->state.shooter.target_x = *a2++;
+    pActwk->state.shooter.target_y = *a2++;
 
     shootermove(pActwk);
 }
@@ -155,14 +156,14 @@ static void shootermove(sprite_status *pActwk) {
     d1 += 16;
     if ((Uint16)d1 >= 32)
         return;
-    if (pPlayerwk->actfree[2])
+    if (pPlayerwk->player.movement_flags)
         return;
     if (pPlayerwk->r_no0 == 4) {
         pPlayerwk->r_no0 -= 2;
-        ((Sint16 *)pPlayerwk)[26] = 120;
+        pPlayerwk->player.hurt_timer = 120;
     }
     pActwk->r_no0 += 2;
-    pPlayerwk->actfree[2] = 129;
+    pPlayerwk->player.movement_flags = 129;
     pPlayerwk->mstno.b.h = 2;
     pPlayerwk->mspeed.w = 2560;
     pPlayerwk->xspeed.w = 0;
@@ -172,7 +173,6 @@ static void shootermove(sprite_status *pActwk) {
     pPlayerwk->cddat |= 2;
     pPlayerwk->xposi.w.h = pActwk->xposi.w.h;
     pPlayerwk->yposi.w.h = pActwk->yposi.w.h;
-    pActwk->actfree[8] = 0;
     soundset(145);
 }
 
@@ -184,28 +184,28 @@ static void shootermove2(sprite_status *pActwk) {
 
 static void shootermove3(sprite_status *pActwk) {
     sprite_status *pPlayerwk;
-    Sint16 *a2;
+    Uint16 *a2;
     Sint32 d0, d2, d3;
     Uint8 d1;
 
     pPlayerwk = &actwk[0];
-    --((char *)pActwk)[51];
-    if (((char *)pActwk)[51] < 0) {
+    --pActwk->state.shooter.travel_frames;
+    if ((Sint8)pActwk->state.shooter.travel_frames < 0) {
 
-        pPlayerwk->xposi.w.h = ((Sint16 *)pActwk)[29];
-        pPlayerwk->yposi.w.h = ((Sint16 *)pActwk)[30];
-        d1 = pActwk->actfree[17];
+        pPlayerwk->xposi.w.h = pActwk->state.shooter.target_x;
+        pPlayerwk->yposi.w.h = pActwk->state.shooter.target_y;
+        d1 = pActwk->state.shooter.path_offset;
         d1 = (char)d1 + 4;
-        if (d1 >= pActwk->actfree[16]) {
+        if (d1 >= pActwk->state.shooter.path_end) {
 
             d1 = 0;
             goto label1;
         }
-        pActwk->actfree[17] = d1;
-        a2 = ((Sint16 **)pActwk)[16];
+        pActwk->state.shooter.path_offset = d1;
+        a2 = pActwk->state.shooter.path;
         a2 += d1 / 2;
-        ((Sint16 *)pActwk)[29] = *a2++;
-        ((Sint16 *)pActwk)[30] = *a2++;
+        pActwk->state.shooter.target_x = *a2++;
+        pActwk->state.shooter.target_y = *a2++;
         shooterspdset(pActwk);
         return;
     }
@@ -223,7 +223,7 @@ static void shootermove3(sprite_status *pActwk) {
 label1:
     pPlayerwk->yposi.w.h &= 2047;
     pActwk->r_no0 = 0;
-    pPlayerwk->actfree[2] = 0;
+    pPlayerwk->player.movement_flags = 0;
     pActwk->r_no1 = 2;
 }
 
@@ -243,7 +243,7 @@ void shooterspdset(sprite_status *pActwk) {
 label1:
     d2 = d3 = 2560;
 label2:
-    ld0.w.l = ((Sint16 *)pActwk)[29];
+    ld0.w.l = pActwk->state.shooter.target_x;
     if (ld0.w.l < pPlayerwk->xposi.w.h) {
         ld0.w.l -= pPlayerwk->xposi.w.h;
         ld0.w.l *= -1;
@@ -252,7 +252,7 @@ label2:
         ld0.w.l -= pPlayerwk->xposi.w.h;
     }
     ld1.l = 0;
-    ld1.w.l = ((Sint16 *)pActwk)[30];
+    ld1.w.l = pActwk->state.shooter.target_y;
     if (ld1.w.l < pPlayerwk->yposi.w.h) {
         ld1.w.l -= pPlayerwk->yposi.w.h;
         ld1.w.l *= -1;
@@ -262,7 +262,7 @@ label2:
     }
     if ((Uint16)ld1.w.l >= (Uint16)ld0.w.l) {
         ld1.l = 0;
-        ld1.w.l = ((Sint16 *)pActwk)[30];
+        ld1.w.l = pActwk->state.shooter.target_y;
         ld1.w.l -= pPlayerwk->yposi.w.h;
         tmp = ld1.w.h;
         ld1.w.h = ld1.w.l;
@@ -270,7 +270,7 @@ label2:
         ld1.w.l = ld1.l / d3;
 
         ld0.l = 0;
-        ld0.w.l = ((Sint16 *)pActwk)[29];
+        ld0.w.l = pActwk->state.shooter.target_x;
         ld0.w.l -= pPlayerwk->xposi.w.h;
         if (ld0.w.l) {
             tmp = ld0.w.h;
@@ -283,10 +283,10 @@ label2:
         if (ld1.w.l < 0) {
             ld1.w.l *= -1;
         }
-        ((Sint16 *)pActwk)[25] = ld1.w.l;
+        pActwk->state.shooter.travel_frames = (Uint16)ld1.w.l >> 8;
     } else {
         ld0.l = 0;
-        ld0.w.l = ((Sint16 *)pActwk)[29];
+        ld0.w.l = pActwk->state.shooter.target_x;
         ld0.w.l -= pPlayerwk->xposi.w.h;
         tmp = ld0.w.h;
         ld0.w.h = ld0.w.l;
@@ -294,7 +294,7 @@ label2:
         ld0.w.l = ld0.l / d2;
 
         ld1.l = 0;
-        ld1.w.l = ((Sint16 *)pActwk)[30];
+        ld1.w.l = pActwk->state.shooter.target_y;
         ld1.w.l -= pPlayerwk->yposi.w.h;
         if (ld1.w.l) {
             tmp = ld1.w.h;
@@ -307,6 +307,6 @@ label2:
         if (ld0.w.l < 0) {
             ld0.w.l *= -1;
         }
-        ((Sint16 *)pActwk)[25] = ld0.w.l;
+        pActwk->state.shooter.travel_frames = (Uint16)ld0.w.l >> 8;
     }
 }

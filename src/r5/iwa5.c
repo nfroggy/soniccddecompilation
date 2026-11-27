@@ -27,9 +27,9 @@ void iwa5(sprite_status *pActwk) {
     void (*tbl[3])(sprite_status *) = {&m_init, &m_wait, &m_fall};
 
     if (pActwk->userflag.b.h & 128) {
-        *(Sint32 *)&pActwk->actfree[4] += 16384;
-        pActwk->xposi.l += *(Sint32 *)&pActwk->actfree[0];
-        pActwk->yposi.l += *(Sint32 *)&pActwk->actfree[4];
+        pActwk->state.debris.velocity_y += 16384;
+        pActwk->xposi.l += pActwk->state.debris.velocity_x;
+        pActwk->yposi.l += pActwk->state.debris.velocity_y;
         actionsub(pActwk);
 
         if (actwk[0].yposi.w.h - pActwk->yposi.w.h <= -224)
@@ -100,8 +100,8 @@ static void m_fall(sprite_status *pActwk) {
 
     if (pActwk->colicnt == 0) {
 
-        pActwk->yposi.l += *(Sint32 *)&pActwk->actfree[4];
-        *(Sint32 *)&pActwk->actfree[4] += 16384;
+        pActwk->yposi.l += pActwk->state.debris.velocity_y;
+        pActwk->state.debris.velocity_y += 16384;
         if (emycol_d(pActwk) >= 0) {
 
             pPlayerwk = &actwk[0];
@@ -134,8 +134,8 @@ static void m_fall(sprite_status *pActwk) {
         d1 = tbl0[a6].dy;
         pNewActwk->xposi.w.h += d0;
         pNewActwk->yposi.w.h += d1;
-        *(Sint32 *)&pNewActwk->actfree[0] = tbl0[a6].sx;
-        *(Sint32 *)&pNewActwk->actfree[4] = tbl0[a6].sy;
+        pNewActwk->state.debris.velocity_x = tbl0[a6].sx;
+        pNewActwk->state.debris.velocity_y = tbl0[a6].sy;
         ++a6;
         pNewActwk->patno = d6 + 1;
     } while (d6--);

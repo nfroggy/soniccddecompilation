@@ -66,15 +66,15 @@ static void f_fall(sprite_status *pActwk) {
 
     if (wD1 >= 0) {
         bD0 = 0;
-        if (pActwk->actfree[21] & 128) {
+        if (pActwk->state.falling_spike.falling & 128) {
             frameout(pActwk);
             return;
         }
 
     } else
         bD0 = 255;
-    pActwk->actfree[21] = bD0;
+    pActwk->state.falling_spike.falling = bD0;
 
-    pActwk->yposi.l += *(Sint32 *)((char *)&pActwk->actfree[0]);
-    *(Sint32 *)&pActwk->actfree[0] += 16384;
+    pActwk->yposi.l += pActwk->state.falling_spike.velocity_y;
+    pActwk->state.falling_spike.velocity_y += 16384;
 }

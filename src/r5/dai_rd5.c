@@ -47,7 +47,7 @@ void dair5(sprite_status *pActwk) {
 
     tbl[pActwk->r_no0 / 2](pActwk);
     actionsub(pActwk);
-    frameout_s00(pActwk, ((Sint16 *)pActwk)[29]);
+    frameout_s00(pActwk, pActwk->state.conveyor_platform.origin_x);
 }
 
 static void dair5_init(sprite_status *pActwk) {
@@ -79,8 +79,8 @@ static void dair5_init(sprite_status *pActwk) {
     pActwk->sproffset = d0;
 
     pActwk->patbase = dair5pat;
-    ((Sint16 *)pActwk)[29] = pActwk->xposi.w.h;
-    ((Sint16 *)pActwk)[27] = pActwk->yposi.w.h;
+    pActwk->state.conveyor_platform.origin_x = pActwk->xposi.w.h;
+    pActwk->state.conveyor_platform.origin_y = pActwk->yposi.w.h;
     pActwk->sprvsize = 16;
     bd0 = 0;
     bd1 = 0;
@@ -94,7 +94,7 @@ static void dair5_init(sprite_status *pActwk) {
     pActwk->sprhsize = *a2++;
 
     a2 = &belt_flag[bd0];
-    pActwk->actfree[21] = *a2;
+    pActwk->state.conveyor_platform.flags = *a2;
 
     a2 = &bane_flag[bd0];
     bd1 = *a2;
@@ -136,16 +136,16 @@ static void dair5_move(sprite_status *pActwk) {
     ridechk(pActwk, &actwk[0]);
 }
 
-static void type01(sprite_status *pActwk) { pActwk->actfree[21] |= 128; }
+static void type01(sprite_status *pActwk) { pActwk->state.conveyor_platform.flags |= 128; }
 
 static void type02(sprite_status *pActwk) {
     Sint16 d0;
 
-    pActwk->actfree[21] |= 128;
-    ((Sint16 *)pActwk)[26] = 4;
+    pActwk->state.conveyor_platform.flags |= 128;
+    pActwk->state.conveyor_platform.acceleration = 4;
     dodai_sub(pActwk, 48);
 
-    d0 = ((Sint16 *)pActwk)[25];
+    d0 = pActwk->state.conveyor_platform.velocity;
     if (pActwk->userflag.b.h & 128) {
         d0 *= -1;
     }
@@ -157,9 +157,9 @@ static void type03(sprite_status *pActwk) {
     Sint32 ld0;
     Sint16 d0;
 
-    ((Sint16 *)pActwk)[26] = 4;
+    pActwk->state.conveyor_platform.acceleration = 4;
     dodai_sub(pActwk, 48);
-    d0 = ((Sint16 *)pActwk)[25];
+    d0 = pActwk->state.conveyor_platform.velocity;
     if (pActwk->userflag.b.h & 128) {
         d0 *= -1;
     }
@@ -171,11 +171,11 @@ static void type03(sprite_status *pActwk) {
 static void type04(sprite_status *pActwk) {
     Sint16 d0;
 
-    pActwk->actfree[21] |= 128;
-    ((Sint16 *)pActwk)[26] = 4;
+    pActwk->state.conveyor_platform.flags |= 128;
+    pActwk->state.conveyor_platform.acceleration = 4;
     dodai_sub(pActwk, 32);
 
-    d0 = ((Sint16 *)pActwk)[25];
+    d0 = pActwk->state.conveyor_platform.velocity;
     if (pActwk->userflag.b.h & 128) {
         d0 *= -1;
     }
@@ -187,18 +187,18 @@ static void type05(sprite_status *pActwk) {
     Sint32 ld0;
     Sint16 d0;
 
-    if (pActwk->actfree[19] == 0) {
-        pActwk->actfree[21] |= 128;
+    if (pActwk->state.conveyor_platform.phase == 0) {
+        pActwk->state.conveyor_platform.flags |= 128;
         if (pActwk->cddat & 8) {
-            pActwk->actfree[17] = 30;
-            pActwk->actfree[19] = 1;
+            pActwk->state.conveyor_platform.delay = 30;
+            pActwk->state.conveyor_platform.phase = 1;
         }
     } else {
-        if (pActwk->actfree[17]) {
-            --pActwk->actfree[17];
-            if (pActwk->actfree[17])
+        if (pActwk->state.conveyor_platform.delay) {
+            --pActwk->state.conveyor_platform.delay;
+            if (pActwk->state.conveyor_platform.delay)
                 return;
-            pActwk->actfree[21] &= 127;
+            pActwk->state.conveyor_platform.flags &= 127;
         }
         pActwk->sprvsize = 16;
         if (pActwk->yspeed.w >= 512) {
@@ -226,14 +226,14 @@ static void type05(sprite_status *pActwk) {
 static void type06(sprite_status *pActwk) {
     void (*tbl[3])(sprite_status *) = {&type06_00, &type06_01, &type06_02};
 
-    tbl[pActwk->actfree[19] / 2](pActwk);
+    tbl[pActwk->state.conveyor_platform.phase / 2](pActwk);
 }
 
 static void type06_00(sprite_status *pActwk) {
-    pActwk->actfree[21] |= 128;
+    pActwk->state.conveyor_platform.flags |= 128;
     if (pActwk->cddat & 8) {
-        pActwk->actfree[19] += 2;
-        pActwk->actfree[17] = 30;
+        pActwk->state.conveyor_platform.phase += 2;
+        pActwk->state.conveyor_platform.delay = 30;
         type06_01(pActwk);
     }
 }
@@ -242,11 +242,11 @@ static void type06_01(sprite_status *pActwk) {
     Sint32 stk;
     Sint16 d0, d1;
 
-    if (pActwk->actfree[17]) {
-        --pActwk->actfree[17];
-        if (pActwk->actfree[17])
+    if (pActwk->state.conveyor_platform.delay) {
+        --pActwk->state.conveyor_platform.delay;
+        if (pActwk->state.conveyor_platform.delay)
             return;
-        pActwk->actfree[21] &= 127;
+        pActwk->state.conveyor_platform.flags &= 127;
         pActwk->sprvsize = 14;
     }
     d0 = pActwk->yspeed.w;
@@ -263,9 +263,9 @@ static void type06_01(sprite_status *pActwk) {
     if (d1 < 0) {
         pActwk->sprvsize = 16;
         pActwk->yspeed.w = 0;
-        ((Sint16 *)pActwk)[27] = pActwk->yposi.w.h;
-        pActwk->actfree[21] |= 128;
-        pActwk->actfree[19] += 2;
+        pActwk->state.conveyor_platform.origin_y = pActwk->yposi.w.h;
+        pActwk->state.conveyor_platform.flags |= 128;
+        pActwk->state.conveyor_platform.phase += 2;
     }
 }
 
@@ -274,22 +274,22 @@ static void type06_02(sprite_status *pActwk) {}
 static void dodai_sub(sprite_status *pActwk, Uint8 d4) {
     Sint16 d0, d2;
 
-    d2 = ((Sint16 *)pActwk)[26];
-    if (pActwk->actfree[18] == 0) {
-        d0 = ((Sint16 *)pActwk)[25];
+    d2 = pActwk->state.conveyor_platform.acceleration;
+    if (pActwk->state.conveyor_platform.returning == 0) {
+        d0 = pActwk->state.conveyor_platform.velocity;
         d0 += d2;
-        ((Sint16 *)pActwk)[25] = d0;
-        ((Sint16 *)pActwk)[24] += d0;
-        if (d4 <= pActwk->actfree[3]) {
-            pActwk->actfree[18] = 255;
+        pActwk->state.conveyor_platform.velocity = d0;
+        pActwk->state.conveyor_platform.displacement.w += d0;
+        if (d4 <= (Uint8)pActwk->state.conveyor_platform.displacement.b.h) {
+            pActwk->state.conveyor_platform.returning = 255;
         }
     } else {
-        d0 = ((Sint16 *)pActwk)[25];
+        d0 = pActwk->state.conveyor_platform.velocity;
         d0 -= d2;
-        ((Sint16 *)pActwk)[25] = d0;
-        ((Sint16 *)pActwk)[24] += d0;
-        if (d4 > pActwk->actfree[3]) {
-            pActwk->actfree[18] = 0;
+        pActwk->state.conveyor_platform.velocity = d0;
+        pActwk->state.conveyor_platform.displacement.w += d0;
+        if (d4 > (Uint8)pActwk->state.conveyor_platform.displacement.b.h) {
+            pActwk->state.conveyor_platform.returning = 0;
         }
     }
 }
@@ -298,23 +298,23 @@ static void dai5sub(sprite_status *pActwk) {
     int_union ld0;
     Sint16 d0, d1;
 
-    if (pActwk->actfree[21] & 128) {
+    if (pActwk->state.conveyor_platform.flags & 128) {
         if (!(pActwk->cddat & 8)) {
-            if (pActwk->actfree[20] == 0)
+            if (pActwk->state.conveyor_platform.dip_angle == 0)
                 return;
 
-            ((char *)pActwk)[66] -= 8;
+            pActwk->state.conveyor_platform.dip_angle -= 8;
         } else {
-            if (pActwk->actfree[20] == 64)
+            if (pActwk->state.conveyor_platform.dip_angle == 64)
                 return;
 
-            ((char *)pActwk)[66] += 8;
+            pActwk->state.conveyor_platform.dip_angle += 8;
         }
-        sinset(pActwk->actfree[20], &d0, &d1);
+        sinset(pActwk->state.conveyor_platform.dip_angle, &d0, &d1);
         d1 = 1024;
         ld0.l = d0 * d1;
         d0 = ld0.w.h;
-        d0 += ((Sint16 *)pActwk)[27];
+        d0 += pActwk->state.conveyor_platform.origin_y;
         pActwk->yposi.w.h = d0;
     }
 }
@@ -326,9 +326,9 @@ static void banesetsub(sprite_status *pActwk, char d2) {
         pNewActwk->actno = 10;
         pNewActwk->yposi.w.h = pActwk->yposi.w.h;
         pNewActwk->xposi.w.h = pActwk->xposi.w.h;
-        ((char *)pNewActwk)[60] = d2;
-        ((char *)pNewActwk)[61] = -24;
-        ((Sint16 *)pNewActwk)[28] = (Uint16)(pActwk - actwk);
+        pNewActwk->spring.offset_x = d2;
+        pNewActwk->spring.offset_y = -24;
+        pNewActwk->spring.parent_slot = (Uint16)(pActwk - actwk);
         pNewActwk->userflag.b.h = 2;
     }
 }
@@ -339,7 +339,7 @@ static void belttask(sprite_status *pActwk) {
     Sint16 d0;
     Uint8 bd1;
 
-    if (!(pActwk->actfree[21] & 1))
+    if (!(pActwk->state.conveyor_platform.flags & 1))
         return;
     if (!(pActwk->cddat & 8))
         return;
@@ -351,7 +351,7 @@ static void belttask(sprite_status *pActwk) {
 
     if (!(pPlayerwk->cddat & 8))
         return;
-    d0 = (Uint16)pPlayerwk->actfree[19];
+    d0 = (Uint16)pPlayerwk->player.ride_slot;
 
     if (d0 != (Sint16)(Uint16)(pActwk - actwk))
         return;

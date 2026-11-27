@@ -28,15 +28,15 @@ void harir5(sprite_status *pActwk) {
     harir3_acttbl[pActwk->r_no0 / 2](pActwk);
     actionsub(pActwk);
 
-    if (((Sint16 *)pActwk)[28]) {
-        pRideactwk = &actwk[((Sint16 *)pActwk)[28]];
+    if (pActwk->state.block4.linked_slot) {
+        pRideactwk = &actwk[pActwk->state.block4.linked_slot];
         pActwk->xposi.w.h =
-            pRideactwk->xposi.w.h + (Sint16)(char)pActwk->actfree[14];
+            pRideactwk->xposi.w.h + pActwk->state.block4.offset_x;
         pActwk->yposi.w.h =
-            pRideactwk->yposi.w.h + (Sint16)(char)pActwk->actfree[15];
+            pRideactwk->yposi.w.h + pActwk->state.block4.offset_y;
     }
 
-    if ((Uint16)((((Uint16 *)pActwk)[29] & 65408) -
+    if ((Uint16)((pActwk->state.block4.origin_x & 65408) -
                  ((Uint16)(scra_h_posit.w.h - 128) & 65408)) > 640) {
         if (pActwk->cdsts) {
             flagwork[time_flag + pActwk->cdsts * 3] &= 127;
@@ -56,8 +56,8 @@ static void harir3_init(sprite_status *pActwk) {
     pActwk->sprpri = 3;
     pActwk->patbase = harir5pat;
 
-    ((Sint16 *)pActwk)[29] = pActwk->xposi.w.h;
-    ((Sint16 *)pActwk)[27] = pActwk->yposi.w.h;
+    pActwk->state.block4.origin_x = pActwk->xposi.w.h;
+    pActwk->state.block4.origin_y = pActwk->yposi.w.h;
 
     bD0 = pActwk->userflag.b.h & 3;
     pActwk->patno = bD0;
@@ -80,7 +80,7 @@ static void harir3_move(sprite_status *pActwk) {
                 if (!plpower_a) {
                     if (!plpower_m) {
                         if (actwk[0].r_no0 < 4) {
-                            if (!((Sint16 *)&actwk[0])[26]) {
+                            if (!actwk[0].player.hurt_timer) {
                                 actwk[0].yposi.l -= actwk[0].yspeed.w << 8;
                                 playdamageset(&actwk[0], pActwk);
                             }
@@ -103,48 +103,48 @@ static void harir3_kind(sprite_status *pActwk) {
 static void harir3_ymv1(sprite_status *pActwk) {
     harir3_sub(pActwk);
     pActwk->yposi.w.h =
-        (Sint16)(Uint16)pActwk->actfree[17] + ((Sint16 *)pActwk)[27];
+        (Sint16)(Uint16)pActwk->state.block4.travel + pActwk->state.block4.origin_y;
 }
 
 static void harir3_ymv2(sprite_status *pActwk) {
     harir3_sub(pActwk);
     pActwk->yposi.w.h =
-        -(Sint16)(Uint16)pActwk->actfree[17] + ((Sint16 *)pActwk)[27];
+        -(Sint16)(Uint16)pActwk->state.block4.travel + pActwk->state.block4.origin_y;
 }
 
 static void harir3_xmv1(sprite_status *pActwk) {
     harir3_sub(pActwk);
     pActwk->xposi.w.h =
-        -(Sint16)(Uint16)pActwk->actfree[17] + ((Sint16 *)pActwk)[29];
+        -(Sint16)(Uint16)pActwk->state.block4.travel + pActwk->state.block4.origin_x;
 }
 
 static void harir3_xmv2(sprite_status *pActwk) {
     harir3_sub(pActwk);
     pActwk->xposi.w.h =
-        (Sint16)(Uint16)pActwk->actfree[17] + ((Sint16 *)pActwk)[29];
+        (Sint16)(Uint16)pActwk->state.block4.travel + pActwk->state.block4.origin_x;
 }
 
 static void harir3_sub(sprite_status *pActwk) {
-    if (pActwk->actfree[16]) {
-        if (--pActwk->actfree[16])
+    if (pActwk->state.block4.phase) {
+        if (--pActwk->state.block4.phase)
             return;
     }
 
-    if (pActwk->actfree[18]) {
-        if (pActwk->actfree[17] >= 8) {
-            pActwk->actfree[17] -= 8;
+    if (pActwk->state.block4.part) {
+        if (pActwk->state.block4.travel >= 8) {
+            pActwk->state.block4.travel -= 8;
             return;
         }
-        pActwk->actfree[17] = 0;
-        pActwk->actfree[18] = 0;
-        pActwk->actfree[16] = 60;
+        pActwk->state.block4.travel = 0;
+        pActwk->state.block4.part = 0;
+        pActwk->state.block4.phase = 60;
     } else {
 
-        pActwk->actfree[17] += 8;
-        if (pActwk->actfree[17] >= 32) {
-            pActwk->actfree[17] = 32;
-            pActwk->actfree[18] = 1;
-            pActwk->actfree[16] = 60;
+        pActwk->state.block4.travel += 8;
+        if (pActwk->state.block4.travel >= 32) {
+            pActwk->state.block4.travel = 32;
+            pActwk->state.block4.part = 1;
+            pActwk->state.block4.phase = 60;
         }
     }
 }

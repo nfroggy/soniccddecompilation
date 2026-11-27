@@ -71,8 +71,8 @@ static void t_init(sprite_status *pActwk) {
     pActwk->sprhsize = 8;
     pActwk->sprpri = 4;
     pActwk->patbase = pat_friend0;
-    ((Sint16 *)pActwk)[23] = pActwk->xposi.w.h;
-    ((Sint16 *)pActwk)[24] = pActwk->yposi.w.h;
+    pActwk->state.animal.origin_x = pActwk->xposi.w.h;
+    pActwk->state.animal.origin_y = pActwk->yposi.w.h;
     pActwk->actflg ^= 1, pActwk->cddat ^= 1;
     set_sproffset(pActwk);
 
@@ -83,42 +83,42 @@ static void t_init(sprite_status *pActwk) {
         pActwk->sprpri = 3;
     } else {
         pActwk->sproffset |= 32768;
-        pActwk->actfree[4] = 1;
-        pActwk->actfree[5] = 1;
+        pActwk->state.animal.angle = 1;
+        pActwk->state.animal.angle_step = 1;
     }
 }
 
 static void t_move(sprite_status *pActwk) {
-    char anglewk;
+    Sint8 anglewk;
 
     t_roll(pActwk, 1, 1);
 
-    anglewk = ((char *)pActwk)[50] + ((char *)pActwk)[51];
+    anglewk = pActwk->state.animal.angle + pActwk->state.animal.angle_step;
 
     if ((Uint8)(anglewk - 1) >= 127) {
-        anglewk = ((char *)pActwk)[50];
-        ((char *)pActwk)[51] *= -1;
+        anglewk = pActwk->state.animal.angle;
+        pActwk->state.animal.angle_step *= -1;
         pActwk->actflg ^= 1, pActwk->cddat ^= 1;
     }
 
-    pActwk->actfree[4] = anglewk;
+    pActwk->state.animal.angle = anglewk;
     patchg(pActwk, pchg0);
     actionsub(pActwk);
-    frameout_s00(pActwk, ((Sint16 *)pActwk)[23]);
+    frameout_s00(pActwk, pActwk->state.animal.origin_x);
 }
 
 static void t_movie(sprite_status *pActwk) {
     sprite_status *pMoviewk;
 
-    pMoviewk = &actwk[((Sint16 *)pActwk)[33]];
-    if (pMoviewk->actno != 44 || pMoviewk->actfree[21]) {
+    pMoviewk = &actwk[pActwk->movie_child.parent_slot];
+    if (pMoviewk->actno != 44 || pMoviewk->movie_parent.destroyed) {
         frameout(pActwk);
         return;
     }
 
     t_roll(pActwk, 3, 4);
-    ((char *)pActwk)[50] += 4;
-    if (!(pActwk->actfree[4] & 127)) {
+    pActwk->state.animal.angle += 4;
+    if (!(pActwk->state.animal.angle & 127)) {
         pActwk->actflg ^= 1, pActwk->cddat ^= 1;
     } else {
         patchg(pActwk, pchg0);
@@ -134,7 +134,7 @@ static void p_init(sprite_status *pActwk) {
     pActwk->sprhsize = 8;
     pActwk->sprpri = 4;
     pActwk->patbase = pat_friend1;
-    ((Sint16 *)pActwk)[23] = pActwk->xposi.w.h;
+    pActwk->state.animal.origin_x = pActwk->xposi.w.h;
     set_sproffset(pActwk);
 
     if (pActwk->userflag.b.h & 128) {
@@ -143,25 +143,25 @@ static void p_init(sprite_status *pActwk) {
         pActwk->r_no0 += 2;
         pActwk->actflg ^= 1, pActwk->cddat ^= 1;
     } else {
-        ((Sint32 *)pActwk)[12] = 65536;
-        ((Sint32 *)pActwk)[13] = -0x40000;
+        pActwk->state.animal.velocity_x = 65536;
+        pActwk->state.animal.velocity_y = -0x40000;
     }
 }
 
 static void p_move(sprite_status *pActwk) {
     Sint16 colval;
 
-    pActwk->xposi.l += ((Sint32 *)pActwk)[12];
-    pActwk->yposi.l += ((Sint32 *)pActwk)[13];
-    if ((((Sint32 *)pActwk)[13] += 8192) < 0) {
+    pActwk->xposi.l += pActwk->state.animal.velocity_x;
+    pActwk->yposi.l += pActwk->state.animal.velocity_y;
+    if ((pActwk->state.animal.velocity_y += 8192) < 0) {
         pActwk->patno = 0;
     } else
         pActwk->patno = 1;
 
     if ((colval = emycol_d(pActwk)) < 0) {
         pActwk->yposi.w.h += colval;
-        ((Sint32 *)pActwk)[13] = -0x40000;
-        ((Sint32 *)pActwk)[12] *= -1;
+        pActwk->state.animal.velocity_y = -0x40000;
+        pActwk->state.animal.velocity_x *= -1;
         pActwk->actflg ^= 1, pActwk->cddat ^= 1;
     }
 
@@ -172,8 +172,8 @@ static void p_move(sprite_status *pActwk) {
 static void p_movie(sprite_status *pActwk) {
     sprite_status *pMoviewk;
 
-    pMoviewk = &actwk[((Sint16 *)pActwk)[33]];
-    if (pMoviewk->actno != 44 || pMoviewk->actfree[21]) {
+    pMoviewk = &actwk[pActwk->movie_child.parent_slot];
+    if (pMoviewk->actno != 44 || pMoviewk->movie_parent.destroyed) {
         frameout(pActwk);
         return;
     }
@@ -186,17 +186,17 @@ static void set_sproffset(sprite_status *pActwk) {
     Sint16 tbl0sproffset[11] = {1210, 1210, 1210, 0, 1210, 1210,
                                 1210, 0,    0,    0, 1210};
 
-    pActwk->sproffset = tbl0sproffset[time_flag + stageno.b.l * 4];
+    pActwk->sproffset = tbl0sproffset[(time_flag & 127) + stageno.b.l * 4];
 }
 
 static void t_roll(sprite_status *pActwk, Sint32 xsft, Sint32 ysft) {
     Sint16 sinwk, coswk;
 
-    sinset(pActwk->actfree[4], &sinwk, &coswk);
+    sinset(pActwk->state.animal.angle, &sinwk, &coswk);
     coswk >>= xsft;
     sinwk >>= ysft;
-    coswk += ((Sint16 *)pActwk)[23];
-    sinwk += ((Sint16 *)pActwk)[24];
+    coswk += pActwk->state.animal.origin_x;
+    sinwk += pActwk->state.animal.origin_y;
     pActwk->xposi.w.h = coswk;
     pActwk->yposi.w.h = sinwk;
 }

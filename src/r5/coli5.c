@@ -149,7 +149,7 @@ Sint16 pcolitem(sprite_status *pActwk, sprite_status *pColliAct) {
 
     if ((pColliAct->colino & 63) != 6) {
 
-        if (((Uint16 *)pActwk)[26] < 90)
+        if (pActwk->player.hurt_timer < 90)
             pColliAct->r_no0 += 2;
     } else {
 
@@ -204,12 +204,12 @@ Sint16 pcolnomal(sprite_status *pActwk, sprite_status *pColliAct) {
         if ((Uint16)iScoreCntwk >= 6) {
             iScoreCntwk = 6;
         }
-        ((Sint16 *)pColliAct)[33] = iScoreCntwk;
+        pColliAct->explosion.combo = iScoreCntwk;
         iScoreData = escoretbl[iScoreCntwk / 2];
         if ((Uint16)emyscorecnt >= 32) {
 
             iScoreData = 1000;
-            ((Sint16 *)pColliAct)[33] = 10;
+            pColliAct->explosion.combo = 10;
         }
 
         scoreup(iScoreData);
@@ -243,7 +243,7 @@ Sint16 pcolplay(sprite_status *pActwk, sprite_status *pColliAct) {
 }
 
 Sint16 pcole(sprite_status *pActwk, sprite_status *pColliAct) {
-    if (((Uint16 *)pActwk)[26] != 0)
+    if (pActwk->player.hurt_timer != 0)
         return -1;
     else
         return playdamageset(pActwk, pColliAct);
@@ -251,7 +251,7 @@ Sint16 pcole(sprite_status *pActwk, sprite_status *pColliAct) {
 
 void playdamagechk(sprite_status *pActwk, sprite_status *pColliAct) {
 
-    pActwk->actfree[0] = 0;
+    pActwk->player.charge = 0;
     if (!(plpower_b & 1))
         conbine_flag = 0;
     plpower_b &= 254;
@@ -274,7 +274,7 @@ void playdamagechk(sprite_status *pActwk, sprite_status *pColliAct) {
     }
     pActwk->mspeed.w = 0;
     pActwk->mstno.b.h = 26;
-    ((Sint16 *)pActwk)[26] = 120;
+    pActwk->player.hurt_timer = 120;
 }
 
 Sint16 playdamageset(sprite_status *pActwk, sprite_status *pColliAct) {
@@ -318,7 +318,8 @@ Sint16 playdieset(sprite_status *pActwk) {
     pActwk->yspeed.w = -1792;
     pActwk->xspeed.w = 0;
     pActwk->mspeed.w = 0;
-    ((Sint16 *)pActwk)[30] = pActwk->yposi.w.h;
+    pActwk->player.stick_to_floor = (Uint8)pActwk->yposi.w.h;
+    pActwk->player.orbit_radius = (Uint16)pActwk->yposi.w.h >> 8;
     pActwk->mstno.b.h = 24;
     pActwk->sproffset |= 32768;
     pActwk->sprpri = 0;

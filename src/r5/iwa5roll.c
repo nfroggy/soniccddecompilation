@@ -24,12 +24,12 @@ static void iwa5roll_init(sprite_status *pActwk) {
     Sint16 wA5;
     Sint16 iwa5roll_tbl[6] = {128, 1, 192, 1, 256, 1};
 
-    wD1 = iwa5roll_tbl[time_flag * 2];
-    wA5 = iwa5roll_tbl[time_flag * 2 + 1];
+    wD1 = iwa5roll_tbl[(time_flag & 127) * 2];
+    wA5 = iwa5roll_tbl[(time_flag & 127) * 2 + 1];
     if (pActwk->userflag.b.h)
         wD1 *= -1;
 
-    ((Sint16 *)pActwk)[29] = wD1;
+    pActwk->state.orbit_platform.angle_step = wD1;
 
     wD6 = 3;
     wD5 = 0;
@@ -47,7 +47,7 @@ static void iwa5roll_init(sprite_status *pActwk) {
                 goto label2;
 
         label1:
-            ((Sint16 *)pNewactwk)[23] = pActwk - actwk;
+            pNewactwk->state.orbit_platform.parent_slot = pActwk - actwk;
             pNewactwk->actflg |= 4;
             pNewactwk->r_no0 = 2;
             pNewactwk->sprpri = 3;
@@ -59,18 +59,18 @@ static void iwa5roll_init(sprite_status *pActwk) {
             pNewactwk->actno = pActwk->actno;
             pNewactwk->xposi.w.h = pActwk->xposi.w.h;
             pNewactwk->yposi.w.h = pActwk->yposi.w.h;
-            ((Sint32 *)pNewactwk)[12] = pActwk->xposi.l;
-            ((Sint32 *)pNewactwk)[13] = pActwk->yposi.l;
-            ((Sint16 *)pNewactwk)[29] = ((Sint16 *)pActwk)[29];
+            pNewactwk->state.orbit_platform.center_x.l = pActwk->xposi.l;
+            pNewactwk->state.orbit_platform.center_y.l = pActwk->yposi.l;
+            pNewactwk->state.orbit_platform.angle_step = pActwk->state.orbit_platform.angle_step;
 
-            ((Sint16 *)pNewactwk)[28] = wD3;
+            pNewactwk->state.orbit_platform.angle.w = wD3;
             wD3 += 2048;
         } while (++wD5 <= wA5);
         wD4 += 16384;
     } while (--wD6 >= 0);
 
 label2:
-    ((Sint16 *)pActwk)[23] = 0;
+    pActwk->state.orbit_platform.parent_slot = 0;
 }
 
 static void iwa5roll_move(sprite_status *pActwk) {
@@ -81,23 +81,23 @@ static void iwa5roll_move(sprite_status *pActwk) {
     int_union lD4, lD5;
     Sint32 lD3;
 
-    if (((Sint16 *)pActwk)[23]) {
-        if (actwk[((Sint16 *)pActwk)[23]].actno != 39) {
+    if (pActwk->state.orbit_platform.parent_slot) {
+        if (actwk[pActwk->state.orbit_platform.parent_slot].actno != 39) {
             frameout(pActwk);
             return;
         }
     }
 
-    ((Sint16 *)pActwk)[28] += ((Sint16 *)pActwk)[29];
+    pActwk->state.orbit_platform.angle.w += pActwk->state.orbit_platform.angle_step;
     lD1.l = 0;
     lD0.l = 0;
-    sinset(pActwk->actfree[11], (Sint16 *)&Sin, (Sint16 *)&Cos);
+    sinset(pActwk->state.orbit_platform.angle.b.h, (Sint16 *)&Sin, (Sint16 *)&Cos);
     lD1.w.h = Cos;
     lD0.w.h = Sin;
     lD5.l = lD1.l / 4 + lD1.l / 8;
     lD4.l = lD0.l / 4 + lD0.l / 8;
-    lD5.l += ((Sint32 *)pActwk)[12];
-    lD4.l += ((Sint32 *)pActwk)[13];
+    lD5.l += pActwk->state.orbit_platform.center_x.l;
+    lD4.l += pActwk->state.orbit_platform.center_y.l;
     lD3 = pActwk->xposi.l;
     pActwk->xposi.l = lD5.l;
     pActwk->yposi.l = lD4.l;
@@ -118,7 +118,7 @@ static void iwa5roll_move(sprite_status *pActwk) {
 
     actionsub(pActwk);
 
-    if (!((Sint16 *)pActwk)[23]) {
-        frameout_s00(pActwk, ((Sint16 *)pActwk)[25]);
+    if (!pActwk->state.orbit_platform.parent_slot) {
+        frameout_s00(pActwk, pActwk->state.orbit_platform.center_x.w.h);
     }
 }

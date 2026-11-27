@@ -1,4 +1,4 @@
-#include "egg4_speed.h"
+#include "../actor_speed.h"
 #include "../equ.h"
 #include "boss_4.h"
 #include "../action.h"
@@ -113,7 +113,7 @@ static Uint32 egg4air_ini(sprite_status *pActwk) {
     pActwk->patbase = egg4air_pat;
 
     pActwk->state.egg4.motion.l = 114688;
-    egg4_set_speed(pActwk, 81000);
+    actor_set_packed_speed(pActwk, 81000);
 
     colorset2(5);
     make_airhead(pActwk);
@@ -203,7 +203,7 @@ static Uint32 egg4air_01(sprite_status *pActwk) {
 
         flg = 0;
 
-        spdwk = egg4_speed(pActwk);
+        spdwk = actor_packed_speed(pActwk);
         pActwk->yposi.l += spdwk;
         if (pActwk->yposi.w.h >= pEscRoot->E4A_Y) {
             pActwk->yposi.w.h = pEscRoot->E4A_Y;
@@ -230,7 +230,7 @@ static Uint32 egg4air_01(sprite_status *pActwk) {
 
         flg = 0;
 
-        spdwk = egg4_speed(pActwk);
+        spdwk = actor_packed_speed(pActwk);
         pActwk->yposi.l += spdwk;
         if (pActwk->yposi.w.h >= pEscRoot->E4A_Y) {
             pActwk->yposi.w.h = pEscRoot->E4A_Y;
@@ -381,7 +381,7 @@ static void egg4air_hitchk(sprite_status *pActwk) {
 
     if (pActwk->state.egg4.speed_timer && !(--pActwk->state.egg4.speed_timer)) {
         pActwk->state.egg4.motion.l = 114688;
-        egg4_set_speed(pActwk, 81000);
+        actor_set_packed_speed(pActwk, 81000);
     }
 
     if (!pActwk->colicnt)
@@ -404,7 +404,7 @@ static void egg4air_hitchk(sprite_status *pActwk) {
             actwk[actidx].state.egg4.counters.b.l = 40;
             pActwk->state.egg4.speed_timer = 70;
             pActwk->state.egg4.motion.l = 294912;
-            egg4_set_speed(pActwk, 208000);
+            actor_set_packed_speed(pActwk, 208000);
 
             pActwk->state.egg4.flash_timer = 16;
             if (pActwk->colicnt == 1) {
@@ -505,10 +505,10 @@ static void e4a_03_most_near(sprite_status *pActwk) {
     if ((Sint32)pActwk->yspeed.w > 2048 || (Sint32)pActwk->xspeed.w > 2048) {
 
         pActwk->state.egg4.motion.l = 0x100000;
-        egg4_set_speed(pActwk, 741000);
+        actor_set_packed_speed(pActwk, 741000);
     } else {
         pActwk->state.egg4.motion.l = 0x80000;
-        egg4_set_speed(pActwk, 370000);
+        actor_set_packed_speed(pActwk, 370000);
     }
 
     egg4air_01(pActwk);
@@ -516,14 +516,14 @@ static void e4a_03_most_near(sprite_status *pActwk) {
 
 static void e4a_03_near(sprite_status *pActwk) {
     pActwk->state.egg4.motion.l = 196608;
-    egg4_set_speed(pActwk, 139000);
+    actor_set_packed_speed(pActwk, 139000);
 
     egg4air_01(pActwk);
 }
 
 static void e4a_03_normal(sprite_status *pActwk) {
     pActwk->state.egg4.motion.l = 114688;
-    egg4_set_speed(pActwk, 81000);
+    actor_set_packed_speed(pActwk, 81000);
 
     egg4air_01(pActwk);
 }
@@ -545,7 +545,7 @@ static Uint32 egg4air_04(sprite_status *pActwk) {
         pActwk->r_no0 = 2;
 
         bossstart = 4;
-        egg4_set_speed(pActwk, 208000);
+        actor_set_packed_speed(pActwk, 208000);
     }
 
     return 1;

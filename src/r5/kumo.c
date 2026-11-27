@@ -65,12 +65,12 @@ static void kumo_init(sprite_status *pActwk) {
 
     if (!pActwk->userflag.b.h) {
         pActwk->patbase = pat_kumo_e;
-        ((Uint8 ***)pActwk)[12] = pchg_e;
-        ((Sint32 *)pActwk)[13] = -524288;
+        pActwk->state.spider.animation = pchg_e;
+        pActwk->state.spider.jump_speed = -524288;
     } else {
         pActwk->patbase = pat_kumo_b;
-        ((Uint8 ***)pActwk)[12] = pchg_b;
-        ((Sint32 *)pActwk)[13] = -327680;
+        pActwk->state.spider.animation = pchg_b;
+        pActwk->state.spider.jump_speed = -327680;
     }
 
     if (pActwk->userflag.b.l) {
@@ -86,15 +86,15 @@ static void kumo_jump(sprite_status *pActwk) {
     pActwk->r_no0 += 2;
     pActwk->patno = 0;
     pActwk->yposi.w.h -= 8;
-    ((Sint32 *)pActwk)[14] = ((Sint32 *)pActwk)[13];
+    pActwk->state.spider.velocity = pActwk->state.spider.jump_speed;
     kumo_jump1(pActwk);
 }
 
 static void kumo_jump1(sprite_status *pActwk) {
     Sint16 wD1;
 
-    ((Sint32 *)pActwk)[14] += 16384;
-    pActwk->yposi.l += ((Sint32 *)pActwk)[14];
+    pActwk->state.spider.velocity += 16384;
+    pActwk->yposi.l += pActwk->state.spider.velocity;
     if ((wD1 = emycol_d(pActwk)) < 0) {
         pActwk->yposi.w.h += wD1;
         pActwk->r_no0 += 2;
@@ -106,7 +106,7 @@ static void kumo_jump1(sprite_status *pActwk) {
 static void kumo_move(sprite_status *pActwk) {
     pActwk->r_no0 += 2;
     pActwk->colino = 54;
-    ((Sint16 *)pActwk)[23] = 180;
+    pActwk->state.spider.timer = 180;
     kumo_move1(pActwk);
 }
 
@@ -115,15 +115,15 @@ static void kumo_move1(sprite_status *pActwk) {
         if (kumo_check(pActwk, &actwk[0])) {
             pActwk->r_no0 += 2;
             pActwk->patno = 1;
-            ((Sint16 *)pActwk)[23] = 60;
+            pActwk->state.spider.timer = 60;
             return;
         }
     }
 
-    if (--((Sint16 *)pActwk)[23] == 0) {
+    if (--pActwk->state.spider.timer == 0) {
         pActwk->r_no0 -= 6;
     }
-    patchg(pActwk, ((Uint8 ***)pActwk)[12]);
+    patchg(pActwk, pActwk->state.spider.animation);
 }
 
 static Sint16 kumo_check(sprite_status *pActwk0, sprite_status *pActwk1) {
@@ -153,7 +153,7 @@ static Sint16 kumo_check(sprite_status *pActwk0, sprite_status *pActwk1) {
 }
 
 static void kumo_tama(sprite_status *pActwk) {
-    if (!(--((Sint16 *)pActwk)[23])) {
+    if (!(--pActwk->state.spider.timer)) {
         pActwk->r_no0 += 2;
     }
 }
@@ -184,7 +184,7 @@ static void kumo_tama1(sprite_status *pActwk) {
         }
 
         pNewactwk->xposi.w.h += wD0;
-        ((Sint32 *)pNewactwk)[14] = lD1;
+        pNewactwk->state.spider.velocity = lD1;
         if (pActwk->actflg & 128) {
             soundset(160);
         }
@@ -193,21 +193,21 @@ static void kumo_tama1(sprite_status *pActwk) {
 }
 
 static void tama(sprite_status *pActwk) {
-    if (!((Sint16 *)pActwk)[23]) {
+    if (!pActwk->state.spider.timer) {
         if (pActwk->colicnt) {
             pActwk->colicnt = 0;
             if (actwk[0].r_no0 != 4) {
                 if (actwk[0].r_no0 != 6) {
-                    if (!((Sint16 *)&actwk[0])[26]) {
+                    if (!actwk[0].player.hurt_timer) {
 
-                        ((Sint16 *)pActwk)[23] = 120;
+                        pActwk->state.spider.timer = 120;
                         goto label1;
                     }
                 }
             }
         }
 
-        pActwk->xposi.l += ((Sint32 *)pActwk)[14];
+        pActwk->xposi.l += pActwk->state.spider.velocity;
         patchg(pActwk, pchg_tama);
         actionsub(pActwk);
         frameout_s(pActwk);
@@ -215,7 +215,7 @@ static void tama(sprite_status *pActwk) {
     }
 
 label1:
-    if (!(--((Sint16 *)pActwk)[23])) {
+    if (!(--pActwk->state.spider.timer)) {
         frameout(pActwk);
         return;
     }

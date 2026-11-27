@@ -532,6 +532,66 @@ struct sprite_status {
             Uint16 parent_slot, child_slot, gate_slot[2];
             Uint8 flags, bubbles, wobble_angle, next_bubble, formation, flight_flags, speed_timer, flash_timer;
         } egg4;
+        struct {
+            Uint8 timer, direction, turning;
+        } belt_switch;
+        struct {
+            Sint32 velocity_y;
+            Uint8 falling;
+        } falling_spike;
+        struct {
+            Sint32 velocity_x;
+            Sint16 origin_x;
+            Uint16 partner_slot;
+        } snail;
+        struct {
+            Sint32 velocity_x;
+            Sint16 origin_x, tail_offset, timer;
+            Uint16 tail_slot, parent_slot;
+        } scorpion;
+        struct {
+            Uint8 **animation;
+            Sint32 jump_speed, velocity;
+            Sint16 timer;
+        } spider;
+        struct {
+            Sint32 left_limit, right_limit;
+            Sint16 origin_x, origin_y, saved_speed;
+            Uint16 angle, parent_slot;
+        } wave_platform;
+        struct {
+            int_union center_x, center_y;
+            ushort_union angle;
+            Sint16 angle_step;
+            Uint16 parent_slot;
+        } orbit_platform;
+        struct {
+            Sint16 phase, period, timer, stride, distance, origin_x, landed;
+            Uint16 link[3];
+        } caterpillar;
+        struct {
+            int_union angle, limit, speed;
+            Uint16 parent_slot;
+            Sint16 link_count;
+            Uint8 link[8];
+        } chain_swing;
+        struct {
+            Sint16 origin_x, origin_y;
+            Uint16 parent_slot;
+            Uint8 link[8], depression, rider_position, is_segment;
+        } bridge;
+        struct {
+            short_union displacement;
+            Sint16 origin_x, origin_y, velocity, acceleration;
+            Uint8 delay, returning, phase, dip_angle, flags;
+        } conveyor_platform;
+        struct {
+            Sint32 velocity_x;
+            Sint16 hit_points, belt_speed, belt_travel, saved_xspeed, saved_yspeed, rise_y, drop_y, bob_y;
+            ushort_union angle;
+            Uint16 parent_slot, child_slot, belt_slot;
+            Uint8 timer, animation_tick, flags, phase, spark_side, flash_timer, palette_phase;
+        } egg5;
         Sint16 escalator_timer, bar_timer;
         Uint8 gate_final_pattern;
         Uint8 countdown;

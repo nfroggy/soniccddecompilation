@@ -15,7 +15,7 @@ static void bye_cnt(void);
 extern bmp_info SprBmp[700];
 Uint32 *lpghWnd;
 void (*sOutputDebugString)(char *);
-void (*sPrintf)(char *, char *);
+void (*sPrintf)(char *, const char *, ...);
 Sint32 (*sRandom)(void);
 void (*sMemSet)(void *, Uint8, Sint32);
 void (*sMemCpy)(void *, void *, Sint32);
@@ -23,7 +23,7 @@ Sint32 (*sOpenFile)(char *);
 Sint32 (*sReadFile)(Sint32, void *, Sint32);
 Sint32 (*sGetFileSize)(Sint32);
 void (*sCloseFile)(Sint32);
-Sint32 (*SetGrid)(Sint32, Sint32, Sint32, Sint32);
+Sint32 (*SetGrid)(Sint32, Sint32, Sint32, Sint32, Sint32);
 void (*EAsprset)(Sint16, Sint16, Uint16, Uint16, Uint16);
 void (*ClrSpriteDebug)(void);
 void (*WaveRequest)(Sint16);
@@ -533,7 +533,7 @@ void game_init(void) {
 void play_act_set(void) {
     actwk[0].actno = 1;
     if (plflag) {
-        ((Sint16 *)&actwk[0])[26] = 120;
+        actwk[0].player.hurt_timer = 120;
     }
 }
 
@@ -576,7 +576,7 @@ void syspatchg(void) {
 }
 
 static void back_to_cnt(void) {
-    if (!actwk[0].actfree[0]) {
+    if (!actwk[0].player.charge) {
         if (backto_cnt) {
             ++backto_cnt;
         }

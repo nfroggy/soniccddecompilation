@@ -14,7 +14,7 @@ static void m1wait(sprite_status *pActwk);
 static void s_init(sprite_status *pActwk);
 static void s_move(sprite_status *pActwk);
 
-static char tbl0[37] = {1,   0,   0,   5,   -18, -10, 10, -10, 10,  15,
+static const Sint8 tbl0[37] = {1,   0,   0,   5,   -18, -10, 10, -10, 10,  15,
                         0,   -18, 20,  -10, 18,  22,  8,  23,  25,  13,
                         -10, 28,  -3,  -25, 30,  10,  20, 32,  -10, 2,
                         35,  13,  -10, 40,  -10, 10,  -1};
@@ -39,8 +39,8 @@ void movie(sprite_status *pActwk) {
     if (pActwk->userflag.b.h) {
         sprite_status *pMainwk;
 
-        pMainwk = &actwk[((Sint16 *)pActwk)[33]];
-        if (pMainwk->actno != 44 || pMainwk->actfree[21]) {
+        pMainwk = &actwk[pActwk->movie_child.parent_slot];
+        if (pMainwk->actno != 44 || pMainwk->movie_parent.destroyed) {
             frameout(pActwk);
             return;
         }
@@ -75,7 +75,7 @@ static void m_init(sprite_status *pActwk) {
     pActwk->colino = 251;
     pActwk->sproffset = 950;
     pActwk->patbase = pat_movie;
-    ((char **)pActwk)[12] = tbl0;
+    pActwk->state.projector.explosions = tbl0;
 
     if (actwkchk(&pNewact) != 0) {
         frameout(pActwk);
@@ -88,7 +88,7 @@ static void m_init(sprite_status *pActwk) {
     pNewact->xposi.w.h -= 21;
     pNewact->yposi.w.h -= 7;
     pNewact->userflag.b.h = -1;
-    ((Sint16 *)pNewact)[33] = pActwk - actwk;
+    pNewact->movie_child.parent_slot = pActwk - actwk;
 
     if (actwkchk(&pNewact) != 0) {
         frameout(pActwk);
@@ -101,7 +101,7 @@ static void m_init(sprite_status *pActwk) {
     pNewact->xposi.w.h -= 88;
     pNewact->yposi.w.h -= 4;
     pNewact->userflag.b.h = 1;
-    ((Sint16 *)pNewact)[33] = pActwk - actwk;
+    pNewact->movie_child.parent_slot = pActwk - actwk;
 
     if (actwkchk(&pNewact) != 0) {
         frameout(pActwk);
@@ -114,7 +114,7 @@ static void m_init(sprite_status *pActwk) {
     pNewact->xposi.w.h -= 88;
     pNewact->yposi.w.h -= 24;
     pNewact->userflag.b.h = -128;
-    ((Sint16 *)pNewact)[33] = pActwk - actwk;
+    pNewact->movie_child.parent_slot = pActwk - actwk;
 
     if (actwkchk(&pNewact) != 0) {
         frameout(pActwk);
@@ -127,7 +127,7 @@ static void m_init(sprite_status *pActwk) {
     pNewact->xposi.w.h -= 100;
     pNewact->yposi.w.h += 4;
     pNewact->userflag.b.h = -127;
-    ((Sint16 *)pNewact)[33] = pActwk - actwk;
+    pNewact->movie_child.parent_slot = pActwk - actwk;
 
     m_wait(pActwk);
 }
@@ -145,7 +145,7 @@ static void m_wait(sprite_status *pActwk) {
 static void m_die(sprite_status *pActwk) {
     pActwk->r_no0 += 2;
     pActwk->patno = 1;
-    pActwk->actfree[21] = 1;
+    pActwk->movie_parent.destroyed = 1;
 
     if (hitchk(pActwk, &actwk[0])) {
         ;
@@ -156,16 +156,17 @@ static void m_die(sprite_status *pActwk) {
 }
 
 static void m_baku(sprite_status *pActwk) {
-    char *pTbl, timewk;
+    const Sint8 *pTbl;
+    Sint8 timewk;
     Sint16 xwk, ywk;
     sprite_status *pNewact;
 
-    pTbl = ((char **)pActwk)[12];
+    pTbl = pActwk->state.projector.explosions;
     if ((timewk = *pTbl++) >= 0) {
-        if (++pActwk->actfree[0] == timewk) {
+        if (++pActwk->state.projector.timer == timewk) {
             xwk = *pTbl++;
             ywk = *pTbl++;
-            ((char **)pActwk)[12] = pTbl;
+            pActwk->state.projector.explosions = pTbl;
             if (actwkchk(&pNewact) == 0) {
                 pNewact->actno = 24;
                 pNewact->r_no1 = 1;
@@ -179,12 +180,12 @@ static void m_baku(sprite_status *pActwk) {
 
     } else {
         pActwk->r_no0 += 2;
-        ((Sint16 *)pActwk)[23] = 60;
+        pActwk->state.projector.timer = 60;
     }
 }
 
 static void m1wait(sprite_status *pActwk) {
-    if (!(--((Sint16 *)pActwk)[23])) {
+    if (!(--pActwk->state.projector.timer)) {
         projector_flag = 1;
         frameout(pActwk);
     }

@@ -34,7 +34,7 @@ static void beltsw5_init(sprite_status *pActwk) {
 
     if (colrevflag & 1)
         pActwk->patno = 2;
-    pActwk->actfree[18] = colrevflag;
+    pActwk->state.belt_switch.direction = colrevflag;
     beltsw5_move1(pActwk);
 }
 
@@ -60,28 +60,28 @@ static void beltsw5_move1(sprite_status *pActwk) {
         }
     }
 
-    if (colrevflag != pActwk->actfree[18]) {
-        pActwk->actfree[19] = 255;
+    if (colrevflag != pActwk->state.belt_switch.direction) {
+        pActwk->state.belt_switch.turning = 255;
         pActwk->r_no0 += 2;
     }
 
-    pActwk->actfree[18] = colrevflag;
+    pActwk->state.belt_switch.direction = colrevflag;
 }
 
 static void beltsw5_move2(sprite_status *pActwk) {
-    ++pActwk->actfree[16];
-    if (pActwk->actfree[16] == 7) {
+    ++pActwk->state.belt_switch.timer;
+    if (pActwk->state.belt_switch.timer == 7) {
         pActwk->patno = 1;
     } else {
 
-        if (pActwk->actfree[16] == 14) {
-            pActwk->actfree[16] = 0;
+        if (pActwk->state.belt_switch.timer == 14) {
+            pActwk->state.belt_switch.timer = 0;
             pActwk->patno = 0;
             if (colrevflag & 1)
                 pActwk->patno = 2;
 
             pActwk->r_no0 += 2;
-            pActwk->actfree[19] = 0;
+            pActwk->state.belt_switch.turning = 0;
         }
     }
 }
@@ -101,5 +101,5 @@ static void beltsw5_move3(sprite_status *pActwk) {
     }
 
     pActwk->r_no0 = 2;
-    pActwk->actfree[18] = colrevflag;
+    pActwk->state.belt_switch.direction = colrevflag;
 }

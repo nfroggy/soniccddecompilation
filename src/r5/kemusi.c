@@ -33,9 +33,9 @@ void kemusi(sprite_status *pActwk) {
     }
 
     if (pActwk->r_no0) {
-        pActwk1 = &actwk[((Sint16 *)pActwk)[31]];
-        pActwk2 = &actwk[((Sint16 *)pActwk)[32]];
-        pActwk3 = &actwk[((Sint16 *)pActwk)[33]];
+        pActwk1 = &actwk[pActwk->state.caterpillar.link[0]];
+        pActwk2 = &actwk[pActwk->state.caterpillar.link[1]];
+        pActwk3 = &actwk[pActwk->state.caterpillar.link[2]];
         if (pActwk1->actno != 34 || pActwk2->actno != 34 ||
             pActwk3->actno != 34) {
             frameout(pActwk);
@@ -46,7 +46,7 @@ void kemusi(sprite_status *pActwk) {
     kemusi_move_tbl[pActwk->r_no0 / 2](pActwk);
     actionsub(pActwk);
     if (!pActwk->userflag.b.l) {
-        frameout_s00(pActwk, ((Sint16 *)pActwk)[28]);
+        frameout_s00(pActwk, pActwk->state.caterpillar.origin_x);
     }
 }
 
@@ -57,7 +57,7 @@ static void kemusi_init(sprite_status *pActwk) {
     Sint16 wD0, wD1, wD5, wD6;
     Sint16 i;
 
-    ((Sint16 *)pActwk)[23] = 3;
+    pActwk->state.caterpillar.phase = 3;
     pActwk->patno = 1;
     pActwk->sprvsize = 12;
     pActwk->colino = 51;
@@ -73,10 +73,10 @@ static void kemusi_init(sprite_status *pActwk) {
         wD1 = 12;
     }
 
-    ((Sint16 *)pActwk)[24] = wD0;
-    ((Sint16 *)pActwk)[26] = wD1;
+    pActwk->state.caterpillar.period = wD0;
+    pActwk->state.caterpillar.stride = wD1;
 
-    i = 16;
+    i = 0;
     wD6 = 2;
     wD5 = pActwk->xposi.w.h;
     if (!pActwk->userflag.b.h) {
@@ -90,13 +90,13 @@ static void kemusi_init(sprite_status *pActwk) {
         bD2 = 51;
     }
 
-    for (; wD6 >= 0; --wD6, i += 2) {
+    for (; wD6 >= 0; --wD6, ++i) {
         if (actwkchk2(pActwk, &pNewactwk) != 0) {
             frameout(pActwk);
             return;
         }
-        ((Sint16 *)((char *)pActwk + i))[23] = pNewactwk - actwk;
-        ((Sint16 *)pNewactwk)[23] = wD6;
+        pActwk->state.caterpillar.link[i] = pNewactwk - actwk;
+        pNewactwk->state.caterpillar.phase = wD6;
         wD5 += 12;
         pNewactwk->xposi.w.h = wD5;
         pNewactwk->patno = bD4;
@@ -105,26 +105,26 @@ static void kemusi_init(sprite_status *pActwk) {
         pNewactwk->actno = pActwk->actno;
         pNewactwk->userflag.b.h = pActwk->userflag.b.h;
         pNewactwk->yposi.w.h = pActwk->yposi.w.h;
-        ((Sint16 *)pNewactwk)[24] = ((Sint16 *)pActwk)[24];
-        ((Sint16 *)pNewactwk)[26] = ((Sint16 *)pActwk)[26];
+        pNewactwk->state.caterpillar.period = pActwk->state.caterpillar.period;
+        pNewactwk->state.caterpillar.stride = pActwk->state.caterpillar.stride;
         pNewactwk->userflag.b.l = -1;
         kemusi_com(pActwk, pNewactwk);
     }
-    pActwk1 = &actwk[((Sint16 *)pActwk)[31]];
-    pActwk2 = &actwk[((Sint16 *)pActwk)[32]];
-    pActwk3 = &actwk[((Sint16 *)pActwk)[33]];
+    pActwk1 = &actwk[pActwk->state.caterpillar.link[0]];
+    pActwk2 = &actwk[pActwk->state.caterpillar.link[1]];
+    pActwk3 = &actwk[pActwk->state.caterpillar.link[2]];
 
-    ((Sint16 *)pActwk1)[31] = pActwk - actwk;
-    ((Sint16 *)pActwk1)[32] = pActwk2 - actwk;
-    ((Sint16 *)pActwk1)[33] = pActwk3 - actwk;
+    pActwk1->state.caterpillar.link[0] = pActwk - actwk;
+    pActwk1->state.caterpillar.link[1] = pActwk2 - actwk;
+    pActwk1->state.caterpillar.link[2] = pActwk3 - actwk;
 
-    ((Sint16 *)pActwk2)[31] = pActwk - actwk;
-    ((Sint16 *)pActwk2)[32] = pActwk1 - actwk;
-    ((Sint16 *)pActwk2)[33] = pActwk3 - actwk;
+    pActwk2->state.caterpillar.link[0] = pActwk - actwk;
+    pActwk2->state.caterpillar.link[1] = pActwk1 - actwk;
+    pActwk2->state.caterpillar.link[2] = pActwk3 - actwk;
 
-    ((Sint16 *)pActwk3)[31] = pActwk - actwk;
-    ((Sint16 *)pActwk3)[32] = pActwk1 - actwk;
-    ((Sint16 *)pActwk3)[33] = pActwk2 - actwk;
+    pActwk3->state.caterpillar.link[0] = pActwk - actwk;
+    pActwk3->state.caterpillar.link[1] = pActwk1 - actwk;
+    pActwk3->state.caterpillar.link[2] = pActwk2 - actwk;
 }
 
 static void kemusi_com(sprite_status *pActwk, sprite_status *pNewactwk) {
@@ -135,7 +135,7 @@ static void kemusi_com(sprite_status *pActwk, sprite_status *pNewactwk) {
     pNewactwk->sprhsize = 8;
     pNewactwk->sproffset = 9214;
     pNewactwk->patbase = pat_kemusi;
-    ((Sint16 *)pNewactwk)[28] = pActwk->xposi.w.h;
+    pNewactwk->state.caterpillar.origin_x = pActwk->xposi.w.h;
 }
 
 static void kemusi_fall(sprite_status *pActwk) {
@@ -148,19 +148,19 @@ static void kemusi_fall(sprite_status *pActwk) {
         pActwk->r_no0 += 2;
         pSubactwk = pActwk;
         if (pActwk->userflag.b.l) {
-            pSubactwk = &actwk[((Sint16 *)pActwk)[31]];
+            pSubactwk = &actwk[pActwk->state.caterpillar.link[0]];
         }
-        ++((Sint16 *)pSubactwk)[29];
+        ++pSubactwk->state.caterpillar.landed;
     }
 }
 
 static void kemusi_stop(sprite_status *pActwk) {
     if (!pActwk->userflag.b.l) {
-        if (((Sint16 *)pActwk)[29] == 4) {
+        if (pActwk->state.caterpillar.landed == 4) {
             pActwk->r_no0 += 2;
-            actwk[((Sint16 *)pActwk)[31]].r_no0 += 2;
-            actwk[((Sint16 *)pActwk)[32]].r_no0 += 2;
-            actwk[((Sint16 *)pActwk)[33]].r_no0 += 2;
+            actwk[pActwk->state.caterpillar.link[0]].r_no0 += 2;
+            actwk[pActwk->state.caterpillar.link[1]].r_no0 += 2;
+            actwk[pActwk->state.caterpillar.link[2]].r_no0 += 2;
             kemusi_move(pActwk);
         }
     }
@@ -168,9 +168,9 @@ static void kemusi_stop(sprite_status *pActwk) {
 
 static void kemusi_move(sprite_status *pActwk) {
     pActwk->r_no0 += 2;
-    ((Sint16 *)pActwk)[23] ^= 3;
-    ((Sint16 *)pActwk)[25] = ((Sint16 *)pActwk)[24];
-    ((Sint16 *)pActwk)[27] = ((Sint16 *)pActwk)[26];
+    pActwk->state.caterpillar.phase ^= 3;
+    pActwk->state.caterpillar.timer = pActwk->state.caterpillar.period;
+    pActwk->state.caterpillar.distance = pActwk->state.caterpillar.stride;
     if (!pActwk->userflag.b.l) {
         pActwk->patno ^= 1;
     }
@@ -180,10 +180,10 @@ static void kemusi_move(sprite_status *pActwk) {
 static void kemusi_move1(sprite_status *pActwk) {
     Sint16 wD0;
 
-    if (!(((Sint16 *)pActwk)[27] -= ((Sint16 *)pActwk)[23])) {
-        ((Sint16 *)pActwk)[27] = ((Sint16 *)pActwk)[26];
+    if (!(pActwk->state.caterpillar.distance -= pActwk->state.caterpillar.phase)) {
+        pActwk->state.caterpillar.distance = pActwk->state.caterpillar.stride;
         kemusi_move1_move(pActwk);
-        wD0 = ((Sint16 *)pActwk)[28] - pActwk->xposi.w.h;
+        wD0 = pActwk->state.caterpillar.origin_x - pActwk->xposi.w.h;
         if (wD0 < 0)
             wD0 *= -1;
         if (wD0 >= 80) {
@@ -199,7 +199,7 @@ static void kemusi_move1(sprite_status *pActwk) {
         pActwk->yposi.w.h += wD0;
     }
 
-    if (!(--((Sint16 *)pActwk)[25])) {
+    if (!(--pActwk->state.caterpillar.timer)) {
         pActwk->r_no0 -= 2;
     }
 }

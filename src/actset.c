@@ -227,18 +227,17 @@ Sint32 actnoset(Uint8 cnt, Uint16 *pIndex) {
 }
 
 Sint32 actwkchk(sprite_status **ppActwk) {
-    Sint16 i;
-    sprite_status *pActwk;
+    return actwk_find_free(ppActwk, 1);
+}
 
-    pActwk = &actwk[32];
-    for (i = 0; i < 96; ++i, ++pActwk) {
-
-        if (pActwk->actno == 0) {
-            *ppActwk = pActwk;
-            return 0;
-        }
+/* The caller initializes all returned slots before the next actor update. */
+Sint32 actwk_find_free(sprite_status **slots, Uint16 count) {
+    Uint16 found = 0;
+    for (int i = 32; i < 128 && found < count; ++i) {
+        if (!actwk[i].actno)
+            slots[found++] = &actwk[i];
     }
-    return -1;
+    return found == count ? 0 : -1;
 }
 
 Sint32 actwkchk2(sprite_status *pActwk, sprite_status **ppNewActwk) {

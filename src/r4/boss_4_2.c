@@ -1,5 +1,5 @@
 #include <stddef.h>
-#include "egg4_speed.h"
+#include "../actor_speed.h"
 #include "../equ.h"
 #include "boss_4_2.h"
 #include "../action.h"
@@ -345,7 +345,7 @@ static void make_tama(sprite_status *pActwk) {
         pNewact->state.egg4.offset.w.l = xposwk;
         pNewact->state.egg4.offset.w.h = tama_tbl[i].ypos;
         pNewact->state.egg4.motion.l = xspdwk;
-        egg4_set_speed(pNewact, tama_tbl[i].yspd);
+        actor_set_packed_speed(pNewact, tama_tbl[i].yspd);
     }
 }
 
@@ -754,7 +754,7 @@ static Uint32 egg4awa_hiro(sprite_status *pActwk) {
     }
 
     if ((Sint32)pActwk->yspeed.w < 48) {
-        egg4_set_speed(pActwk, egg4_speed(pActwk) + 16384);
+        actor_set_packed_speed(pActwk, actor_packed_speed(pActwk) + 16384);
     } else {
         pActwk->yspeed.w = 48;
         ++flg;
@@ -947,7 +947,7 @@ static Uint32 egg4awa_chi(sprite_status *pActwk) {
     pActwk->xposi.l = pEggact->xposi.l;
     pActwk->yposi.l = pEggact->yposi.l;
     pActwk->state.egg4.motion.l -= 65536;
-    egg4_set_speed(pActwk, egg4_speed(pActwk) - 65536);
+    actor_set_packed_speed(pActwk, actor_packed_speed(pActwk) - 65536);
 
     if (pActwk->state.egg4.motion.l <= 0x100000) {
 
@@ -959,7 +959,7 @@ static Uint32 egg4awa_chi(sprite_status *pActwk) {
         ++pEggact->state.egg4.next_bubble;
 
         pActwk->state.egg4.motion.l = 0x100000;
-        egg4_set_speed(pActwk, 0x100000);
+        actor_set_packed_speed(pActwk, 0x100000);
         pActwk->r_no0 = 6;
     }
 
@@ -1034,7 +1034,7 @@ static Uint32 egg4tama_02(sprite_status *pActwk) {
     }
 
     pActwk->xposi.l += pActwk->state.egg4.motion.l;
-    pActwk->yposi.l += egg4_speed(pActwk);
+    pActwk->yposi.l += actor_packed_speed(pActwk);
 
     if (frameout_chk(pActwk) != 0) {
         return egg4tama_kill(pActwk);

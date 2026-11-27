@@ -27,8 +27,8 @@ screen. The traces included actor fields, child creation and removal, sprite
 and tile commands, sound events, score, and checkpoint coordinates. The same
 scenarios passed a native Linux build with alignment sanitization enabled.
 
-The remaining time periods in Palmtree Panic Act 1 (R11Bâ€“D) and all four in
-Act 2 (R12Aâ€“D) use the same converted actors plus the Act 2 swing. Each swing
+The remaining time periods in Palmtree Panic Act 1 (R11BÃ¢â‚¬â€œD) and all four in
+Act 2 (R12AÃ¢â‚¬â€œD) use the same converted actors plus the Act 2 swing. Each swing
 link keeps its pivot, angle, and angular speed in typed state. The two Act 2
 future stages also keep their 32-bit background scroll phases in an aligned
 array.
@@ -56,7 +56,7 @@ fights covering shield contact, three hits, breakup, escape, the end-of-stage
 generator, and the results screen. Separate runs exercised every shortage from
 zero to thirteen free slots and verified recovery once fourteen became available.
 
-### Collision Chaos (R31Aâ€“D, R32Aâ€“D, R33C/D)
+### Collision Chaos (R31AÃ¢â‚¬â€œD, R32AÃ¢â‚¬â€œD, R33C/D)
 
 Round 3 actors use typed state for their timers, velocities, and links. The
 projector keeps a native pointer to its explosion sequence. The rotating spike
@@ -83,7 +83,7 @@ animation sequences have explicit end markers because the animation reader
 scans ahead for the first command. When the camera moves left, the placement
 loader stops at the first entry before reading the preceding object's position.
 
-### Tidal Tempest (R41A–D, R42A–D, R43C/D)
+### Tidal Tempest (R41Aâ€“D, R42Aâ€“D, R43C/D)
 
 The switch doors and moving walls keep native pointers to their switch flags.
 The capsule and projector keep native pointers to their explosion sequences.
@@ -107,14 +107,34 @@ recording. The scripted finishes include both Act 3 futures through the
 Separate allocation checks fill the actor pool, release a slot for the boss
 mechanism, and then release more slots for its shield.
 
+### Quartz Quadrant (R51A–D, R52A–D, R53C/D)
+
+The transport tubes keep native pointers to their waypoint tables. The spider
+keeps its animation pointer, and the projector and capsule keep pointers to
+their explosion sequences. The swing, caterpillar, and bridge use explicit
+actor-slot links. The bridge waits for all eight segments before it becomes
+rideable. The boss also retries when there are too few slots to create a
+required part.
+
+The pre-port Win32 stages supplied the reference, with the Act 3 boss compiled
+from `master`. All 3,067 scenarios matched over 779,264 frames per build on
+Win32, Windows x64, emulated big-endian s390x, and native Linux with alignment
+sanitization. They cover all 2,015 period-specific placements and every active
+dispatch handler. The traces include the 224 visible scroll lines, tube entry
+through release, bridge deflection, and both conveyor fights through generator
+destruction and the results screen. Separate checks exercised all shortages
+from zero to seven available bridge segments and allocation retries for the
+boss parts. AddressSanitizer also passed the 856 scenarios in R51A, R52B,
+and R53C.
+
 ### Remaining actor layout dependencies
 
 On 64-bit, `sprite_pattern **patbase` becomes 8 bytes and requires 8-byte
 alignment. That changes the offsets of the fields that follow it and grows the
 struct. Code like this then stops referring to the intended bytes:
 
-- `src/r5/denden.c`: `((Sint32 *)pActwk)[12]`
-- `src/r5/denden.c`: `((Sint16 *)pActwk)[23]`
+- `src/r7/friend7.c`: `((Sint32 *)pActwk)[12]`
+- `src/r6/boss_6.c`: `((Sint16 *)pActwk)[23]`
 
 For example, on the 32-bit layout `((Sint32 *)pActwk)[12]` means byte offset
 `48`, which is inside `actfree`. On a natural 64-bit layout, byte offset `48`
@@ -132,8 +152,7 @@ actor to a pointer array. This only works when a pointer is 4 bytes.
 
 Examples:
 
-- `src/r5/et5.c`: `((char **)pActwk)[12] = tbl0;`
-- `src/r5/shoot5.c`: `((Sint16 **)pActwk)[16] = a2;`
+- `src/r6/shoot6.c` stores a parent pointer in `((sprite_status **)new_actwk)[12]`.
 - `src/special/ens.c`: `((Sint16 **)a2)[20] = a1tbl;`
 
 On 32-bit, `((Uint8 ***)pActwk)[13]` writes at byte offset `52`, inside

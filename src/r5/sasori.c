@@ -55,9 +55,9 @@ void sasori(sprite_status *pActwk) {
         tbl[pActwk->r_no0 / 2](pActwk);
         patchg(pActwk, pchg);
         actionsub(pActwk);
-        frameout_s00(pActwk, ((Sint16 *)pActwk)[23]);
+        frameout_s00(pActwk, pActwk->state.scorpion.origin_x);
     } else {
-        pMainwk = &actwk[((Sint16 *)pActwk)[23]];
+        pMainwk = &actwk[pActwk->state.scorpion.parent_slot];
         if (pMainwk->actno != 33) {
             frameout(pActwk);
             return;
@@ -67,7 +67,7 @@ void sasori(sprite_status *pActwk) {
             return;
         }
 
-        pActwk->xposi.l += ((Sint32 *)pActwk)[12];
+        pActwk->xposi.l += pActwk->state.scorpion.velocity_x;
         patchg(pActwk, pchg_tama);
         actionsub(pActwk);
         frameout_s(pActwk);
@@ -81,14 +81,14 @@ static void body_init(sprite_status *pActwk) {
     pActwk->sprhsize = 24;
     pActwk->sprvsize = 12;
     pActwk->colino = 49;
-    ((Sint16 *)pActwk)[23] = pActwk->xposi.w.h;
+    pActwk->state.scorpion.origin_x = pActwk->xposi.w.h;
     pActwk->patbase = pat_sasori_e;
-    ((Sint32 *)pActwk)[12] = -65536;
-    ((Sint16 *)pActwk)[27] = 3;
+    pActwk->state.scorpion.velocity_x = -65536;
+    pActwk->state.scorpion.tail_offset = 3;
     if (pActwk->userflag.b.h) {
         pActwk->patbase = pat_sasori_b;
-        ((Sint32 *)pActwk)[12] = -32768;
-        ((Sint16 *)pActwk)[27] = 7;
+        pActwk->state.scorpion.velocity_x = -32768;
+        pActwk->state.scorpion.tail_offset = 7;
     }
 
     pActwk->actflg |= 4;
@@ -100,7 +100,7 @@ static void init_sub(sprite_status *pActwk0, sprite_status *pActwk1) {
     pActwk1->xposi.w.h = pActwk0->xposi.w.h;
     pActwk1->yposi.w.h = pActwk0->yposi.w.h;
     pActwk1->sprpri = pActwk0->sprpri;
-    ((Sint16 *)pActwk1)[23] = (Uint16)(pActwk0 - actwk);
+    pActwk1->state.scorpion.parent_slot = (Uint16)(pActwk0 - actwk);
 
     pActwk1->actflg |= 4;
     pActwk1->sproffset = 9142;
@@ -119,7 +119,7 @@ static void body_fall(sprite_status *pActwk) {
             frameout(pActwk);
             return;
         }
-        ((Sint16 *)pActwk)[26] = (Uint16)(pNewActwk - actwk);
+        pActwk->state.scorpion.tail_slot = (Uint16)(pNewActwk - actwk);
         pNewActwk->userflag.b.l = 1;
         pNewActwk->sprhs = 24;
         pNewActwk->sprhsize = 24;
@@ -138,9 +138,9 @@ static void body_move(sprite_status *pActwk) {
     Sint16 carry_flag;
     Uint8 bd0, bd1;
 
-    pActwk->xposi.l += ((Sint32 *)pActwk)[12];
+    pActwk->xposi.l += pActwk->state.scorpion.velocity_x;
     d0 = pActwk->xposi.w.h;
-    d0 -= ((Sint16 *)pActwk)[23];
+    d0 -= pActwk->state.scorpion.origin_x;
     if (d0 < 0) {
         d0 *= -1;
     }
@@ -153,10 +153,10 @@ static void body_move(sprite_status *pActwk) {
         goto label1;
     d0 -= 14;
     pActwk->yposi.w.h += d1;
-    pTailwk = &actwk[((Sint16 *)pActwk)[26]];
+    pTailwk = &actwk[pActwk->state.scorpion.tail_slot];
     pTailwk->xposi.w.h = pActwk->xposi.w.h;
     pTailwk->yposi.w.h = pActwk->yposi.w.h;
-    pTailwk->xposi.w.h += ((Sint16 *)pActwk)[27];
+    pTailwk->xposi.w.h += pActwk->state.scorpion.tail_offset;
     pTailwk->yposi.w.h -= 16;
     pPlayerwk = &actwk[0];
 
@@ -185,7 +185,7 @@ static void body_move(sprite_status *pActwk) {
             bd0 = 255;
         else
             bd0 = 0;
-        if (((Sint32 *)pActwk)[12] < 0)
+        if (pActwk->state.scorpion.velocity_x < 0)
             bd1 = 255;
         else
             bd1 = 0;
@@ -195,10 +195,10 @@ static void body_move(sprite_status *pActwk) {
     }
     return;
 label1:
-    pActwk->xposi.l -= ((Sint32 *)pActwk)[12];
-    ((Sint32 *)pActwk)[12] *= -1;
-    ((Sint16 *)pActwk)[27] *= -1;
-    pTailwk = &actwk[((Sint16 *)pActwk)[26]];
+    pActwk->xposi.l -= pActwk->state.scorpion.velocity_x;
+    pActwk->state.scorpion.velocity_x *= -1;
+    pActwk->state.scorpion.tail_offset *= -1;
+    pTailwk = &actwk[pActwk->state.scorpion.tail_slot];
     pActwk->actflg ^= 1;
     pTailwk->actflg ^= 1;
     pActwk->cddat ^= 1;
@@ -209,11 +209,11 @@ static void body_waita(sprite_status *pActwk) {
     sprite_status *pTailwk;
 
     pActwk->r_no0 += 2;
-    ((Sint16 *)pActwk)[28] = 30;
-    pTailwk = &actwk[((Sint16 *)pActwk)[26]];
+    pActwk->state.scorpion.timer = 30;
+    pTailwk = &actwk[pActwk->state.scorpion.tail_slot];
     pTailwk->xposi.w.h = pActwk->xposi.w.h;
     pTailwk->yposi.w.h = pActwk->yposi.w.h;
-    pTailwk->xposi.w.h += ((Sint16 *)pActwk)[27];
+    pTailwk->xposi.w.h += pActwk->state.scorpion.tail_offset;
     pTailwk->yposi.w.h -= 16;
 
     body_waita1(pActwk);
@@ -223,13 +223,13 @@ static void body_waita1(sprite_status *pActwk) {
     sprite_status *pTailwk;
     Sint16 d0;
 
-    --((Sint16 *)pActwk)[28];
-    if (((Sint16 *)pActwk)[28] == 0) {
+    --pActwk->state.scorpion.timer;
+    if (pActwk->state.scorpion.timer == 0) {
         pActwk->r_no0 += 2;
-        pTailwk = &actwk[((Sint16 *)pActwk)[26]];
+        pTailwk = &actwk[pActwk->state.scorpion.tail_slot];
         pTailwk->yposi.w.h -= 5;
         d0 = 5;
-        if (((Sint32 *)pActwk)[12] >= 0) {
+        if (pActwk->state.scorpion.velocity_x >= 0) {
             d0 *= -1;
         }
         pTailwk->xposi.w.h += d0;
@@ -238,7 +238,7 @@ static void body_waita1(sprite_status *pActwk) {
 
 static void body_waitb(sprite_status *pActwk) {
     pActwk->r_no0 += 2;
-    ((Sint16 *)pActwk)[28] = 10;
+    pActwk->state.scorpion.timer = 10;
 
     body_waitb1(pActwk);
 }
@@ -248,8 +248,8 @@ static void body_waitb1(sprite_status *pActwk) {
     Sint32 d1;
     Sint16 d0;
 
-    --((Sint16 *)pActwk)[28];
-    if (((Sint16 *)pActwk)[28] == 0) {
+    --pActwk->state.scorpion.timer;
+    if (pActwk->state.scorpion.timer == 0) {
         pActwk->r_no0 += 2;
         if (pActwk->userflag.b.h == 0) {
             if (actwkchk(&pNewActwk) == 0) {
@@ -263,12 +263,12 @@ static void body_waitb1(sprite_status *pActwk) {
                 pNewActwk->yposi.w.h -= 24;
                 d0 = -4;
                 d1 = -196608;
-                if (((Sint32 *)pActwk)[12] >= 0) {
+                if (pActwk->state.scorpion.velocity_x >= 0) {
                     d0 *= -1;
                     d1 *= -1;
                 }
                 pNewActwk->xposi.w.h += d0;
-                ((Sint32 *)pNewActwk)[12] = d1;
+                pNewActwk->state.scorpion.velocity_x = d1;
                 if (pActwk->actflg & 128) {
                     soundset(160);
                 }
@@ -279,7 +279,7 @@ static void body_waitb1(sprite_status *pActwk) {
 
 static void body_waitc(sprite_status *pActwk) {
     pActwk->r_no0 += 2;
-    ((Sint16 *)pActwk)[28] = 30;
+    pActwk->state.scorpion.timer = 30;
 
     body_waitc1(pActwk);
 }
@@ -288,13 +288,13 @@ static void body_waitc1(sprite_status *pActwk) {
     sprite_status *pTailwk;
     Sint16 d0;
 
-    --((Sint16 *)pActwk)[28];
-    if (((Sint16 *)pActwk)[28] == 0) {
+    --pActwk->state.scorpion.timer;
+    if (pActwk->state.scorpion.timer == 0) {
         pActwk->r_no0 += 2;
-        pTailwk = &actwk[((Sint16 *)pActwk)[26]];
+        pTailwk = &actwk[pActwk->state.scorpion.tail_slot];
         pTailwk->yposi.w.h += 5;
         d0 = 5;
-        if (((Sint32 *)pActwk)[12] >= 0) {
+        if (pActwk->state.scorpion.velocity_x >= 0) {
             d0 *= -1;
         }
         pTailwk->xposi.w.h -= d0;
@@ -303,14 +303,14 @@ static void body_waitc1(sprite_status *pActwk) {
 
 static void body_waitd(sprite_status *pActwk) {
     pActwk->r_no0 += 2;
-    ((Sint16 *)pActwk)[28] = 30;
+    pActwk->state.scorpion.timer = 30;
 
     body_waitd1(pActwk);
 }
 
 static void body_waitd1(sprite_status *pActwk) {
-    --((Sint16 *)pActwk)[28];
-    if (((Sint16 *)pActwk)[28] == 0) {
+    --pActwk->state.scorpion.timer;
+    if (pActwk->state.scorpion.timer == 0) {
         pActwk->r_no0 = 4;
     }
 }
